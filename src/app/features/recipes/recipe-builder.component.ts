@@ -103,7 +103,7 @@ interface RecipeFeedEntry {
             <mat-card-header>
               <mat-card-title>
                 <mat-icon>settings</mat-icon>
-                {{ 'RECIPES.CONSTRAINTS' | translate }}
+                {{ 'RECIPES.RECIPE' | translate }}
               </mat-card-title>
             </mat-card-header>
             <mat-card-content>
@@ -147,54 +147,7 @@ interface RecipeFeedEntry {
                 </mat-form-field>
               </div>
 
-              <mat-expansion-panel class="constraints-panel">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    {{ 'RECIPES.CONSTRAINTS' | translate }}
-                  </mat-panel-title>
-                </mat-expansion-panel-header>
 
-                <div class="config-row">
-                  <mat-form-field appearance="outline" class="flex-1">
-                    <mat-label>{{
-                      'RECIPES.TOTAL_DM_CONSTRAINT' | translate
-                    }}</mat-label>
-                    <input
-                      matInput
-                      type="number"
-                      [(ngModel)]="constraints.totalDM"
-                      step="0.1"
-                    />
-                    <span matSuffix>kg</span>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="flex-1">
-                    <mat-label>{{
-                      'RECIPES.MIN_FORAGE_RATIO' | translate
-                    }}</mat-label>
-                    <input
-                      matInput
-                      type="number"
-                      [(ngModel)]="constraints.minForageRatio"
-                      step="0.01"
-                      min="0"
-                      max="1"
-                    />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="flex-1">
-                    <mat-label>{{
-                      'RECIPES.MAX_FORAGE_RATIO' | translate
-                    }}</mat-label>
-                    <input
-                      matInput
-                      type="number"
-                      [(ngModel)]="constraints.maxForageRatio"
-                      step="0.01"
-                      min="0"
-                      max="1"
-                    />
-                  </mat-form-field>
-                </div>
-              </mat-expansion-panel>
             </mat-card-content>
           </mat-card>
 
@@ -276,7 +229,28 @@ interface RecipeFeedEntry {
               }
             </mat-card-content>
 
-            <mat-card-actions>
+            <mat-card-actions class="optimize-actions">
+              <mat-form-field appearance="outline" class="dm-constraint">
+                <mat-label>{{ 'RECIPES.TOTAL_DM_CONSTRAINT' | translate }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  [(ngModel)]="constraints.totalDM"
+                  step="0.1"
+                  min="0"
+                  id="total-dm-constraint"
+                />
+                <span matSuffix>kg</span>
+                <mat-hint>{{ 'RECIPES.DM_HINT' | translate }}</mat-hint>
+              </mat-form-field>
+              <button
+                mat-button
+                type="button"
+                (click)="showAdvancedConstraints.set(!showAdvancedConstraints())"
+              >
+                <mat-icon>tune</mat-icon>
+                {{ 'RECIPES.ADVANCED' | translate }}
+              </button>
               <button
                 mat-flat-button
                 color="primary"
@@ -296,6 +270,33 @@ interface RecipeFeedEntry {
                 }
               </button>
             </mat-card-actions>
+
+            @if (showAdvancedConstraints()) {
+              <div class="advanced-constraints">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'RECIPES.MIN_FORAGE_RATIO' | translate }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    [(ngModel)]="constraints.minForageRatio"
+                    step="0.01"
+                    min="0"
+                    max="1"
+                  />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'RECIPES.MAX_FORAGE_RATIO' | translate }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    [(ngModel)]="constraints.maxForageRatio"
+                    step="0.01"
+                    min="0"
+                    max="1"
+                  />
+                </mat-form-field>
+              </div>
+            }
           </mat-card>
         </div>
 
@@ -695,12 +696,32 @@ interface RecipeFeedEntry {
       width: 100px;
     }
 
+    .optimize-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 16px 16px;
+      flex-wrap: wrap;
+    }
+
+    .dm-constraint {
+      width: 220px;
+    }
+
     .optimize-btn {
-      width: 100%;
+      flex: 1;
+      min-width: 180px;
       height: 48px;
       font-size: 16px;
       border-radius: 12px !important;
       gap: 8px;
+    }
+
+    .advanced-constraints {
+      display: flex;
+      gap: 16px;
+      padding: 0 16px 16px;
+      flex-wrap: wrap;
     }
 
     .results-card mat-card-content {
@@ -901,6 +922,7 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
   /** Herd size the ration is mixed for; 1 keeps per-head figures. */
   animalCount = 1;
   constraints: OptimizationConstraints = {};
+  readonly showAdvancedConstraints = signal(false);
   targets: EffectiveNutrientTarget[] = this.referenceTargets('lactating');
   scenarioFeedId = '';
   scenarioPrice: number | null = null;

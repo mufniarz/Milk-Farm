@@ -19,37 +19,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FeedService } from '../../core/services/feed.service';
 import { Feed, FeedCategory } from '../../core/models/feed.model';
-
-/** Measured nutrient columns from the source spreadsheet (derived values are computed, not entered). */
-const NUTRIENT_FIELDS = [
-  {
-    code: 'proteina',
-    labelIt: 'Proteina Grezza',
-    labelEn: 'Crude Protein',
-    unit: '% SS',
-  },
-  {
-    code: 'ee',
-    labelIt: 'Estratto Etereo',
-    labelEn: 'Ether Extract',
-    unit: '% SS',
-  },
-  { code: 'amido', labelIt: 'Amido', labelEn: 'Starch', unit: '% SS' },
-  { code: 'zuccheri', labelIt: 'Zuccheri', labelEn: 'Sugars', unit: '% SS' },
-  { code: 'ceneri', labelIt: 'Ceneri', labelEn: 'Ash', unit: '% SS' },
-  { code: 'aNDF', labelIt: 'aNDFom', labelEn: 'aNDFom', unit: '% SS' },
-  { code: 'uNDF', labelIt: 'uNDFom', labelEn: 'uNDFom', unit: '% SS' },
-  { code: 'ADF', labelIt: 'ADF', labelEn: 'ADF', unit: '% SS' },
-  {
-    code: 'ADL',
-    labelIt: 'ADL (Lignina)',
-    labelEn: 'ADL (Lignin)',
-    unit: '% SS',
-  },
-];
+import {
+  MEASURED_FEED_NUTRIENTS,
+  FeedNutrientField,
+  feedNutrientLabel,
+} from '../../core/utils/feed-nutrients';
 
 @Component({
   selector: 'mf-feed-form',
@@ -141,7 +118,7 @@ const NUTRIENT_FIELDS = [
         <div class="nutrients-grid" formGroupName="nutrients">
           @for (nutrient of nutrientFields; track nutrient.code) {
             <mat-form-field appearance="outline" class="nutrient-field">
-              <mat-label>{{ nutrient.labelIt }}</mat-label>
+              <mat-label>{{ nutrientLabel(nutrient) }}</mat-label>
               <input
                 matInput
                 type="number"
@@ -245,10 +222,11 @@ const NUTRIENT_FIELDS = [
 export class FeedFormComponent {
   private fb = inject(FormBuilder);
   private feedService = inject(FeedService);
+  private translate = inject(TranslateService);
   private dialogRef = inject(MatDialogRef<FeedFormComponent>);
   data = inject<{ mode: 'add' | 'edit'; feed?: Feed }>(MAT_DIALOG_DATA);
 
-  nutrientFields = NUTRIENT_FIELDS;
+  nutrientFields = MEASURED_FEED_NUTRIENTS;
   saving = signal(false);
 
   form: FormGroup;
@@ -256,9 +234,9 @@ export class FeedFormComponent {
   constructor() {
     // Build nutrient form controls
     const nutrientControls: Record<string, any> = {};
-    for (const n of NUTRIENT_FIELDS) {
+    for (const n of MEASURED_FEED_NUTRIENTS) {
       nutrientControls[n.code] = [
-        this.data.feed?.nutrients?.[n.code] ?? 0,
+        this.data.feed?.nutrients?.[n.code] ?? null,
         [Validators.min(0)],
       ];
     }
@@ -279,11 +257,20 @@ export class FeedFormComponent {
     });
   }
 
+  nutrientLabel(field: FeedNutrientField): string {
+    return feedNutrientLabel(field, this.translate.currentLang() || 'it');
+  }
+
   async save(): Promise<void> {
     if (this.form.invalid) return;
 
     this.saving.set(true);
     const value = this.form.value;
+    const nutrients = Object.fromEntries(
+      Object.entries(value.nutrients as Record<string, number | null>).filter(
+        ([, nutrient]) => nutrient !== null && nutrient !== undefined,
+      ),
+    ) as Record<string, number>;
 
     try {
       if (this.data.mode === 'add') {
@@ -293,7 +280,7 @@ export class FeedFormComponent {
           pricePerKg: value.pricePerKg,
           moisturePct: value.moisturePct,
           isAvailable: value.isAvailable,
-          nutrients: value.nutrients,
+          nutrients,
         });
       } else if (this.data.feed?.id) {
         await this.feedService.updateFeed(this.data.feed.id, {
@@ -302,7 +289,7 @@ export class FeedFormComponent {
           pricePerKg: value.pricePerKg,
           moisturePct: value.moisturePct,
           isAvailable: value.isAvailable,
-          nutrients: value.nutrients,
+          nutrients,
         });
       }
       this.dialogRef.close(true);

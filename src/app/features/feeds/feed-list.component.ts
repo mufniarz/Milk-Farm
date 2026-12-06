@@ -19,6 +19,7 @@ import { FeedService } from '../../core/services/feed.service';
 import { Feed } from '../../core/models/feed.model';
 import { FeedImportResult, parseFeedRows } from '../../core/utils/feed-import';
 import { FeedFormComponent } from './feed-form.component';
+import { FeedAnalysisComponent } from './feed-analysis.component';
 
 @Component({
   selector: 'mf-feed-list',
@@ -140,6 +141,36 @@ import { FeedFormComponent } from './feed-form.component';
               </td>
             </ng-container>
 
+            <!-- Protein Column -->
+            <ng-container matColumnDef="proteina">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                {{ 'FEEDS.PROTEIN' | translate }}
+              </th>
+              <td mat-cell *matCellDef="let feed">
+                {{ feed.nutrients?.['proteina'] ?? '—' }}
+              </td>
+            </ng-container>
+
+            <!-- Starch Column -->
+            <ng-container matColumnDef="amido">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                {{ 'FEEDS.STARCH' | translate }}
+              </th>
+              <td mat-cell *matCellDef="let feed">
+                {{ feed.nutrients?.['amido'] ?? '—' }}
+              </td>
+            </ng-container>
+
+            <!-- aNDF Column -->
+            <ng-container matColumnDef="aNDF">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                {{ 'FEEDS.ANDF' | translate }}
+              </th>
+              <td mat-cell *matCellDef="let feed">
+                {{ feed.nutrients?.['aNDF'] ?? '—' }}
+              </td>
+            </ng-container>
+
             <!-- Price Column -->
             <ng-container matColumnDef="pricePerKg">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>
@@ -180,6 +211,13 @@ import { FeedFormComponent } from './feed-form.component';
                 {{ 'COMMON.ACTIONS' | translate }}
               </th>
               <td mat-cell *matCellDef="let feed">
+                <button
+                  mat-icon-button
+                  [matTooltip]="'FEEDS.VIEW_ANALYSIS' | translate"
+                  (click)="openAnalysis(feed)"
+                >
+                  <mat-icon>biotech</mat-icon>
+                </button>
                 <button
                   mat-icon-button
                   matTooltip="Edit"
@@ -264,7 +302,8 @@ import { FeedFormComponent } from './feed-form.component';
 
     .table-container {
       border-radius: 12px;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
       border: 1px solid rgba(0, 0, 0, 0.08);
     }
 
@@ -333,6 +372,9 @@ export class FeedListComponent implements OnInit {
   displayedColumns = [
     'name',
     'category',
+    'proteina',
+    'amido',
+    'aNDF',
     'pricePerKg',
     'moisturePct',
     'isAvailable',
@@ -378,13 +420,28 @@ export class FeedListComponent implements OnInit {
 
     data.sort((a, b) => {
       const isAsc = sort.direction === 'asc';
-      const key = sort.active as keyof Feed;
-      const valA = a[key] as any;
-      const valB = b[key] as any;
+      const key = sort.active;
+      const nutrientKey = ['proteina', 'amido', 'aNDF'].includes(key)
+        ? key
+        : null;
+      const valA = nutrientKey
+        ? (a.nutrients?.[nutrientKey] ?? -Infinity)
+        : (a[key as keyof Feed] as any);
+      const valB = nutrientKey
+        ? (b.nutrients?.[nutrientKey] ?? -Infinity)
+        : (b[key as keyof Feed] as any);
       return (valA < valB ? -1 : valA > valB ? 1 : 0) * (isAsc ? 1 : -1);
     });
 
     this.filteredFeeds.set(data);
+  }
+
+  openAnalysis(feed: Feed): void {
+    this.dialog.open(FeedAnalysisComponent, {
+      data: feed,
+      width: '720px',
+      maxWidth: '95vw',
+    });
   }
 
   openAddDialog(): void {

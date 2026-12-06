@@ -74,7 +74,22 @@
     "DELETED": "Alimento eliminato",
     "IMPORT_NO_FEEDS": "Nessun alimento valido trovato nel file",
     "IMPORT_FAILED": "Importazione fallita: {{error}}",
-    "IMPORT_PERCENT_NOTE": "Valori percentuali convertiti da frazioni."
+    "IMPORT_PERCENT_NOTE": "Valori percentuali convertiti da frazioni.",
+    "NUTRIENT_ANALYSIS": "Analisi nutrizionale",
+    "NUTRIENT": "Nutriente",
+    "VALUE": "Valore",
+    "UNIT": "Unità",
+    "TYPE": "Tipo",
+    "MEASURED": "Misurato",
+    "DERIVED": "Derivato",
+    "MOISTURE_AS_FED": "Umidità (t.q.)",
+    "ANALYSIS_NOTE": "Valori misurati e derivati. I nutrienti sono sulla sostanza secca; l’umidità è tal quale. — = dato non disponibile.",
+    "PROTEIN": "Proteina",
+    "STARCH": "Amido",
+    "ANDF": "aNDF",
+    "UNAVAILABLE": "Non disponibile",
+    "ANALYZE": "Analizza",
+    "VIEW_ANALYSIS": "Vedi analisi"
   },
   "RECIPES": {
     "TITLE": "Ricette",
@@ -152,7 +167,10 @@
     "ADD_INCLUSION": "Aggiungi inclusione",
     "ADD_OVERRIDE": "Aggiungi obiettivo",
     "CLEAR_CHANGES": "Pulisci",
-    "DISCARD_CHANGES": "Modifiche non salvate. Scartare?"
+    "DISCARD_CHANGES": "Modifiche non salvate. Scartare?",
+    "RECIPE": "Ricetta",
+    "ADVANCED": "Vincoli avanzati",
+    "DM_HINT": "Lascia vuoto per usare la SS della razione corrente."
   },
   "COMMON": {
     "LOADING": "Caricamento...",

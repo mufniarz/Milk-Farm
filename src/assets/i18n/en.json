@@ -74,7 +74,22 @@
     "DELETED": "Feed deleted",
     "IMPORT_NO_FEEDS": "No valid feeds found in file",
     "IMPORT_FAILED": "Import failed: {{error}}",
-    "IMPORT_PERCENT_NOTE": "Percentage values converted from fractions."
+    "IMPORT_PERCENT_NOTE": "Percentage values converted from fractions.",
+    "NUTRIENT_ANALYSIS": "Feed analysis",
+    "NUTRIENT": "Nutrient",
+    "VALUE": "Value",
+    "UNIT": "Unit",
+    "TYPE": "Type",
+    "MEASURED": "Measured",
+    "DERIVED": "Derived",
+    "MOISTURE_AS_FED": "Moisture (as fed)",
+    "ANALYSIS_NOTE": "Measured and derived values. Nutrients are on a dry-matter basis; moisture is as fed. — = no data.",
+    "PROTEIN": "Protein",
+    "STARCH": "Starch",
+    "ANDF": "aNDF",
+    "UNAVAILABLE": "Unavailable",
+    "ANALYZE": "Analyze",
+    "VIEW_ANALYSIS": "View analysis"
   },
   "RECIPES": {
     "TITLE": "Recipes",
@@ -152,7 +167,10 @@
     "ADD_INCLUSION": "Add inclusion",
     "ADD_OVERRIDE": "Add target",
     "CLEAR_CHANGES": "Clear",
-    "DISCARD_CHANGES": "Unsaved changes. Discard?"
+    "DISCARD_CHANGES": "Unsaved changes. Discard?",
+    "RECIPE": "Recipe",
+    "ADVANCED": "Advanced constraints",
+    "DM_HINT": "Leave blank to use the current ration DM."
   },
   "COMMON": {
     "LOADING": "Loading...",
