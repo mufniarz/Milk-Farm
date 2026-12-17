@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { Feeding } from '../../core/models/feeding.model';
 import { Feeder } from '../../core/models/feeder.model';
 import { HerdGroup } from '../../core/models/group.model';
@@ -44,11 +45,14 @@ import {
     MatIconModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="accuracy-page">
       <h1 class="page-title">{{ 'ACCURACY.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'ACCURACY.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="accuracy" />
 
       @if (!canView) {
         <div class="banner warning">

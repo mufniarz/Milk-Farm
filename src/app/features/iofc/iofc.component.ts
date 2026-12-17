@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { firstValueFrom } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { HerdGroup } from '../../core/models/group.model';
@@ -45,11 +46,14 @@ import { localDateKey } from '../../core/utils/loading-math';
     MatIconModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="iofc-page">
       <h1 class="page-title">{{ 'IOFC.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'IOFC.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="iofc" />
 
       @if (!canView) {
         <div class="banner warning">{{ 'IOFC.RESTRICTED' | translate }}</div>

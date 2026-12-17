@@ -368,5 +368,238 @@
     "DELETE_CONFIRM": "Delete this scenario? This cannot be undone.",
     "DIVERGED": "Diverged",
     "BUILDER": "Builder"
+  },
+  "GUIDE": {
+    "BUTTON": "Guide",
+    "STEPS_TITLE": "Step by step",
+    "TIPS_TITLE": "Good to know",
+    "DASHBOARD": {
+      "TITLE": "How to use the Dashboard",
+      "INTRO": "The Dashboard gives you a quick picture of the feeds and recipes available for the current farm.",
+      "STEPS": [
+        "Check Total feeds, Available feeds and Total recipes to see the size of your current library.",
+        "Use the New Recipe quick action to open the ration formulator and start a new ration.",
+        "Use Manage Feeds to add, edit or import feeds, or View Recipes to open the saved ration library.",
+        "Use the sidebar to move to the other sections of the app."
+      ],
+      "TIPS": [
+        "These counts belong to the active farm; switching farm changes the figures.",
+        "Available feeds are enabled in the feed library. Only available feeds can be selected in the ration formulator."
+      ]
+    },
+    "FEEDS": {
+      "TITLE": "How to use Feed management",
+      "INTRO": "This page is the feed library. Prices, moisture and nutrient values entered here are used whenever a ration is formulated.",
+      "STEPS": [
+        "Select Add Feed and enter the feed name and category, price in €/kg as fed, moisture percentage, availability and nutrient values. Nutrients are entered on a dry-matter basis; select Save.",
+        "Use the pencil icon to edit a feed, then select Save to apply the change.",
+        "Select Import CSV/Excel to add several feeds at once. Review the result and correct any row or value named in an error message.",
+        "Use the search field and Category filter to narrow the table, or select a column heading to sort it.",
+        "Use the Available switch to control whether a feed is offered in ration formulation, or select View analysis to inspect its measured and derived nutrients.",
+        "Use the trash icon to delete a feed that is no longer needed."
+      ],
+      "TIPS": [
+        "Price is per kg as fed and moisture is an as-fed percentage; the nutrient values are on a dry-matter basis.",
+        "Unavailable feeds stay in the library but cannot be selected when building a ration.",
+        "Feed edits affect future calculations; saved recipe and scenario snapshots keep the values captured at the time.",
+        "If you may need a feed again, make it unavailable instead of deleting it."
+      ]
+    },
+    "RECIPES": {
+      "TITLE": "How to use Recipes",
+      "INTRO": "Recipes is your saved ration library. Open a ration to work on it, or create a new one from this page.",
+      "STEPS": [
+        "Select New Recipe to open the ration formulator.",
+        "On a saved recipe card, read Total Dry Matter, Total Cost and Total As-Fed.",
+        "Select Open to load the recipe into the formulator.",
+        "Open the three-dot menu to Duplicate or Export Excel, or to delete the recipe.",
+        "Confirm the prompt if you delete a recipe."
+      ],
+      "TIPS": [
+        "Saving or opening a recipe does not assign it as a group's active ration; assign it on the Groups page.",
+        "Duplicate is the safest way to create a variant without changing the original.",
+        "Export Excel downloads a snapshot of the recipe at that moment. Later changes to feeds do not rewrite a previous export."
+      ]
+    },
+    "RECIPE_BUILDER": {
+      "TITLE": "How to use the Ration Formulator",
+      "INTRO": "Use this page to build and calculate a ration, check how it compares with nutrient targets, and save it as a recipe or a what-if scenario.",
+      "STEPS": [
+        "Enter the recipe name, choose the animal group and enter the number of animals.",
+        "Select at least two feeds and enter each quantity in kg as fed. Optionally set Total DM, or open Advanced constraints to enter minimum and maximum forage ratios.",
+        "Select Calculate and wait for the result.",
+        "Review the result message and the nutrient analysis, including totals and values marked below minimum, above maximum, at a boundary or unreachable.",
+        "Adjust feeds, quantities or constraints and select Calculate again if needed.",
+        "When the result is ready, optionally add a what-if in Scenario changes: choose a feed and a new price or kg as fed, or a nutrient and new minimum and maximum values. Add each change to the draft.",
+        "Select Save Recipe to store or update the recipe, or select Save scenario to name and keep the what-if."
+      ],
+      "TIPS": [
+        "Calculate needs at least two selected feeds.",
+        "The number of animals is an ad-hoc batch value. Once the recipe is assigned to a group, the group's head count drives costs and inventory.",
+        "A relaxed result is usable, but some targets are not fully met. Infeasible means no ration could satisfy the current constraints.",
+        "Saving a recipe does not assign it to a group; choose the active ration on the Groups page.",
+        "Opening a saved recipe fills the formulator with its values. Save Recipe then updates that recipe."
+      ]
+    },
+    "SCENARIOS": {
+      "TITLE": "How to use Scenarios",
+      "INTRO": "Scenarios are saved what-if versions created from the Ration Formulator. This page lists them and lets you reopen or remove them.",
+      "STEPS": [
+        "Select Refresh to reload the list.",
+        "Read each row: name, base recipe, saved date, status, cost and Diverged.",
+        "Select the open-in-new icon to load a scenario into the builder. Confirm if prompted to discard unsaved changes.",
+        "Select the delete icon and confirm to remove a scenario permanently."
+      ],
+      "TIPS": [
+        "Create a scenario from the builder's Scenario changes panel using Save scenario.",
+        "Diverged means the recomputed value differs from the saved snapshot, for example after a feed price change.",
+        "Selection checkboxes only mark rows on this screen; they do not start a comparison or change the saved scenarios.",
+        "Deleting a scenario cannot be undone."
+      ]
+    },
+    "IOFC": {
+      "TITLE": "How to use Income over feed cost",
+      "INTRO": "IOFC compares the value of a group's milk with the cost of its ration for a chosen day.",
+      "STEPS": [
+        "Choose the group and the date.",
+        "Enter the group's total milk in kg and the milk price in €/kg. If you have permission, select Save default to store that price for future entries.",
+        "Select Save to record the day's figures.",
+        "Read the result cards: milk revenue, feed cost, IOFC/day, IOFC/cow/day, milk per cow and feed cost per kg milk.",
+        "If a confirmed feeding changed the basis, select Refresh snapshot. Review the seven-day trend below."
+      ],
+      "TIPS": [
+        "Dry groups are excluded from IOFC.",
+        "A group needs an active ration to provide a feed cost. Read the on-page messages when the recipe, milk record or head-count snapshot is missing.",
+        "Use Refresh snapshot when the page says a confirmed feeding is available, so the record uses the updated basis.",
+        "IOFC is a management indicator, not an accounting margin statement."
+      ]
+    },
+    "ACCURACY": {
+      "TITLE": "How to use Feeder accuracy",
+      "INTRO": "This report compares called quantities with loaded quantities by feeder and group.",
+      "STEPS": [
+        "Choose a window of 7, 28 or 90 days and, optionally, a group.",
+        "Read each feeder's row: loads, lines, mean absolute deviation, weighted deviation, intake efficiency, anomalies, worst ingredients and weekly trend.",
+        "Use the data-error count and message to find rows excluded from the aggregates.",
+        "Select Export CSV to download the current filtered report."
+      ],
+      "TIPS": [
+        "Drafts are excluded. Confirmed loads are included even while inventory posting is still pending.",
+        "Intake efficiency is 100 × (1 − refused / loaded).",
+        "A refusal greater than the loaded quantity is a data error and is excluded from aggregates; correct the load entry.",
+        "Only the owner, farm admin or consultant can view this report."
+      ]
+    },
+    "LOADING": {
+      "TITLE": "How to use Barn loading",
+      "INTRO": "Record called and loaded quantities for a group, confirm the load and check whether stock posting succeeded.",
+      "STEPS": [
+        "Choose the group and feeder. If the feeder is not listed, enter a name under New feeder and select Add.",
+        "Enter the refused quantity for the load, if any.",
+        "For each feed, review Called, enter Loaded kg as fed and check the deviation. Review Total called and Total loaded.",
+        "Resolve the warnings shown: a group without a recipe cannot be loaded, untracked feeds will not reduce stock, and an overdrawn load needs the acknowledgement checkbox before confirmation.",
+        "Select Save draft to keep the entry for later, or Confirm load to post tracked feeds to inventory. A second confirmation for a group already confirmed today is blocked.",
+        "Check Recent loads for each load's status. Select Retry all when available, or use the actions on a failed load: Write off, Mark handled or No ledger entry needed."
+      ],
+      "TIPS": [
+        "Only confirmed loads post consumption to inventory; drafts do not.",
+        "A group can have only one confirmed load per day.",
+        "Feeds without an inventory item are marked not posted; they do not silently change stock.",
+        "A write-off records a loss. Mark handled and No ledger entry needed close the failure without creating a stock movement.",
+        "If the retry-scan warning is shown, automatic retries are not running; retry the load manually when possible."
+      ]
+    },
+    "GROUPS": {
+      "TITLE": "How to use Herd groups",
+      "INTRO": "Herd groups link a head count to an active ration so costs, inventory use and IOFC have a basis.",
+      "STEPS": [
+        "Enter the Group name, choose a Nutritional category, enter the Head count and select an Active ration if you already have one.",
+        "Select Create group.",
+        "In the table, use the Active ration dropdown on a group row to assign or change its ration. Choose None to remove it.",
+        "Select the delete icon to remove a group that should no longer exist."
+      ],
+      "TIPS": [
+        "A group can have only one active ration at a time.",
+        "Head count is the basis for group cost and daily inventory use.",
+        "A group with no active ration has no feed cost and cannot provide a reliable IOFC.",
+        "Review linked records before removing a group."
+      ]
+    },
+    "INVENTORY": {
+      "TITLE": "How to use Feed inventory",
+      "INTRO": "Feed inventory shows on-hand quantities, daily use and days of cover based on the groups' active rations.",
+      "STEPS": [
+        "Add an item by choosing a Feed and entering Reorder point (days), Location and Cost €/kg as fed. Select Add item.",
+        "In the inventory table, read On hand, Daily use and Days of cover. Select the row action to open the delivery and correction panel for that feed.",
+        "To record a receipt, enter Delivered quantity (kg as fed), the unit cost and a note, then select Record delivery.",
+        "For a physical-count correction, enter a signed Correction (+/- kg as fed) and a Reason, then select Adjust.",
+        "If a feed has unposted loads and you have permission, use Post skipped loads. Use Open loading sheet in the failures banner to return to Loading."
+      ],
+      "TIPS": [
+        "Days of cover compares on-hand stock with daily use. The page flags feeds under 5 days as urgent and feeds between 5 and 10 days as a caution.",
+        "A feed without an inventory item is untracked: loading records it but does not deduct stock.",
+        "Deliveries and corrections are recorded as ledger movements rather than by editing past entries.",
+        "Stock may go negative if confirmed loads exceed the quantity on hand; record a delivery or correction to bring it back in line."
+      ]
+    },
+    "TARGETS": {
+      "TITLE": "How to use Nutrient targets",
+      "INTRO": "The reference ranges come from the workbook. You can override a range for your farm and record the reason.",
+      "STEPS": [
+        "Choose the Animal group.",
+        "Compare the Reference range with the current Farm range and values.",
+        "For an editable row, enter the minimum and maximum under Farm and write a Reason of at least 10 characters.",
+        "Select Save to store the override. Select Revert to return that nutrient to the reference."
+      ],
+      "TIPS": [
+        "Only the owner or a farm admin can edit targets. Consultants can read them.",
+        "A reason of at least 10 characters is required for an override.",
+        "A fibre target below the reference floor shows a warning and needs a documented reason.",
+        "Changes affect future calculations; they do not rewrite saved scenario snapshots."
+      ]
+    },
+    "LOGIN": {
+      "TITLE": "How to sign in",
+      "INTRO": "Use your Milk Farm account to access your farm's data.",
+      "STEPS": [
+        "Enter your Email and Password.",
+        "Use the eye icon to show or hide the password if you need to check it.",
+        "Select Login, or choose Sign in with Google to use your Google account.",
+        "If you forgot your password, select Forgot password?. If you do not have an account, select Register here."
+      ],
+      "TIPS": [
+        "Your role on the active farm determines which sections are visible after sign-in.",
+        "If sign-in fails, the message above the form explains why; check the details and try again."
+      ]
+    },
+    "REGISTER": {
+      "TITLE": "How to register",
+      "INTRO": "Create a Milk Farm account and the farm it belongs to.",
+      "STEPS": [
+        "Enter your Full Name and Farm Name.",
+        "Enter your Email and a Password of at least 6 characters, then repeat it in Confirm Password.",
+        "Select Register, or choose Sign in with Google.",
+        "If you already have an account, select Login here."
+      ],
+      "TIPS": [
+        "The password and confirmation must match.",
+        "Registration signs you in and creates the farm workspace for the name you entered.",
+        "The role given to your account determines which sections you can use."
+      ]
+    },
+    "RESET_PASSWORD": {
+      "TITLE": "How to reset your password",
+      "INTRO": "Request a password reset link for the email address linked to your Milk Farm account.",
+      "STEPS": [
+        "Enter the email address of your account.",
+        "Select Send Reset Link.",
+        "Open the message from Milk Farm and follow the link to choose a new password.",
+        "Return to the sign-in page with Back to Login."
+      ],
+      "TIPS": [
+        "For security, the page shows the same confirmation whether or not an account exists for that email address.",
+        "If the message does not arrive, check the address for typos and your spam folder before trying again."
+      ]
+    }
   }
 }

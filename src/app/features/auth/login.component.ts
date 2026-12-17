@@ -11,6 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
   selector: 'mf-login',
@@ -27,6 +28,7 @@ import { AuthService } from '../../core/services/auth.service';
     MatDividerModule,
     MatProgressSpinnerModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="auth-container">
@@ -43,6 +45,8 @@ import { AuthService } from '../../core/services/auth.service';
           </mat-card-header>
 
           <mat-card-content>
+            <mf-page-guide page="login" />
+
             @if (error()) {
               <div class="error-message">
                 <mat-icon>error_outline</mat-icon>

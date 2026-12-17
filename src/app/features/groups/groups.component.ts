@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { take } from 'rxjs/operators';
 import { HerdGroup } from '../../core/models/group.model';
 import { Recipe } from '../../core/models/recipe.model';
@@ -36,11 +37,14 @@ import { FarmContextService } from '../../core/services/farm-context.service';
     MatIconModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="groups-page">
       <h1 class="page-title">{{ 'GROUPS.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'GROUPS.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="groups" />
 
       <mat-card appearance="outlined" class="form-card">
         <mat-card-content class="form-grid">

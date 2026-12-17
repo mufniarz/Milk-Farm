@@ -10,6 +10,7 @@ import { FeedService } from '../../core/services/feed.service';
 import { RecipeService } from '../../core/services/recipe.service';
 import { Feed } from '../../core/models/feed.model';
 import { Recipe } from '../../core/models/recipe.model';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
   selector: 'mf-dashboard',
@@ -21,12 +22,15 @@ import { Recipe } from '../../core/models/recipe.model';
     MatButtonModule,
     MatIconModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="dashboard">
       <h1 class="page-title">
         {{ 'DASHBOARD.WELCOME' | translate }}, {{ authService.displayName() }}! 👋
       </h1>
+
+      <mf-page-guide page="dashboard" />
 
       <!-- Stats Cards -->
       <div class="stats-grid">

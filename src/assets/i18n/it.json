@@ -368,5 +368,238 @@
     "DELETE_CONFIRM": "Eliminare questo scenario? L’operazione non può essere annullata.",
     "DIVERGED": "Variato",
     "BUILDER": "Builder"
+  },
+  "GUIDE": {
+    "BUTTON": "Guida",
+    "STEPS_TITLE": "Passo per passo",
+    "TIPS_TITLE": "Buono a sapersi",
+    "DASHBOARD": {
+      "TITLE": "Come usare la Dashboard",
+      "INTRO": "La Dashboard offre una panoramica rapida degli alimenti e delle ricette disponibili per l'azienda attiva.",
+      "STEPS": [
+        "Controlla Alimenti Totali, Alimenti Disponibili e Ricette Totali per vedere la consistenza della libreria attuale.",
+        "Usa l'azione rapida Nuova Ricetta per aprire il formulatore e iniziare una nuova razione.",
+        "Usa Gestisci Alimenti per aggiungere, modificare o importare alimenti, oppure Vedi Ricette per aprire la libreria delle razioni salvate.",
+        "Usa la barra laterale per passare alle altre sezioni dell'app."
+      ],
+      "TIPS": [
+        "Questi conteggi si riferiscono all'azienda attiva; cambiando azienda cambiano anche i numeri.",
+        "Gli alimenti disponibili sono quelli abilitati nella libreria. Solo gli alimenti disponibili possono essere selezionati nel formulatore."
+      ]
+    },
+    "FEEDS": {
+      "TITLE": "Come usare Gestione Alimenti",
+      "INTRO": "Questa pagina è la libreria degli alimenti. I prezzi, l'umidità e i valori nutrizionali inseriti qui vengono usati quando si formula una razione.",
+      "STEPS": [
+        "Seleziona Aggiungi Alimento e inserisci nome e categoria, prezzo in €/kg tal quale, percentuale di umidità, disponibilità e valori nutrizionali. I nutrienti si inseriscono su base sostanza secca; seleziona Salva.",
+        "Usa l'icona a matita per modificare un alimento, poi seleziona Salva per applicare la modifica.",
+        "Seleziona Importa CSV/Excel per aggiungere più alimenti in una volta. Controlla il risultato e correggi eventuali righe o valori indicati in un messaggio di errore.",
+        "Usa il campo di ricerca e il filtro Categoria per restringere la tabella, oppure seleziona l'intestazione di una colonna per ordinarla.",
+        "Usa l'interruttore Disponibile per decidere se l'alimento è proposto nella formulazione, oppure seleziona Vedi analisi per controllare i nutrienti misurati e derivati.",
+        "Usa l'icona del cestino per eliminare un alimento che non serve più."
+      ],
+      "TIPS": [
+        "Il prezzo è per kg tal quale e l'umidità è una percentuale sul tal quale; i valori nutrizionali sono su base sostanza secca.",
+        "Gli alimenti non disponibili restano in libreria ma non possono essere selezionati quando si costruisce una razione.",
+        "Le modifiche agli alimenti valgono per i calcoli successivi; gli snapshot di ricette e scenari salvati mantengono i valori registrati al momento.",
+        "Se pensi di poter riutilizzare un alimento, rendilo non disponibile invece di eliminarlo."
+      ]
+    },
+    "RECIPES": {
+      "TITLE": "Come usare Ricette",
+      "INTRO": "Ricette è la raccolta delle razioni salvate. Apri una razione per modificarla oppure creane una nuova da questa pagina.",
+      "STEPS": [
+        "Seleziona Nuova Ricetta per aprire il formulatore della razione.",
+        "Nella scheda di una ricetta salvata leggi Sostanza Secca Totale, Costo Totale e Tal Quale Totale.",
+        "Seleziona Apri per caricare la ricetta nel formulatore.",
+        "Apri il menu con i tre puntini per Duplicare, Esportare in Excel o eliminare la ricetta.",
+        "Conferma la richiesta se elimini una ricetta."
+      ],
+      "TIPS": [
+        "Salvare o aprire una ricetta non la assegna come razione attiva di un gruppo; l'assegnazione si fa nella pagina Gruppi.",
+        "Duplica è il modo più sicuro per creare una variante senza modificare l'originale.",
+        "Esporta Excel scarica un'istantanea della ricetta in quel momento. Modifiche successive agli alimenti non riscrivono un'esportazione già fatta."
+      ]
+    },
+    "RECIPE_BUILDER": {
+      "TITLE": "Come usare il Formulatore Razione",
+      "INTRO": "Usa questa pagina per costruire e calcolare una razione, confrontarla con gli obiettivi nutrizionali e salvarla come ricetta o come scenario.",
+      "STEPS": [
+        "Inserisci il nome della ricetta, scegli il gruppo animale e inserisci il numero di capi.",
+        "Seleziona almeno due alimenti e inserisci per ciascuno la quantità in kg tal quale. Facoltativamente imposta SS Totale oppure apri Vincoli avanzati per inserire il rapporto foraggio minimo e massimo.",
+        "Seleziona Calcola e attendi il risultato.",
+        "Controlla il messaggio del risultato e l'analisi nutrizionale, compresi i totali e i valori segnalati come sotto il minimo, sopra il massimo, al limite o non raggiungibili.",
+        "Modifica alimenti, quantità o vincoli e seleziona di nuovo Calcola se necessario.",
+        "Quando il risultato è pronto, aggiungi eventualmente un'ipotesi in Modifiche scenario: scegli un alimento e un nuovo prezzo o nuovi kg tal quale, oppure un nutriente e nuovi valori minimo e massimo. Aggiungi ogni modifica alla bozza.",
+        "Seleziona Salva Ricetta per archiviare o aggiornare la ricetta, oppure Salva scenario per dare un nome e conservare l'ipotesi."
+      ],
+      "TIPS": [
+        "Calcola richiede almeno due alimenti selezionati.",
+        "Il Numero capi è solo la dimensione di un lotto ad hoc. Quando la ricetta viene assegnata a un gruppo, sono i capi del gruppo a determinare costi e scorte.",
+        "Un risultato rilassato è utilizzabile, ma alcuni obiettivi non sono pienamente rispettati. Nessuna soluzione fattibile significa che nessuna razione poteva soddisfare i vincoli attuali.",
+        "Salvare una ricetta non la assegna a un gruppo; scegli la razione attiva nella pagina Gruppi.",
+        "Aprendo una ricetta salvata il formulatore si compila con i suoi valori. Selezionando Salva Ricetta la ricetta viene aggiornata."
+      ]
+    },
+    "SCENARIOS": {
+      "TITLE": "Come usare Scenari",
+      "INTRO": "Gli scenari sono versioni ipotetiche salvate dal Formulatore Razione. Questa pagina li elenca e permette di riaprirli o rimuoverli.",
+      "STEPS": [
+        "Seleziona Aggiorna per ricaricare l'elenco.",
+        "Leggi ogni riga: nome, ricetta base, data di salvataggio, stato, costo e Variato.",
+        "Seleziona l'icona di apertura per caricare uno scenario nel formulatore. Conferma se ti viene chiesto di scartare modifiche non salvate.",
+        "Seleziona l'icona del cestino e conferma per eliminare definitivamente uno scenario."
+      ],
+      "TIPS": [
+        "Crea uno scenario dal pannello Modifiche scenario del formulatore, usando Salva scenario.",
+        "Variato significa che il valore ricalcolato è diverso dallo snapshot salvato, per esempio dopo una modifica al prezzo di un alimento.",
+        "Le caselle di selezione segnano solo le righe in questa schermata; non avviano un confronto e non modificano gli scenari salvati.",
+        "L'eliminazione di uno scenario non può essere annullata."
+      ]
+    },
+    "IOFC": {
+      "TITLE": "Come usare l'Income over feed cost",
+      "INTRO": "L'IOFC confronta il valore del latte di un gruppo con il costo della sua razione in un giorno scelto.",
+      "STEPS": [
+        "Scegli il gruppo e la data.",
+        "Inserisci il latte totale del gruppo in kg e il prezzo del latte in €/kg. Se hai i permessi, seleziona Salva predefinito per memorizzare quel prezzo nei prossimi inserimenti.",
+        "Seleziona Salva per registrare i dati del giorno.",
+        "Leggi le schede del risultato: ricavo latte, costo razione, IOFC / giorno, IOFC / vacca / giorno, latte / vacca e costo razione / kg latte.",
+        "Se un carico confermato ha cambiato la base, seleziona Aggiorna snapshot. Controlla l'andamento degli ultimi 7 giorni."
+      ],
+      "TIPS": [
+        "I gruppi in asciutta sono esclusi dall'IOFC.",
+        "Un gruppo ha bisogno di una razione attiva per fornire un costo razione. Leggi i messaggi nella pagina quando mancano ricetta, registrazione del latte o snapshot dei capi.",
+        "Usa Aggiorna snapshot quando la pagina segnala che è disponibile un carico confermato, così la registrazione usa la base aggiornata.",
+        "L'IOFC è un indicatore gestionale, non un prospetto di margine contabile."
+      ]
+    },
+    "ACCURACY": {
+      "TITLE": "Come usare la Precisione di caricamento",
+      "INTRO": "Questo report confronta le quantità chiamate con quelle caricate per addetto e gruppo.",
+      "STEPS": [
+        "Scegli un periodo di 7, 28 o 90 giorni e, facoltativamente, un gruppo.",
+        "Leggi la riga di ogni addetto: carichi, righe, scostamento medio assoluto, scostamento pesato, efficienza ingestione, anomalie, peggiori alimenti e andamento settimanale.",
+        "Usa il conteggio e il messaggio degli errori dati per individuare le righe escluse dai totali.",
+        "Seleziona Esporta CSV per scaricare il report filtrato corrente."
+      ],
+      "TIPS": [
+        "Le bozze sono escluse. I carichi confermati sono inclusi anche mentre la registrazione delle scorte è ancora in sospeso.",
+        "L'efficienza di ingestione è 100 × (1 − rifiuti / caricato).",
+        "Rifiuti superiori al caricato sono un errore dati e vengono esclusi dai totali; correggi il carico.",
+        "Solo titolare, amministratore o consulente possono vedere questo report."
+      ]
+    },
+    "LOADING": {
+      "TITLE": "Come usare il Carico in stalla",
+      "INTRO": "Registra le quantità chiamate e caricate per un gruppo, conferma il carico e verifica se la registrazione delle scorte è riuscita.",
+      "STEPS": [
+        "Scegli il gruppo e l'addetto. Se l'addetto non è in elenco, inserisci un nome in Nuovo addetto e seleziona Aggiungi.",
+        "Inserisci i rifiuti del carico, se presenti.",
+        "Per ogni alimento controlla Chiamato, inserisci Caricato in kg tal quale e verifica lo scostamento. Controlla Totale chiamato e Totale caricato.",
+        "Risolvi gli avvisi mostrati: un gruppo senza razione attiva non può essere caricato, gli alimenti senza articolo di magazzino non ridurranno le scorte e un carico in eccedenza richiede di spuntare la casella di conferma prima di procedere.",
+        "Seleziona Salva bozza per conservare l'inserimento, oppure Conferma carico per registrare gli alimenti tracciati a magazzino. Una seconda conferma per un gruppo già confermato oggi è bloccata.",
+        "Controlla lo stato di ogni carico in Carichi recenti. Seleziona Riprova tutti quando disponibile, oppure usa le azioni su un carico non registrato: Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."
+      ],
+      "TIPS": [
+        "Solo i carichi confermati registrano i consumi a magazzino; le bozze no.",
+        "Un gruppo può avere una sola conferma di carico al giorno.",
+        "Gli alimenti senza un articolo di magazzino sono segnati come non scaricati; non modificano le scorte in silenzio.",
+        "Scarica in perdita registra una perdita. Segna gestito e Nessuna scrittura necessaria chiudono l'errore senza creare un movimento di scorte.",
+        "Se compare l'avviso sul controllo automatico dei carichi, i tentativi automatici non sono in esecuzione; riprova il carico manualmente quando possibile."
+      ]
+    },
+    "GROUPS": {
+      "TITLE": "Come usare i Gruppi di animali",
+      "INTRO": "I gruppi di animali collegano un numero di capi a una razione attiva, così costi, scorte e IOFC hanno una base.",
+      "STEPS": [
+        "Nel modulo inserisci Nome gruppo, scegli la Categoria nutrizionale, inserisci il Numero capi e seleziona una Razione attiva, se ne hai già una.",
+        "Seleziona Crea gruppo.",
+        "Nella tabella usa il menu Razione attiva sulla riga di un gruppo per assegnare o cambiare la razione. Scegli Nessuna per rimuoverla.",
+        "Seleziona l'icona del cestino per eliminare un gruppo che non deve più esistere."
+      ],
+      "TIPS": [
+        "Un gruppo può avere una sola razione attiva alla volta.",
+        "Il numero di capi è la base per il costo del gruppo e per l'uso giornaliero delle scorte.",
+        "Un gruppo senza razione attiva non ha costo razione e non può fornire un IOFC affidabile.",
+        "Controlla i dati collegati prima di rimuovere un gruppo."
+      ]
+    },
+    "INVENTORY": {
+      "TITLE": "Come usare le Scorte alimenti",
+      "INTRO": "Le scorte alimenti mostrano le giacenze, l'uso giornaliero e i giorni di copertura in base alle razioni attive dei gruppi.",
+      "STEPS": [
+        "Aggiungi un articolo scegliendo un Alimento e inserendo Soglia riordino (giorni), Posizione e Costo €/kg t.q. Seleziona Aggiungi articolo.",
+        "Nella tabella leggi Giacenza, Uso giornaliero e Giorni di copertura. Seleziona l'azione sulla riga per aprire il pannello di consegna e correzione di quell'alimento.",
+        "Per registrare un arrivo inserisci Quantità consegnata (kg t.q.), il costo unitario e una Nota, poi seleziona Registra consegna.",
+        "Per una correzione da conteggio fisico inserisci una Correzione (+/- kg t.q.) con segno e un Motivo, poi seleziona Correggi.",
+        "Se un alimento ha carichi non scaricati e hai i permessi, usa Registra carichi non scaricati. Usa Apri il caricamento nell'avviso sui carichi non registrati per tornare al Carico in stalla."
+      ],
+      "TIPS": [
+        "I giorni di copertura confrontano la giacenza con l'uso giornaliero. La pagina segnala come urgenti gli alimenti sotto 5 giorni e come attenzione quelli tra 5 e 10 giorni.",
+        "Un alimento senza articolo di magazzino non è tracciato: il carico lo registra ma non ne detrae le scorte.",
+        "Consegne e correzioni vengono registrate come movimenti di magazzino, senza modificare le voci passate.",
+        "La giacenza può andare sotto zero se i carichi confermati superano la quantità disponibile; registra una consegna o una correzione per riportarla in linea."
+      ]
+    },
+    "TARGETS": {
+      "TITLE": "Come usare gli Obiettivi nutrizionali",
+      "INTRO": "I range di riferimento provengono dal workbook. Puoi sostituire un range per la tua azienda e registrarne la motivazione.",
+      "STEPS": [
+        "Scegli il Gruppo animale.",
+        "Confronta il range di Riferimento con il range e i valori Azienda correnti.",
+        "Per una riga modificabile inserisci minimo e massimo in Azienda e scrivi una Motivazione di almeno 10 caratteri.",
+        "Seleziona Salva per memorizzare la deroga. Seleziona Ripristina per riportare quel nutriente al riferimento."
+      ],
+      "TIPS": [
+        "Solo il titolare o un amministratore può modificare gli obiettivi. I consulenti possono leggerli.",
+        "Per una deroga è richiesta una motivazione di almeno 10 caratteri.",
+        "Un obiettivo fibra sotto il minimo di riferimento mostra un avviso e richiede una motivazione documentata.",
+        "Le modifiche valgono per i calcoli futuri; non riscrivono gli snapshot degli scenari salvati."
+      ]
+    },
+    "LOGIN": {
+      "TITLE": "Come accedere",
+      "INTRO": "Usa il tuo account Milk Farm per accedere ai dati della tua azienda.",
+      "STEPS": [
+        "Inserisci Email e Password.",
+        "Usa l'icona dell'occhio per mostrare o nascondere la password se devi controllarla.",
+        "Seleziona Accedi, oppure scegli Accedi con Google per usare il tuo account Google.",
+        "Se hai dimenticato la password, seleziona Password dimenticata?. Se non hai un account, seleziona Registrati qui."
+      ],
+      "TIPS": [
+        "Il tuo ruolo nell'azienda attiva determina quali sezioni sono visibili dopo l'accesso.",
+        "Se l'accesso non riesce, il messaggio sopra il modulo spiega il motivo; controlla i dati e riprova."
+      ]
+    },
+    "REGISTER": {
+      "TITLE": "Come registrarti",
+      "INTRO": "Crea un account Milk Farm e l'azienda a cui appartiene.",
+      "STEPS": [
+        "Inserisci Nome e Nome Azienda.",
+        "Inserisci Email e una Password di almeno 6 caratteri, poi ripetila in Conferma Password.",
+        "Seleziona Registrati, oppure scegli Accedi con Google.",
+        "Se hai già un account, seleziona Accedi qui."
+      ],
+      "TIPS": [
+        "Password e conferma devono coincidere.",
+        "La registrazione ti fa accedere e crea l'azienda con il nome che hai inserito.",
+        "Il ruolo assegnato al tuo account determina quali sezioni puoi usare."
+      ]
+    },
+    "RESET_PASSWORD": {
+      "TITLE": "Come reimpostare la password",
+      "INTRO": "Richiedi un link di reset per l'indirizzo email collegato al tuo account Milk Farm.",
+      "STEPS": [
+        "Inserisci l'indirizzo email del tuo account.",
+        "Seleziona Invia link di reset.",
+        "Apri il messaggio di Milk Farm e segui il link per scegliere una nuova password.",
+        "Torna alla pagina di accesso con Torna al login."
+      ],
+      "TIPS": [
+        "Per sicurezza la pagina mostra la stessa conferma sia che esista un account per quell'indirizzo sia che non esista.",
+        "Se il messaggio non arriva, controlla che l'indirizzo non contenga errori e guarda nella cartella spam prima di riprovare."
+      ]
+    }
   }
 }

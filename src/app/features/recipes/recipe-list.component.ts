@@ -12,6 +12,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RecipeService } from '../../core/services/recipe.service';
 import { ExportService } from '../../core/services/export.service';
 import { Recipe } from '../../core/models/recipe.model';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
   selector: 'mf-recipe-list',
@@ -27,6 +28,7 @@ import { Recipe } from '../../core/models/recipe.model';
     MatSnackBarModule,
     MatProgressSpinnerModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="recipe-list-page">
@@ -42,6 +44,8 @@ import { Recipe } from '../../core/models/recipe.model';
           {{ 'RECIPES.NEW' | translate }}
         </button>
       </div>
+
+      <mf-page-guide page="recipes" />
 
       @if (loading()) {
         <div class="loading-container">

@@ -59,6 +59,7 @@ import { loadScenarioFlow } from '../../core/utils/scenario-load-flow';
 import { ScenarioDraftController } from '../../core/services/scenario-draft-controller';
 import { TARGET_RANGES } from '../../core/data/initial-data';
 import { ChartData, ChartType } from 'chart.js';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 interface RecipeFeedEntry {
   feed: Feed;
@@ -89,12 +90,15 @@ interface RecipeFeedEntry {
     MatTooltipModule,
     BaseChartDirective,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="recipe-builder">
       <div class="page-header">
         <h1 class="page-title">{{ 'RECIPES.BUILDER_TITLE' | translate }}</h1>
       </div>
+
+      <mf-page-guide page="recipe-builder" />
 
       <div class="builder-grid">
         <!-- Left Panel: Feed Selection & Quantities -->

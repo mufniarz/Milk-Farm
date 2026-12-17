@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { HerdGroup } from '../../core/models/group.model';
 import { Feeder } from '../../core/models/feeder.model';
 import { InventoryItem } from '../../core/models/inventory.model';
@@ -62,11 +63,14 @@ import {
     MatIconModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="loading-page">
       <h1 class="page-title">{{ 'LOADING.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'LOADING.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="loading" />
 
       @if (scanUnavailable) {
         <div class="alert danger">

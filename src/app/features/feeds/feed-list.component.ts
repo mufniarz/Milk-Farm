@@ -20,6 +20,7 @@ import { Feed } from '../../core/models/feed.model';
 import { FeedImportResult, parseFeedRows } from '../../core/utils/feed-import';
 import { FeedFormComponent } from './feed-form.component';
 import { FeedAnalysisComponent } from './feed-analysis.component';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
   selector: 'mf-feed-list',
@@ -41,6 +42,7 @@ import { FeedAnalysisComponent } from './feed-analysis.component';
     MatProgressSpinnerModule,
     MatTooltipModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="feed-list-page">
@@ -66,6 +68,8 @@ import { FeedAnalysisComponent } from './feed-analysis.component';
           </button>
         </div>
       </div>
+
+      <mf-page-guide page="feeds" />
 
       <!-- Filters -->
       <div class="filters-row">

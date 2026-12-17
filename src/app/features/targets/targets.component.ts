@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { AnimalGroupId } from '../../core/models/recipe.model';
 import { EffectiveNutrientTarget } from '../../core/models/nutrient.model';
 import { TargetService } from '../../core/services/target.service';
@@ -44,11 +45,14 @@ interface TargetDraft {
     MatTooltipModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="targets-page">
       <h1 class="page-title">{{ 'TARGETS.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'TARGETS.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="targets" />
 
       <mat-card appearance="outlined" class="toolbar-card">
         <mat-card-content class="toolbar-row">

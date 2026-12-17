@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { RouterLink } from '@angular/router';
 import { Feed } from '../../core/models/feed.model';
 import { HerdGroup } from '../../core/models/group.model';
@@ -45,11 +46,14 @@ import { FarmContextService } from '../../core/services/farm-context.service';
     MatSnackBarModule,
     TranslatePipe,
     RouterLink,
+    PageGuideComponent,
   ],
   template: `
     <div class="inventory-page">
       <h1 class="page-title">{{ 'INVENTORY.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'INVENTORY.SUBTITLE' | translate }}</p>
+
+      <mf-page-guide page="inventory" />
 
       @if (failureCount > 0) {
         <div class="alert caution">

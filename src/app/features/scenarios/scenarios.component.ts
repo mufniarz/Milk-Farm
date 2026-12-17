@@ -11,6 +11,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScenarioService } from '../../core/services/scenario.service';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
 import { FarmContextService } from '../../core/services/farm-context.service';
+import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 const MAX_SELECTION = 20;
 
@@ -28,6 +29,7 @@ const MAX_SELECTION = 20;
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
+    PageGuideComponent,
   ],
   template: `
     <div class="page">
@@ -38,6 +40,8 @@ const MAX_SELECTION = 20;
           {{ 'SCENARIOS.REFRESH' | translate }}
         </button>
       </div>
+
+      <mf-page-guide page="scenarios" />
 
       @if (loading()) {
         <mat-spinner diameter="32" />
