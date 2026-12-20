@@ -567,7 +567,7 @@
       ],
       "FIELDS": [
         "Group and date — basis of the record.",
-        "Milk kg and price — daily milk and euro per kg.",
+        "Milk kg and price — daily milk and euro per kg; milk per cow = milk kg / head count.",
         "Default price — farm value reused for new records.",
         "Revenue, feed cost, IOFC/day, IOFC/cow and feed cost per kg milk — calculated results.",
         "Trend — recent daily values.",
@@ -579,7 +579,8 @@
       ],
       "DATA": [
         "Uses the group's active ration, head count and confirmed loads for the chosen day.",
-        "Example: 60 cows producing 1,800 kg of milk at €0.55/kg."
+        "Example: 60 cows producing 1,800 kg of milk at €0.55/kg.",
+        "When the group has an active recipe, IOFC uses the group head count, not the recipe animal count. A group with no active recipe has no feed cost and cannot produce a reliable IOFC."
       ]
     },
     "ACCURACY": {

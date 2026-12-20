@@ -101,3 +101,9 @@ Acknowledge action verified. Retry single, Retry all, Write off and stale-scan b
 **Severity:** Product decision / Low
 **Status:** Open
 "Mark handled" rejects with “Operazione non riuscita” when no post-failure inventory adjustment exists. Tester read: intentional correction-then-handle validation. Confirm design intent before describing the flow in the Guide; if intended, document the two-step sequence.
+
+## IOFC-001 — No active recipe lacks a dedicated signal
+
+**Severity:** Medium
+**Status:** Open
+GT-Senza razione (no active recipe) has no feed cost; the page shows generic “no confirmed load”/empty messages rather than explicitly saying the group has no active recipe. Guide states the limitation; consider a dedicated banner.

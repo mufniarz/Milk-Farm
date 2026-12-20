@@ -567,7 +567,7 @@
       ],
       "FIELDS": [
         "Gruppo e data — base del record.",
-        "Kg di latte e prezzo — latte giornaliero e euro per kg.",
+        "Kg di latte e prezzo — latte giornaliero e euro per kg; latte per vacca = kg latte / numero capi.",
         "Prezzo predefinito — valore aziendale riusato per i nuovi record.",
         "Ricavo, costo razione, IOFC/giorno, IOFC/vacca e costo razione per kg latte — risultati calcolati.",
         "Andamento — valori giornalieri recenti.",
@@ -579,7 +579,8 @@
       ],
       "DATA": [
         "Usa la razione attiva del gruppo, il numero capi e i carichi confermati del giorno scelto.",
-        "Esempio: 60 vacche che producono 1.800 kg di latte a 0,55 €/kg."
+        "Esempio: 60 vacche che producono 1.800 kg di latte a 0,55 €/kg.",
+        "Quando il gruppo ha una razione attiva, l’IOFC usa il numero capi del gruppo, non il numero animali della ricetta. Un gruppo senza razione attiva non ha costo razione e non può produrre un IOFC affidabile."
       ]
     },
     "ACCURACY": {

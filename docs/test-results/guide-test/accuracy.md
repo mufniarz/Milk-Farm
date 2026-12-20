@@ -23,10 +23,10 @@
 
 ## Coverage gaps / observations
 
-- All confirmed records are on one date, so 7/28/90-day window differences cannot be demonstrated.
+- Three confirmed records were backdated via Admin SDK (12 Dec, 20 Nov, 21 Oct) to demonstrate windows: 14 / 22 / 38 lines.
 - Refusals above loaded quantities (data-error exclusion) not present in test data; not exercised.
 - Summary shows `3 / 0` under-zero/not-posted while CSV has hasSkipped flags; no defect established with this data — needs a cleaner skipped-load case to confirm counting.
-- Duplicate-date GT-Manza state (LOADING-001 residue) is not flagged as an anomaly; it is simply two records, one draft/excluded and one confirmed/included.
+- Duplicate-date GT-Manza state (LOADING-001 residue) is not flagged as an anomaly; one draft is excluded and one confirmed included. No anomaly categories exist beyond under-zero/not-posted counts; guide corrected.
 - GT-soia −232 kg stock does not crash the report; it surfaces through overdrawn flags/counts, not deviation anomalies.
 
 ## Guide changes
