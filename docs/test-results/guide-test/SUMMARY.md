@@ -12,6 +12,12 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | Firestore rules | 22 passed, 0 failed |
 | `check-i18n` | 602 keys both locales |
 
+## Findings at a glance
+
+7 defects/changes fixed during the pass; open: 3 UI high-severity, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
+
+SCENARIO-001 — target-override scenarios require an existing farm override. Confirmed intentional product decision; guide states the prerequisite; not a fix item.
+
 ## Defects fixed during the pass
 
 TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (feeder quick actions), SCENARIO-005 (stale deleted row), I18N-001 (English infeasible status), duplicate suffix localization, scenario load base recalculation, plus guide/i18n cache-control and role guards.
@@ -26,6 +32,26 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## Medium/low / coverage
 
 GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no delete confirm; IOFC-001 missing no-recipe signal; LOADING-003 Mark handled design intent; SCENARIO-002 eligible-nutrient UX; native scenario prompt; DASHBOARD-001 load-latency zero state. LOADING-002 (retry/write-off/stale-scan UI) and IOFC-002 (save default, refresh, trend, role access) are fix-cycle smoke-test gaps.
+
+## Regression coverage of pass-time fixes
+
+| Fix/change | Automated coverage | Status |
+|---|---|---|
+| TARGET-001 multi-override revert | Backend pytest (`test_clear_one_override_keeps_other_overrides`) | Covered |
+| BUILDER-001 Calculate enable | None | Manually verified only |
+| UX-001 feeder quick actions hidden | None | Manually verified only |
+| SCENARIO-005 immediate delete | None | Manually verified only |
+| I18N-001 localized infeasible | None | Manually verified only |
+| Duplicate suffix `(copia)` | None | Manually verified only |
+| Scenario load base recalculation | None | Manually verified only |
+| Cache-control headers | None (config) | Manually verified only |
+| Role guards (feeder Dashboard-only) | None in Karma | Manually verified; role audit documents intent |
+
+Add Karma tests for the frontend fixes before or during the fix cycle, especially BUILDER-001, SCENARIO-005, duplicate suffix and scenario load, which sit adjacent to SCENARIO-003/004 and LOADING-001 work.
+
+## Account access for the fix cycle
+
+The four staging accounts use the existing shared staging test credential, not a newly generated secret. Access is available to the operator through the existing credential store; passwords are not in the repo. No new accounts are required for the fix cycle unless that credential is rotated.
 
 ## Test farm
 
