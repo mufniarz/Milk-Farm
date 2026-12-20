@@ -175,3 +175,10 @@ Client-side recompute on Scenarios list load uses current feeds, recipe base lin
 Chosen option: **restricted feeder Dashboard** — no callable, no aggregate document. For feeder accounts the Dashboard will show a restricted summary message instead of fetching feeds/recipes; operators retain counts and quick actions. This adds no new security surface and avoids new auth logic. Required changes: `dashboard.component.ts` role conditional (skip count subscriptions for feeder), EN/IT guide wording, update populated-Dashboard report/test expectation from 9/9/3 for feeder to restricted message. Rules tightening can then proceed.
 
 Rules tests target: 7 deny tests (feeder read/write feeds, recipes; read groups, inventory, targets) + per-role-per-collection access guards (minimum 3, ideally 15) + feeder own farmMembers read. Realistic total ~11 new tests; rules 22 → 33+.
+
+## SECURITY-001 status (20 Dec 2026)
+
+- Feeder Dashboard now shows restricted message and makes no feed/recipe count fetches; verified feeder restricted=1/stats=0/actions=0, owner stats=3/actions=3. Dashboard guide updated.
+- Rules tightened and deployed: feeder denied reads/writes on feeds/recipes, reads on groups/inventory/inventoryTransactions/targetOverrides; group/target writes already restricted. Existing rules tests 22/22 pass.
+- **Still owed:** new rules tests for feeder denial (7) and role-access regression guards; current 22 tests do not cover the new denials. Treat SECURITY-001 as rules-deployed but test-coverage-incomplete until those land.
+- SCENARIO-003b remains open.
