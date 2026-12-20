@@ -228,3 +228,7 @@ Per-row try/catch confirmed: temp saved-recipe scenario with nonexistent baseRec
 ## SCENARIO-003b closed (21 Dec 2026)
 
 Extracted `resolveScenarioBaseLines(row, getRecipe)` and added 4 Karma tests: saved-recipe current recipe feeds; builder snapshot unchanged; missing recipe returns undefined; rejected lookup returns undefined without throwing. Karma 90. Live paths already verified: saved-recipe baseline No, recipe quantity Sì/revert No, missing recipe `—` with other rows still computed. All UI high-severity items and SECURITY-001 now closed. PDF sync is the main remaining deliverable.
+
+## PDF auth check (21 Dec 2026)
+
+Auth guide sections verified absent from both PDF build scripts; the only "registrati" hit is "non registrati" about feeds. No removal needed. Session 1 structured FIELDS/ROLES/DATA sync has not started yet; per-page checklist added to SUMMARY.

@@ -64,7 +64,23 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **all prerequisites are closed; sync now** — 8 stable pages then 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync in progress:** EN/IT PDFs rebuilt; corrected critical claims verified in both PDFs — feeder restricted Dashboard scope, scenario absolute-value load semantics, Loading draft restore. Pending: FIELDS/ROLES/DATA structured sync for 8 stable pages and structural volatile-page sync; auth guide sections verified absent. Text-check with pypdf passed for the three corrections.
+The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **all prerequisites are closed; sync now** — 8 stable pages then 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync progress:** critical prose corrected and text-checked; auth guide sections verified absent. Structured sync not yet started (0/8 stable pages; 0/3 volatile pages).
+
+| Page | FIELDS | ROLES | DATA |
+|---|---|---|---|
+| Dashboard | — | — | — |
+| Feeds | — | — | — |
+| Targets | — | — | — |
+| Recipes | — | — | — |
+| Groups | — | — | — |
+| Inventory | — | — | — |
+| Accuracy | — | — | — |
+| IOFC | — | — | — |
+| Recipe builder | — | — | — |
+| Loading | — | — | — |
+| Scenarios | — | — | — |
+
+Critical prose in progress: EN/IT PDFs rebuilt; corrected critical claims verified in both PDFs — feeder restricted Dashboard scope, scenario absolute-value load semantics, Loading draft restore. Pending: FIELDS/ROLES/DATA structured sync for 8 stable pages and structural volatile-page sync; auth guide sections verified absent. Text-check with pypdf passed for the three corrections.
 
 ## Fix-cycle status
 
