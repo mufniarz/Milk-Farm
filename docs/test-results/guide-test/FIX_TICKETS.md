@@ -22,3 +22,7 @@
 
 **Root cause (original):** `selectGroup()` always assigned a new random `feedingId` and rebuilt lines from the active recipe; it did not load an existing draft for that group/date. Reopening the screen and selecting the group starts a fresh form. Confirming then saves a new confirmed record while the original draft remains (observed: GT-Manza confirmed 150 kg + draft 150 kg with refusal 2 on the same date). Refusal/keyed draft data was not carried.
 **Scope:** load the existing draft for group/date (or explicitly discard it), restore feeder/refusal/lines and reuse its id when confirming. Add guard against duplicate drafts per group/date.
+
+## Fix-cycle acceptance rule — guide updates travel with fixes
+
+Every fix that changes user-visible behavior must update the in-app Guide (EN + IT) in the same change and deploy it with the fix. SCENARIO-003 must restore a Variato/Diverged description when computed; SCENARIO-004 must restore load-delta content when applied; SCENARIO-005/LOADING-001 already follow this rule. PDF regeneration remains batched separately.
