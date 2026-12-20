@@ -224,7 +224,18 @@ export class ScenariosComponent implements OnInit {
         applied.map((entry) => entry.kgAsFed),
       );
       const snapshotCost = Number(row.snapshot?.totalCost ?? 0);
-      row.diverged = Math.abs((result.totalCost ?? 0) - snapshotCost) > 0.0005;
+      const snapshot: any = row.snapshot ?? {};
+      const nutrientDiff = Object.entries(snapshot.nutrients ?? {}).some(
+        ([code, value]) =>
+          Math.abs(
+            Number((result.nutrients as any)?.[code] ?? 0) - Number(value ?? 0),
+          ) > 0.0005,
+      );
+      row.diverged =
+        Math.abs((result.totalCost ?? 0) - snapshotCost) > 0.0005 ||
+        Math.abs((result.totalDM ?? 0) - Number(snapshot.totalDM ?? 0)) > 0.0005 ||
+        Math.abs((result.totalAsFed ?? 0) - Number(snapshot.totalAsFed ?? 0)) > 0.0005 ||
+        nutrientDiff;
     }
   }
 
