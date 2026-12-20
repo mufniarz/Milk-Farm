@@ -257,7 +257,7 @@ nav_rows = [
     ("Scenarios [Scenari]", "Saved what-if variations", "/scenarios"),
     ("IOFC", "Margin per group and day", "/iofc"),
     ("Accuracy [Precisione]", "Called vs loaded analysis", "/accuracy"),
-    ("Loading [Carico]", "Feeder loading and confirmation", "/loading"),
+    ("Loading [Carico]", "Load confirmation and stock posting", "/loading"),
     ("Groups [Gruppi]", "Herd groups, head count, active ration", "/groups"),
     ("Inventory [Scorte]", "On-hand stock, deliveries, adjustments", "/inventory"),
     ("Targets [Obiettivi]", "Nutrient ranges and farm overrides", "/targets"),
@@ -325,7 +325,7 @@ feature("3", "Dashboard", "Menu → Dashboard",
 
 feature("4", "Feeds", "Menu → Feeds [Alimenti]",
         "The feed library: the composition, price, moisture and availability used by every recipe and by the optimiser.",
-        "Owner, farm admin and consultant. Feeders do not maintain the library.",
+        "Owner, farm admin and consultant. Feeders have no access to the library.",
         [
             "Use Add feed [Aggiungi Alimento] to create an item: name, category (forage/concentrate), price per kg as fed, moisture %, availability and nutrients.",
             "Use Edit to correct a feed; changes affect future calculations, not saved snapshots.",
@@ -458,7 +458,7 @@ feature("10", "Inventory", "Menu → Inventory [Scorte]",
         ])
 
 feature("11", "Loading", "Menu → Loading [Carico]",
-        "The feeder's daily sheet: called vs loaded quantities per group, refusals, confirmation and stock posting.",
+        "The daily load sheet: called vs loaded quantities per group, refusals, confirmation and stock posting.",
         "Owner, farm admin and consultant operate Loading. The feeder name is recorded as data on each load; a feeder login has no Loading access.",
         [
             "Choose the group, the feeder and the date.",
