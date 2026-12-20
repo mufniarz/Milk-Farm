@@ -240,3 +240,7 @@ The actual rebuilt PDFs still contained old claims beyond the three corrected. F
 ## PDF check — back-office comparison workflow (21 Dec 2026)
 
 `export_comparison` exists as a callable in functions/main.py (scenario sheet/Confronto export, `_require_farm_role` with `_SCENARIO_ROLES`). So the back-office workbook instruction is accurate; no change needed. Clarified builder-base vs saved-recipe base wording in both PDFs and rebuilt: builder-base keeps captured lines; saved-recipe follows the current recipe and can become Variato on recipe change.
+
+## PDF English review (21 Dec 2026)
+
+English PDF residual feeder claims found and fixed: chapter map "Feeder loading and confirmation" → "Load confirmation and stock posting"; Feeds role "Feeders do not maintain the library" → "Feeders have no access to the library"; Loading why "The feeder's daily sheet" → "The daily load sheet". EN PDF rebuilt. pypdf confirms stale feeder phrasing absent. All other English checkpoints (restricted Dashboard, Loading operator wording, 7/28/90 window, head count not editable, Variato full result, base wording, IOFC head count, edition 1.1, TOC appendix, Ch14 NFC/pectin) verified. PDF sync closed.
