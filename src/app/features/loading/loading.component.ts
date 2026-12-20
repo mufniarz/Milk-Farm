@@ -698,6 +698,20 @@ export class LoadingComponent implements OnInit, OnDestroy {
         costPerKgAsFed: line.kgAsFed > 0 ? line.cost / line.kgAsFed : 0,
       };
     });
+
+    // Resume a saved draft for this group/date instead of starting a new id.
+    const draft = this.feedings.find(
+      (feeding) =>
+        feeding.status === 'draft' &&
+        feeding.herdGroupId === group.id &&
+        feeding.date === this.today,
+    );
+    if (draft?.id) {
+      this.feedingId = draft.id;
+      this.lines = (draft.lines ?? []).map((line) => ({ ...line }));
+      this.refusedKgAsFed = draft.refusedKgAsFed ?? 0;
+      this.selectedFeederId = draft.feederId;
+    }
   }
 
   get untrackedLines(): FeedingLine[] {
