@@ -53,3 +53,8 @@ Start date assigned: **21 December 2026** (next business day). First session: Da
 - **Test assertions:** assert the formulator contains the exact stored price/inclusion/target; for a price increase assert scenario cost > base cost; for an inclusion increase assert scenario as-fed > base as-fed; for a target scenario assert the formulator shows the scenario target while the farm Targets page is unchanged.
 - **PDF naming:** “Recipes” in the stable session is the Recipes list; the Recipe builder is volatile and deferred with Scenarios and Loading.
 - **Stable PDF scope:** no removal checks needed for the 8 stable pages; only new content/regeneration/text checks. Volatile pages carry the removed claims.
+
+
+## SCENARIO-004 — fixed and verified 20 Dec 2026
+
+Shared pure helpers (`scenario-apply.ts`) apply absolute price/inclusion replacements and target overrides only for saved codes. Builder load now applies them and recalculates; guide restored load-delta content and absolute-value semantics. Karma 83 (two new helper tests); live smoke loaded GT-Scenario Soia +10% with scenario card/cost. SCENARIO-003 remains open.

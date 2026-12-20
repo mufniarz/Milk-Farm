@@ -25,7 +25,7 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## Open high severity — fix cycle
 
 - **SCENARIO-003** — Variato/Diverged never computed.
-- **SCENARIO-004** — loaded scenario changes not applied/displayed.
+- **SCENARIO-004** — fixed 20 Dec 2026 (scenario replacements apply on load; Karma 83).
 - **LOADING-001** — fixed and verified live 20 Dec 2026 (draft resume restores feeder/refusal/lines; single confirmed record).
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
 
