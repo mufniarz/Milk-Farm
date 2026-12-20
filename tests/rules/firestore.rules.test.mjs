@@ -80,6 +80,13 @@ beforeEach(async () => {
       status: 'active',
       invitedBy: null,
     });
+    await setDoc(doc(db, 'farmMembers', 'f1_consultant'), {
+      farmId: 'f1',
+      uid: 'consultant',
+      role: 'consultant',
+      status: 'active',
+      invitedBy: null,
+    });
     await setDoc(doc(db, 'feeds', 'feed1'), {
       name: 'Silage',
       farmId: 'f1',
@@ -576,3 +583,24 @@ for (const uid of ['owner', 'member']) {
     await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'lactating')));
   });
 }
+
+
+test('consultant retains read access to tightened collections', async () => {
+  const db = dbFor('consultant');
+  await assertSucceeds(getDoc(doc(db, 'feeds', 'feed1')));
+  await assertSucceeds(getDoc(doc(db, 'recipes', 'r1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'groups', 'g1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'inventoryTransactions', 'tx1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'lactating')));
+});
+
+test('consultant cannot write target overrides', async () => {
+  const db = dbFor('consultant');
+  await assertFails(
+    setDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'dry'), {
+      groupId: 'dry',
+      nutrients: {},
+    }),
+  );
+});
