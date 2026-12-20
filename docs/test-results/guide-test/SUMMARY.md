@@ -10,7 +10,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | Karma | 90/90 SUCCESS |
 | Backend pytest | 81 passed |
 | Firestore rules | 31 passed, 0 failed |
-| `check-i18n` | 607 keys both locales |
+| `check-i18n` | 611 keys both locales |
 
 ## Findings at a glance
 
@@ -36,7 +36,7 @@ None.
 
 ## Medium/low / coverage
 
-GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no delete confirm; IOFC-001 missing no-recipe signal; LOADING-003 Mark handled design intent; SCENARIO-002 eligible-nutrient UX; native scenario prompt; DASHBOARD-001 load-latency zero state. LOADING-002 (retry/write-off/stale-scan UI) and IOFC-002 (save default, refresh, trend, role access) are fix-cycle smoke-test gaps.
+Tail fixed: GROUP-001 (block delete active recipe), GROUP-003 (delete confirm), IOFC-001 (banner + dashes), LOADING-003 (clearer message), SCENARIO-002 (eligibility markers), DASHBOARD-001 (loading placeholders). GROUP-002 accepted as documented (head count not editable). Remaining: native scenario naming prompt, optional regression tests for BUILDER-001/UX-001/I18N-001/duplicate suffix, and coverage smokes LOADING-002 (failure queue actions) / IOFC-002 (save default, refresh, trend, role access).
 
 ## Regression coverage of pass-time fixes
 
@@ -83,7 +83,7 @@ The PDF manuals are **partially regenerated**: the three critical prose correcti
 
 ## Fix-cycle status
 
-All high-severity items are closed. **PDF sync is next**; then medium/low, coverage smoke tests and cleanup. Release gate: 8 stable PDF pages + 3 volatile PDF pages + medium/low + cleanup.
+All high-severity items are closed. **PDF sync is closed** in both languages (edition 1.1). Tail code fixes landed: GROUP-003 delete confirm, LOADING-003 clearer error, DASHBOARD-001 loading placeholders, GROUP-001 delete block, IOFC-001 no-recipe banner + `—` metrics, SCENARIO-002 eligibility markers. GROUP-002 accepted as documented. **Pending: LOADING-002 and IOFC-002 coverage smoke tests; optional Karma tests; cleanup after sign-off.**
 
 ## Recommendation
 
