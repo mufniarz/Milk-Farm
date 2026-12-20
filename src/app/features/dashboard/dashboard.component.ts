@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FeedService } from '../../core/services/feed.service';
 import { RecipeService } from '../../core/services/recipe.service';
+import { FarmContextService } from '../../core/services/farm-context.service';
 import { Feed } from '../../core/models/feed.model';
 import { Recipe } from '../../core/models/recipe.model';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
@@ -71,6 +72,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
         </mat-card>
       </div>
 
+      @if (canOperate()) {
       <!-- Quick Actions -->
       <h2 class="section-title">{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</h2>
       <div class="actions-grid">
@@ -107,6 +109,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
           </mat-card-content>
         </mat-card>
       </div>
+      }
     </div>
   `,
   styles: `
@@ -246,6 +249,8 @@ export class DashboardComponent implements OnInit {
   authService = inject(AuthService);
   private feedService = inject(FeedService);
   private recipeService = inject(RecipeService);
+  private farmContext = inject(FarmContextService);
+  readonly canOperate = computed(() => this.farmContext.canOperate());
 
   totalFeeds = signal(0);
   availableFeeds = signal(0);

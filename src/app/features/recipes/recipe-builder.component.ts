@@ -1123,6 +1123,9 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
   }
 
   recalculate(): void {
+    // ngModel mutates the entry objects in place. Re-emit the signal so
+    // selectedFeeds() (and the Calculate button) sees checkbox/quantity edits.
+    this.feedEntries.set([...this.feedEntries()]);
     const selected = this.feedEntries().filter(
       (e) => e.selected && e.kgAsFed > 0,
     );
