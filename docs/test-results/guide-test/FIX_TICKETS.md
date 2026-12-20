@@ -58,3 +58,10 @@ Start date assigned: **21 December 2026** (next business day). First session: Da
 ## SCENARIO-004 — fixed and verified 20 Dec 2026
 
 Shared pure helpers (`scenario-apply.ts`) apply absolute price/inclusion replacements and target overrides only for saved codes. Builder load now applies them and recalculates; guide restored load-delta content and absolute-value semantics. Karma 83 (two new helper tests); live smoke loaded GT-Scenario Soia +10% with scenario card/cost. SCENARIO-003 remains open.
+
+## SCENARIO-004 verification record (20 Dec 2026)
+
+- The two added Karma tests are **helper-level unit tests** in `scenario-apply.spec.ts` (absolute price/inclusion replacement; target override only for saved codes + unsaved target retained).
+- **Integration is manually smoke-tested only**, for the price path (`GT-Scenario Soia +10%`: scenario card/cost present). No component-level test asserts formulator state/recalculated cost.
+- **Inclusion and target live paths are not confirmed**: no Mais scenario remains to load; target-override scenario was deleted earlier. Helper tests cover the logic but not the builder integration.
+- Deferred: component-level SCENARIO-004 acceptance test and live inclusion/target smoke tests. SCENARIO-003 must not assume this integration is covered.
