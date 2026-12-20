@@ -152,9 +152,9 @@ Client-side recompute on Scenarios list load uses current feeds, recipe base lin
 
 **SCENARIO-003b — saved-recipe divergence — OPEN (UI high).** `baseRecipeId` scenarios with no `baseLines` still show `—`; recipe-quantity and meaningful missing-recipe divergence tests are blocked on this.
 
-**Comparison limitation:** divergence currently compares **cost only** with tolerance 0.0005, not the full nutrient/as-fed result; a composition change that leaves cost equal would be a false negative. Recorded limitation; consider full-result comparison in 003b.
+**Comparison (updated 20 Dec 2026):** divergence now compares cost, DM, as-fed, nutrients and target bounds, with 0.0005 tolerance; the original cost-only limitation is resolved.
 
-**Verification still owed on builder-base:** composition, overridden-target, missing-animalGroupId live cases; no new Karma tests for divergence (Karma 83).
+**Verification (updated 20 Dec 2026):** composition, overridden-target and missing-animalGroupId live cases passed. Divergence comparison has 3 Karma tests (Karma 86).
 
 ## SCENARIO-003 builder-base verification complete (20 Dec 2026)
 
