@@ -114,3 +114,10 @@ Required before implementation: persist `animalGroupId` on new scenarios and bac
 ## SCENARIO-003 additional test — missing animalGroupId
 
 A scenario without `animalGroupId` (pre-deploy or unbackfilled) must show Variato `—` and must not crash; this is the current state for newly created scenarios until `save_scenario` deploys. Transition is graceful: post-deploy rows have the field, older rows show `—` until backfilled. Production migration should not require downtime.
+
+## SCENARIO-003 execution decisions (20 Dec 2026)
+
+- **Client-side recomputation** using the shared pure `scenario-apply.ts` helpers plus `RationCalculatorService.calculateRation`; the Scenarios list calls it on load. No Cloud Function needed for divergence.
+- **Missing-animalGroupId test:** use the controlled Admin SDK remove/restore option on one fixture (Soia +10%): remove field → expect Variato `—`/no crash → restore. Avoids creating another pre-deploy scenario.
+- **Deploy paths:** function deploy is IAM-blocked; hosting and Firestore rules deploy are separate and expected to remain available. Verify rules deploy credentials before SECURITY-001; do not assume the function IAM blocker covers rules.
+- **save_scenario** remains code-complete/deploy-pending; existing three fixtures backfilled and usable.
