@@ -21,7 +21,7 @@ must say “verified via UI; rules still permit SDK access pending SECURITY-001.
 ## TARGET-001 — Revert of one override leaves other overrides in place
 
 **Severity:** High / data correctness
-**Status:** Code fixed and unit-tested; **function deploy pending** (staging still has old `clear_target_override` until deployed).
+**Status:** Fixed, deployed 20 Dec 2026, and verified live with two overrides (clear one; other remains; then clear second).
 `clear_target_override` used `transaction.set(..., merge=True)`, so removing one nutrient from a multi-override map did not delete it; the audit recorded a clear while the override remained. Fixed to replace the override document without merge. New pytest covers clearing one of two; backend tests 81 passed.
 **Impact:** With multiple overrides, Revert appeared to succeed but the nutrient stayed overridden. Staging test data was cleared directly for this pass.
 
@@ -51,4 +51,23 @@ The builder does not tell the user which nutrients are eligible for a scenario t
 
 ## DECISION-001 — TARGET-001 deployment remains blocked
 
-The `clear_target_override` fix is code-complete and backend-tested (81 tests) but not deployed; the deploy identity lacks `iam.serviceAccounts.ActAs`. Resolve via IAM grant or Firebase CLI reauthentication before future function fixes.
+Resolved: Firebase CLI reauthenticated; `clear_target_override` deployed successfully and live-verified.
+
+
+## SCENARIO-003 — Variato/Diverged column is never computed
+
+**Severity:** High / feature gap
+**Status:** Open
+`scenario.service.list()` always sets `diverged: null`; the list shows — for every scenario. The Guide now states the column is not computed in this edition. Implement recomputation or relabel/remove the column.
+
+## SCENARIO-004 — Loading a scenario does not apply its changes
+
+**Severity:** High / feature gap
+**Status:** Open; base result now recalculated on load
+Loading restores base lines/quantities only. Scenario price, inclusion and target changes are loaded into the draft but not applied or displayed in the formulator. `GT-Scenario Soia +10%` showed base quantities; `GT-Scenario aNDF 34` showed base and current targets. Guide updated to state this actual behavior.
+
+## SCENARIO-005 — Deleted scenario stayed in list until refresh
+
+**Severity:** Low
+**Status:** Fixed and deployed.
+The row remained for several seconds after successful soft delete. The component now removes it optimistically after refresh; verified immediate removal and persistence after reload.

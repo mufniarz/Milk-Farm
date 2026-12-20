@@ -545,7 +545,7 @@
       ],
       "DATA": [
         "Scenarios store the builder base lines and the change draft. Later recipe or feed edits do not rewrite the saved snapshot.",
-        "Loading restores the selectable base lines and quantities into the formulator, which recalculates with current farm targets; scenario-specific target changes are retained in the draft but are not displayed in the formulator.",
+        "Loading restores the selectable base lines and quantities. It does not apply the scenario price, inclusion or target changes to the formulator; those changes remain in the draft and are not displayed there.",
         "A target override in a scenario requires an existing farm override on Targets.",
         "Example: soy price increased by 10% on a 60-cow ration."
       ]

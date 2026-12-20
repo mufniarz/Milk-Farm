@@ -545,7 +545,7 @@
       ],
       "DATA": [
         "Gli scenari conservano le righe base e la bozza delle modifiche. Modifiche successive a ricette o alimenti non riscrivono lo snapshot.",
-        "L’apertura ripristina righe e quantità selezionabili nel formulatore, che ricalcola con gli obiettivi aziendali correnti; le modifiche obiettivo dello scenario restano nella bozza ma non sono mostrate nel formulatore.",
+        "L’apertura ripristina righe e quantità selezionabili. Non applica al formulatore le modifiche di prezzo, inclusione o obiettivo dello scenario; restano nella bozza e non sono mostrate.",
         "Una deroga obiettivo in uno scenario richiede una deroga aziendale esistente in Obiettivi.",
         "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche."
       ]
