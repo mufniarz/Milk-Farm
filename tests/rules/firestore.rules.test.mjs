@@ -613,3 +613,19 @@ test('consultant can edit feeds, recipes and groups', async () => {
     updateDoc(doc(db, 'farms', 'f1', 'groups', 'g1'), { headCount: 101 }),
   );
 });
+
+test('a feeder cannot write a scenario', async () => {
+  const db = dbFor('feeder');
+  await assertFails(
+    setDoc(doc(db, 'farms', 'f1', 'scenarios', 'feeder-scenario'), {
+      farmId: 'f1',
+      name: 'Feeder attempt',
+      baseSource: 'builder',
+      baseLines: [],
+      changes: {},
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(db, 'farms', 'f1', 'scenarios', 's1'), { name: 'Changed' }),
+  );
+});
