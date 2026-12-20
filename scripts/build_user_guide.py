@@ -393,7 +393,7 @@ feature("7", "Scenarios", "Menu → Scenarios [Scenari]",
         "Owner, farm admin and consultant.",
         [
             "Read the list: name, base recipe, saved date, status, cost and Variato [Diverged].",
-            "Variato means the recomputed cost differs from the saved snapshot, for example because a feed price changed.",
+            "Variato means the recomputed result (cost, dry matter, nutrients and target bounds) differs from the saved snapshot, for example after a feed price, composition or recipe change.",
             "The checkboxes are reserved for the back-office comparison export and currently have no action on this screen. There is no in-app export button in this edition; ask an administrator or consultant to generate the workbook.",
             "Use Load [Apri] to open a scenario in the builder. If there are unsaved changes, confirm before discarding them.",
             "Use Delete [Elimina] to remove a scenario. Deletion cannot be undone; the last exported workbook is the record.",
@@ -432,7 +432,7 @@ feature("9", "Groups", "Menu → Groups [Gruppi]",
         ],
         [
             "A group with no active recipe shows zero feed cost and cannot support IOFC.",
-            "Head count is the source for daily use and cost; correct it before reading reports.",
+            "Head count is the source for daily use and cost; check it was set correctly at creation — it cannot be edited afterwards.",
             "One active recipe per group at a time.",
         ])
 

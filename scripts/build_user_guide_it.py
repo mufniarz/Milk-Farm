@@ -169,7 +169,7 @@ for role, use, access in [
     ("Titolare", "Controllo completo dell'azienda, obiettivi, report e impostazioni.", "Tutte le funzioni."),
     ("Amministratore", "Gestione quotidiana e modifica degli obiettivi.", "Tutte le funzioni operative ed economiche."),
     ("Consulente", "Formulazione, scenari e report per l'azienda.", "Alimenti, ricette, scenari, scorte, report; obiettivi in sola lettura."),
-    ("Addetto", "Carico e conferma in stalla.", "Carico e conferma; report economici nascosti."),
+    ("Addetto", "Nessun accesso operativo; il nome è registrato come dato sul carico.", "Solo Dashboard con riepilogo limitato."),
 ]:
     cells = table.add_row().cells
     for i, text in enumerate((role, use, access)):
@@ -297,7 +297,7 @@ feature("7", "Scenari", "Menu → Scenari",
         "Una libreria di variazioni what-if salvate, con costo e scostamento rispetto allo snapshot salvato.",
         "Titolare, amministratore e consulente.",
         ["Leggi l'elenco: nome, ricetta base, data di salvataggio, stato, costo e Variato.",
-         "Variato significa che il costo ricalcolato differisce dallo snapshot salvato, per esempio perché è cambiato il prezzo di un alimento.",
+         "Variato significa che il risultato ricalcolato (costo, sostanza secca, nutrienti e obiettivi) differisce dallo snapshot salvato, per esempio dopo un cambiamento di prezzo, composizione o ricetta.",
          "Le caselle di selezione sono riservate all'esportazione di confronto back-office e al momento non hanno azione in questa schermata. Non c'è un pulsante di esportazione nell'app: chiedi a un amministratore o consulente di generare il workbook.",
          "Usa Apri per caricare uno scenario nel formulatore. Se ci sono modifiche non salvate, conferma prima di scartarle.",
          "Usa Elimina per rimuovere uno scenario. L'eliminazione non può essere annullata; l'ultimo workbook generato dall'amministratore/consulente è il documento di riferimento.",
@@ -326,7 +326,7 @@ feature("9", "Gruppi", "Menu → Gruppi",
          "Il numero capi è impostato alla creazione e non è modificabile dalla scheda gruppo; se cambia, crea un nuovo gruppo.",
          "Usa l'azione di eliminazione solo per un gruppo che non deve più esistere; i record storici non vengono riscritti."],
         ["Un gruppo senza ricetta attiva mostra costo alimentare zero e non può alimentare l'IOFC.",
-         "Il numero capi è la fonte per uso giornaliero e costo; correggilo prima di leggere i report.",
+         "Il numero capi è la fonte per uso giornaliero e costo; verifica che fosse corretto alla creazione — non è modificabile dopo.",
          "Una sola ricetta attiva per gruppo alla volta."])
 
 feature("10", "Scorte", "Menu → Scorte",
