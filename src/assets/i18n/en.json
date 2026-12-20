@@ -172,7 +172,8 @@
     "RECIPE": "Recipe",
     "ADVANCED": "Advanced constraints",
     "DM_HINT": "Leave blank to use the current ration DM.",
-    "COPY_SUFFIX": " (copy)"
+    "COPY_SUFFIX": " (copy)",
+    "DELETE_BLOCKED_ACTIVE": "This recipe is the active ration for: {{groups}}. Reassign or clear before deleting."
   },
   "COMMON": {
     "LOADING": "Loading...",

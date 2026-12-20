@@ -11,6 +11,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RecipeService } from '../../core/services/recipe.service';
 import { ExportService } from '../../core/services/export.service';
+import { GroupService } from '../../core/services/group.service';
+import { firstValueFrom } from 'rxjs';
 import { Recipe } from '../../core/models/recipe.model';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
@@ -270,6 +272,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
 export class RecipeListComponent implements OnInit {
   private recipeService = inject(RecipeService);
   private exportService = inject(ExportService);
+  private groupService = inject(GroupService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
@@ -322,6 +325,18 @@ export class RecipeListComponent implements OnInit {
   }
 
   async deleteRecipe(recipe: Recipe): Promise<void> {
+    const groups = await firstValueFrom(this.groupService.getGroups());
+    const affected = groups.filter((group) => group.activeRecipeId === recipe.id);
+    if (affected.length > 0) {
+      this.snackBar.open(
+        this.translate.instant('RECIPES.DELETE_BLOCKED_ACTIVE', {
+          groups: affected.map((group) => group.name).join(', '),
+        }),
+        '',
+        { duration: 6000 },
+      );
+      return;
+    }
     const msg = this.translate.instant('RECIPES.DELETE_CONFIRM');
     if (confirm(msg)) {
       await this.recipeService.deleteRecipe(recipe.id!);

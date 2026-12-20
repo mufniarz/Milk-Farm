@@ -172,7 +172,8 @@
     "RECIPE": "Ricetta",
     "ADVANCED": "Vincoli avanzati",
     "DM_HINT": "Lascia vuoto per usare la SS della razione corrente.",
-    "COPY_SUFFIX": " (copia)"
+    "COPY_SUFFIX": " (copia)",
+    "DELETE_BLOCKED_ACTIVE": "Questa ricetta è la razione attiva per: {{groups}}. Riassegnala o rimuovila prima di eliminarla."
   },
   "COMMON": {
     "LOADING": "Caricamento...",
