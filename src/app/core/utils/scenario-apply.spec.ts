@@ -1,4 +1,4 @@
-import { applyScenarioToFeedEntries, applyScenarioToTargets } from './scenario-apply';
+import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged } from './scenario-apply';
 
 describe('scenario apply', () => {
   it('applies absolute price and inclusion replacements', () => {
@@ -27,5 +27,26 @@ describe('scenario apply', () => {
     expect(out[0].minValue).toBe(34);
     expect(out[0].source).toBe('override');
     expect(out[1].minValue).toBe(18);
+  });
+});
+
+describe('isScenarioDiverged', () => {
+  const snapshot = {
+    totalCost: 10,
+    totalDM: 20,
+    totalAsFed: 40,
+    nutrients: { proteina: 15 },
+    targets: [{ nutrientCode: 'aNDF', minValue: 28, maxValue: 34 }],
+  };
+  const targets = [{ nutrientCode: 'aNDF', minValue: 28, maxValue: 34 }];
+
+  it('is not diverged when the recomputed result and targets match', () => {
+    expect(isScenarioDiverged({ totalCost: 10, totalDM: 20, totalAsFed: 40, nutrients: { proteina: 15 } }, targets, snapshot)).toBeFalse();
+  });
+  it('diverges on a non-overridden input result change', () => {
+    expect(isScenarioDiverged({ totalCost: 10, totalDM: 20, totalAsFed: 40, nutrients: { proteina: 14 } }, targets, snapshot)).toBeTrue();
+  });
+  it('diverges when an effective target differs from the saved target', () => {
+    expect(isScenarioDiverged({ totalCost: 10, totalDM: 20, totalAsFed: 40, nutrients: { proteina: 15 } }, [{ nutrientCode: 'aNDF', minValue: 30, maxValue: 34 }], snapshot)).toBeTrue();
   });
 });

@@ -12,7 +12,7 @@ import { ScenarioService } from '../../core/services/scenario.service';
 import { FeedService } from '../../core/services/feed.service';
 import { TargetService } from '../../core/services/target.service';
 import { RationCalculatorService } from '../../core/services/ration-calculator.service';
-import { applyScenarioToFeedEntries, applyScenarioToTargets } from '../../core/utils/scenario-apply';
+import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged } from '../../core/utils/scenario-apply';
 import { firstValueFrom } from 'rxjs';
 import { AnimalGroupId } from '../../core/models/recipe.model';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
@@ -223,31 +223,7 @@ export class ScenariosComponent implements OnInit {
         applied.map((entry) => entry.feed),
         applied.map((entry) => entry.kgAsFed),
       );
-      const snapshotCost = Number(row.snapshot?.totalCost ?? 0);
-      const snapshot: any = row.snapshot ?? {};
-      const nutrientDiff = Object.entries(snapshot.nutrients ?? {}).some(
-        ([code, value]) =>
-          Math.abs(
-            Number((result.nutrients as any)?.[code] ?? 0) - Number(value ?? 0),
-          ) > 0.0005,
-      );
-      const snapshotTargets = snapshot.targets ?? [];
-      const targetDiff = effectiveTargets.some((target) => {
-        const saved = snapshotTargets.find(
-          (entry: any) => entry.nutrientCode === target.nutrientCode,
-        );
-        if (!saved) return false;
-        return (
-          Math.abs(Number(target.minValue ?? 0) - Number(saved.minValue ?? 0)) > 1e-6 ||
-          Math.abs(Number(target.maxValue ?? 0) - Number(saved.maxValue ?? 0)) > 1e-6
-        );
-      });
-      row.diverged =
-        Math.abs((result.totalCost ?? 0) - snapshotCost) > 0.0005 ||
-        Math.abs((result.totalDM ?? 0) - Number(snapshot.totalDM ?? 0)) > 0.0005 ||
-        Math.abs((result.totalAsFed ?? 0) - Number(snapshot.totalAsFed ?? 0)) > 0.0005 ||
-        nutrientDiff ||
-        targetDiff;
+      row.diverged = isScenarioDiverged(result, effectiveTargets, row.snapshot);
     }
   }
 

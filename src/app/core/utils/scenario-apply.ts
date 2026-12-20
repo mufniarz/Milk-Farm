@@ -33,3 +33,41 @@ export function applyScenarioToTargets(
       : target;
   });
 }
+
+/** Compare a fresh calculation (and its target bounds) with the saved snapshot. */
+export function isScenarioDiverged(
+  result: any,
+  effectiveTargets: any[],
+  snapshot: any,
+): boolean {
+  const saved = snapshot ?? {};
+  if (
+    Math.abs(Number(result?.totalCost ?? 0) - Number(saved.totalCost ?? 0)) > 0.0005 ||
+    Math.abs(Number(result?.totalDM ?? 0) - Number(saved.totalDM ?? 0)) > 0.0005 ||
+    Math.abs(Number(result?.totalAsFed ?? 0) - Number(saved.totalAsFed ?? 0)) > 0.0005
+  ) {
+    return true;
+  }
+  const nutrients = saved.nutrients ?? {};
+  for (const [code, value] of Object.entries(nutrients)) {
+    if (
+      Math.abs(Number(result?.nutrients?.[code] ?? 0) - Number(value ?? 0)) > 0.0005
+    ) {
+      return true;
+    }
+  }
+  const savedTargets = saved.targets ?? [];
+  for (const target of effectiveTargets ?? []) {
+    const match = savedTargets.find(
+      (entry: any) => entry.nutrientCode === target.nutrientCode,
+    );
+    if (!match) continue;
+    if (
+      Math.abs(Number(target.minValue ?? 0) - Number(match.minValue ?? 0)) > 1e-6 ||
+      Math.abs(Number(target.maxValue ?? 0) - Number(match.maxValue ?? 0)) > 1e-6
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
