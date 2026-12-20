@@ -223,3 +223,8 @@ Soia +10% refreshed against current target references (same absolute soja price 
 ## SCENARIO-003b missing-recipe retest (21 Dec 2026)
 
 Per-row try/catch confirmed: temp saved-recipe scenario with nonexistent baseRecipeId showed `—`; the three builder rows still showed No in the same list. List renders; no hang. Temp scenario removed. Saved-recipe baseline No and recipe-quantity Sì/revert already verified. Remaining: saved-recipe path Karma tests (Karma 86).
+
+
+## SCENARIO-003b closed (21 Dec 2026)
+
+Extracted `resolveScenarioBaseLines(row, getRecipe)` and added 4 Karma tests: saved-recipe current recipe feeds; builder snapshot unchanged; missing recipe returns undefined; rejected lookup returns undefined without throwing. Karma 90. Live paths already verified: saved-recipe baseline No, recipe quantity Sì/revert No, missing recipe `—` with other rows still computed. All UI high-severity items and SECURITY-001 now closed. PDF sync is the main remaining deliverable.

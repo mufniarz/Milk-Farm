@@ -7,7 +7,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | Gate | Result |
 |---|---|
 | `npm run verify` | exit 0, build/verify clean |
-| Karma | 86/86 SUCCESS |
+| Karma | 90/90 SUCCESS |
 | Backend pytest | 81 passed |
 | Firestore rules | 22 passed, 0 failed |
 | `check-i18n` | 603 keys both locales |
@@ -25,7 +25,7 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## High severity status
 
 ### Open
-- **SCENARIO-003b** — saved-recipe divergence recomputation not implemented (builder-base part fixed and verified 20 Dec 2026: price, composition, target, missing group).
+- **SCENARIO-003b** — closed 21 Dec 2026; saved-recipe baseline, recipe-quantity divergence and missing-recipe fallback verified; Karma tests added.
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
 
 ### Fixed during fix cycle
