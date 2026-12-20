@@ -551,7 +551,11 @@ interface RecipeFeedEntry {
                     <mat-label>{{ 'RECIPES.NUTRIENT' | translate }}</mat-label>
                     <mat-select [(ngModel)]="scenarioNutrient">
                       @for (target of targets; track target.nutrientCode) {
-                        <mat-option [value]="target.nutrientCode">{{ target.nutrientCode }}</mat-option>
+                        <mat-option [value]="target.nutrientCode">
+                          {{ target.nutrientCode }}
+                          @if (target.source === 'override') { ✓ }
+                          @else { — {{ 'RECIPES.NEEDS_FARM_OVERRIDE' | translate }} }
+                        </mat-option>
                       }
                     </mat-select>
                   </mat-form-field>
