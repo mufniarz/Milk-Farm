@@ -42,7 +42,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
               <mat-icon>grass</mat-icon>
             </div>
             <div class="stat-info">
-              <span class="stat-value">{{ totalFeeds() }}</span>
+              @if (loadingFeeds()) { <span class="stat-value" aria-busy="true">…</span> } @else { <span class="stat-value">{{ totalFeeds() }}</span> }
               <span class="stat-label">{{ 'DASHBOARD.TOTAL_FEEDS' | translate }}</span>
             </div>
           </mat-card-content>
@@ -54,7 +54,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
               <mat-icon>check_circle</mat-icon>
             </div>
             <div class="stat-info">
-              <span class="stat-value">{{ availableFeeds() }}</span>
+              @if (loadingFeeds()) { <span class="stat-value" aria-busy="true">…</span> } @else { <span class="stat-value">{{ availableFeeds() }}</span> }
               <span class="stat-label">{{ 'DASHBOARD.AVAILABLE_FEEDS' | translate }}</span>
             </div>
           </mat-card-content>
@@ -66,7 +66,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
               <mat-icon>science</mat-icon>
             </div>
             <div class="stat-info">
-              <span class="stat-value">{{ totalRecipes() }}</span>
+              @if (loadingRecipes()) { <span class="stat-value" aria-busy="true">…</span> } @else { <span class="stat-value">{{ totalRecipes() }}</span> }
               <span class="stat-label">{{ 'DASHBOARD.TOTAL_RECIPES' | translate }}</span>
             </div>
           </mat-card-content>
@@ -264,16 +264,26 @@ export class DashboardComponent implements OnInit {
   totalFeeds = signal(0);
   availableFeeds = signal(0);
   totalRecipes = signal(0);
+  loadingFeeds = signal(true);
+  loadingRecipes = signal(true);
 
   ngOnInit(): void {
     if (!this.canOperate()) return;
-    this.feedService.getFeeds().subscribe((feeds: Feed[]) => {
-      this.totalFeeds.set(feeds.length);
-      this.availableFeeds.set(feeds.filter((f) => f.isAvailable).length);
+    this.feedService.getFeeds().subscribe({
+      next: (feeds: Feed[]) => {
+        this.totalFeeds.set(feeds.length);
+        this.availableFeeds.set(feeds.filter((f) => f.isAvailable).length);
+        this.loadingFeeds.set(false);
+      },
+      error: () => this.loadingFeeds.set(false),
     });
 
-    this.recipeService.getRecipes().subscribe((recipes: Recipe[]) => {
-      this.totalRecipes.set(recipes.length);
+    this.recipeService.getRecipes().subscribe({
+      next: (recipes: Recipe[]) => {
+        this.totalRecipes.set(recipes.length);
+        this.loadingRecipes.set(false);
+      },
+      error: () => this.loadingRecipes.set(false),
     });
   }
 }
