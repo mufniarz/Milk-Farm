@@ -5,6 +5,7 @@ export interface ScenarioRow {
   name: string;
   baseSource: 'saved-recipe' | 'builder';
   baseRecipeId: string | null;
+  animalGroupId?: string;
   baseHash?: string | null;
   changes: ScenarioChanges;
   baseLines?: { feedId: string; kgAsFed: number }[];

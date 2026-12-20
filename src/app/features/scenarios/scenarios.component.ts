@@ -9,6 +9,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScenarioService } from '../../core/services/scenario.service';
+import { FeedService } from '../../core/services/feed.service';
+import { TargetService } from '../../core/services/target.service';
+import { RationCalculatorService } from '../../core/services/ration-calculator.service';
+import { applyScenarioToFeedEntries, applyScenarioToTargets } from '../../core/utils/scenario-apply';
+import { firstValueFrom } from 'rxjs';
+import { AnimalGroupId } from '../../core/models/recipe.model';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
@@ -149,6 +155,9 @@ export class ScenariosComponent implements OnInit {
   private scenarioService = inject(ScenarioService);
   private farmContext = inject(FarmContextService);
   private snackBar = inject(MatSnackBar);
+  private feedService = inject(FeedService);
+  private targetService = inject(TargetService);
+  private calculator = inject(RationCalculatorService);
   private translate = inject(TranslateService);
   private router = inject(Router);
 
@@ -176,9 +185,46 @@ export class ScenariosComponent implements OnInit {
     if (!farmId) return;
     this.loading.set(true);
     try {
-      this.rows.set(await this.scenarioService.list(farmId));
+      const rows = await this.scenarioService.list(farmId);
+      await this.computeDivergence(farmId, rows);
+      this.rows.set(rows);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  private async computeDivergence(farmId: string, rows: ScenarioRow[]): Promise<void> {
+    let feeds: any[] = [];
+    try {
+      feeds = await firstValueFrom(this.feedService.getFeeds());
+    } catch {
+      return;
+    }
+    const targetCache = new Map<string, any[]>();
+    for (const row of rows) {
+      row.diverged = null;
+      if (row.baseSource !== 'builder' || !row.animalGroupId || !row.baseLines?.length) continue;
+      const entries = row.baseLines
+        .map((line) => {
+          const feed = feeds.find((f) => f.id === line.feedId);
+          return feed ? { feed, kgAsFed: line.kgAsFed } : null;
+        })
+        .filter((entry): entry is { feed: any; kgAsFed: number } => entry !== null);
+      if (entries.length !== row.baseLines.length) continue;
+      const group = row.animalGroupId as AnimalGroupId;
+      let targets = targetCache.get(group);
+      if (!targets) {
+        targets = await this.targetService.getEffectiveTargets(farmId, group);
+        targetCache.set(group, targets);
+      }
+      const applied = applyScenarioToFeedEntries(entries, row.changes);
+      const effectiveTargets = applyScenarioToTargets(targets, row.changes);
+      const result = this.calculator.calculateRation(
+        applied.map((entry) => entry.feed),
+        applied.map((entry) => entry.kgAsFed),
+      );
+      const snapshotCost = Number(row.snapshot?.totalCost ?? 0);
+      row.diverged = Math.abs((result.totalCost ?? 0) - snapshotCost) > 0.0005;
     }
   }
 

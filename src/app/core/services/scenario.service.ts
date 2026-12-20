@@ -42,6 +42,7 @@ export class ScenarioService {
         name: data['name'] ?? '',
         baseSource: data['baseSource'] ?? 'saved-recipe',
         baseRecipeId: data['baseRecipeId'] ?? null,
+        animalGroupId: data['animalGroupId'],
         baseHash: data['baseHash'] ?? null,
         changes: data['changes'] ?? {},
         baseLines: data['baseLines'] ?? [],

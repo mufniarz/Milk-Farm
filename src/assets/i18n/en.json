@@ -537,7 +537,8 @@
         "Base recipe — builder base represented by the scenario; this edition shows “Builder” for builder-created scenarios.",
         "Saved — date the snapshot was stored.",
         "Status and Cost — saved snapshot values.",
-        "Selection checkbox — marks a row only; there is no comparison or export button in the app."
+        "Selection checkbox — marks a row only; there is no comparison or export button in the app.",
+        "Variato — true when recomputing the saved scenario with current feed prices, feed compositions, recipe quantities and farm targets (for nutrients the scenario did not override) gives a different cost from the saved snapshot; — when data is missing or the group is unknown."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — open, compare and delete scenarios.",
@@ -547,7 +548,8 @@
         "Scenarios store the builder base lines and the change draft. Later recipe or feed edits do not rewrite the saved snapshot.",
         "Loading restores the saved base lines and applies the scenario’s saved price, inclusion and target replacements; for target codes the scenario did not save, the current farm target remains active.",
         "A target override in a scenario requires an existing farm override on Targets.",
-        "Example: soy price increased by 10% on a 60-cow ration."
+        "Example: soy price increased by 10% on a 60-cow ration.",
+        "Variato is recomputed live on the Scenarios list; reverting the underlying change returns it to not diverged. Changes to nutrients the scenario itself overrode do not trigger divergence."
       ]
     },
     "IOFC": {

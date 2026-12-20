@@ -537,7 +537,8 @@
         "Ricetta base — base del formulatore rappresentata; in questa edizione per gli scenari creati dal formulatore mostra “Builder”.",
         "Salvato — data dello snapshot.",
         "Stato e Costo — valori dello snapshot salvato.",
-        "Casella di selezione — segna solo la riga; non esiste un pulsante di confronto o esportazione nell’app."
+        "Casella di selezione — segna solo la riga; non esiste un pulsante di confronto o esportazione nell’app.",
+        "Variato — vero quando ricalcolare lo scenario con prezzi, composizioni, quantità di ricetta e obiettivi aziendali correnti (per nutrienti non sovrascritti) dà un costo diverso dallo snapshot; — se mancano dati o il gruppo è sconosciuto."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — aprono, confrontano ed eliminano scenari.",
@@ -547,7 +548,8 @@
         "Gli scenari conservano le righe base e la bozza delle modifiche. Modifiche successive a ricette o alimenti non riscrivono lo snapshot.",
         "L’apertura ripristina le righe base e applica prezzo, inclusione e obiettivi sostitutivi salvati nello scenario; per i nutrienti non salvati resta attivo l’obiettivo aziendale corrente.",
         "Una deroga obiettivo in uno scenario richiede una deroga aziendale esistente in Obiettivi.",
-        "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche."
+        "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche.",
+        "Variato viene ricalcolato dal vivo nell’elenco Scenari; annullare la modifica sottostante lo riporta a non variato. Le modifiche ai nutrienti sovrascritti dallo scenario non causano variazione."
       ]
     },
     "IOFC": {

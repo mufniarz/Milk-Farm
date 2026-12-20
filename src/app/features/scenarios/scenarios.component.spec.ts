@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
 import { ScenariosComponent } from './scenarios.component';
 import { ScenarioService } from '../../core/services/scenario.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
+import { FeedService } from '../../core/services/feed.service';
+import { TargetService } from '../../core/services/target.service';
+import { RationCalculatorService } from '../../core/services/ration-calculator.service';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
 
 function row(id: string): ScenarioRow {
@@ -49,6 +53,9 @@ describe('ScenariosComponent', () => {
           useValue: { activeFarmId: () => 'f1' },
         },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: FeedService, useValue: { getFeeds: () => of([]) } },
+        { provide: TargetService, useValue: { getEffectiveTargets: async () => [] } },
+        { provide: RationCalculatorService, useValue: { calculateRation: () => ({ totalCost: 2 }) } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
       ],
     });
