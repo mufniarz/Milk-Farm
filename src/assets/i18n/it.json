@@ -385,6 +385,19 @@
       "TIPS": [
         "Questi conteggi si riferiscono all'azienda attiva; cambiando azienda cambiano anche i numeri.",
         "Gli alimenti disponibili sono quelli abilitati nella libreria. Solo gli alimenti disponibili possono essere selezionati nel formulatore."
+      ],
+      "FIELDS": [
+        "Alimenti totali — tutti gli alimenti della libreria dell'azienda attiva.",
+        "Alimenti disponibili — alimenti utilizzabili nella formulazione.",
+        "Ricette totali — ricette salvate nell'azienda attiva.",
+        "Azioni rapide — scorciatoie per creare una ricetta, gestire gli alimenti o vedere le ricette."
+      ],
+      "ROLES": [
+        "Tutti i ruoli autenticati — possono vedere la Dashboard dell'azienda attiva."
+      ],
+      "DATA": [
+        "I conteggi derivano dalle librerie alimenti e ricette dell'azienda attiva; cambiando azienda cambiano.",
+        "Esempio: un'azienda con 8 alimenti disponibili e 3 ricette salvate mostra 8 e 3."
       ]
     },
     "FEEDS": {
@@ -403,6 +416,23 @@
         "Gli alimenti non disponibili restano in libreria ma non possono essere selezionati quando si costruisce una razione.",
         "Le modifiche agli alimenti valgono per i calcoli successivi; gli snapshot di ricette e scenari salvati mantengono i valori registrati al momento.",
         "Se pensi di poter riutilizzare un alimento, rendilo non disponibile invece di eliminarlo."
+      ],
+      "FIELDS": [
+        "Nome — nome dell'alimento mostrato negli elenchi e nelle ricette.",
+        "Categoria — foraggio o concentrato.",
+        "Prezzo — euro per kg tal quale; usato per il costo della razione.",
+        "Umidità — acqua sul tal quale, in percentuale.",
+        "Proteina, amido, aNDF — valori chiave mostrati per il confronto rapido.",
+        "Disponibilità — se l'ottimizzatore può usare l'alimento.",
+        "Finestra di analisi — valori misurati e derivati; — indica dato assente."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — vedono e modificano gli alimenti.",
+        "Addetto — vede la libreria; la modifica non fa parte del ruolo di carico."
+      ],
+      "DATA": [
+        "I valori sono salvati nella libreria dell'azienda e usati nei calcoli futuri; gli snapshot conservano i valori precedenti.",
+        "Esempio: insilato di mais con 65% di umidità e 8% di proteina sulla sostanza secca."
       ]
     },
     "RECIPES": {
@@ -419,6 +449,21 @@
         "Salvare o aprire una ricetta non la assegna come razione attiva di un gruppo; l'assegnazione si fa nella pagina Gruppi.",
         "Duplica è il modo più sicuro per creare una variante senza modificare l'originale.",
         "Esporta Excel scarica un'istantanea della ricetta in quel momento. Modifiche successive agli alimenti non riscrivono un'esportazione già fatta."
+      ],
+      "FIELDS": [
+        "Scheda ricetta — nome, gruppo animale, numero capi e costo corrente.",
+        "Apri — carica la ricetta nel formulatore.",
+        "Duplica — copia la ricetta e le sue righe.",
+        "Esporta Excel — scarica un workbook di riferimento.",
+        "Elimina — rimuove la ricetta dopo conferma."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — vedono, creano, duplicano, esportano ed eliminano ricette.",
+        "Addetto — nessuna gestione ricette."
+      ],
+      "DATA": [
+        "Le ricette salvate dal formulatore compaiono qui per l'azienda attiva.",
+        "Esempio: una ricetta per 60 vacche in lattazione e una per 12 in asciutta."
       ]
     },
     "RECIPE_BUILDER": {
@@ -439,6 +484,22 @@
         "Un risultato rilassato è utilizzabile, ma alcuni obiettivi non sono pienamente rispettati. Nessuna soluzione fattibile significa che nessuna razione poteva soddisfare i vincoli attuali.",
         "Salvare una ricetta non la assegna a un gruppo; scegli la razione attiva nella pagina Gruppi.",
         "Aprendo una ricetta salvata il formulatore si compila con i suoi valori. Selezionando Salva Ricetta la ricetta viene aggiornata."
+      ],
+      "FIELDS": [
+        "Nome ricetta e gruppo animale — identificano la razione.",
+        "Numero animali — dimensione del lotto ad hoc; prevale il numero capi del gruppo.",
+        "Quantità alimento — kg tal quale per ogni alimento selezionato.",
+        "Sostanza secca totale — dimensione usata dall'ottimizzatore; se vuota usa la razione corrente.",
+        "Vincoli foraggio avanzati — quota minima e massima di foraggio.",
+        "Stato risultato — ottimale, rilassato o impossibile; gli avvisi elencano obiettivi mancati o fragili.",
+        "Analisi nutrienti — valore, range obiettivo e stato per ogni nutriente."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — formulano, calcolano e salvano ricette e scenari."
+      ],
+      "DATA": [
+        "La libreria alimenti guida il calcolo; il salvataggio crea una ricetta o uno scenario nell'azienda attiva.",
+        "Esempio: 60 vacche in lattazione, 23 kg di sostanza secca e 8 alimenti."
       ]
     },
     "SCENARIOS": {
@@ -455,6 +516,21 @@
         "Variato significa che il valore ricalcolato è diverso dallo snapshot salvato, per esempio dopo una modifica al prezzo di un alimento.",
         "Le caselle di selezione segnano solo le righe in questa schermata; non avviano un confronto e non modificano gli scenari salvati.",
         "L'eliminazione di uno scenario non può essere annullata."
+      ],
+      "FIELDS": [
+        "Nome — etichetta dello scenario.",
+        "Ricetta base — ricetta di partenza.",
+        "Salvato — data dello snapshot.",
+        "Stato e costo — valori di confronto salvati.",
+        "Variato — il costo ricalcolato differisce dallo snapshot.",
+        "Casella di selezione — segna la riga; nessuna esportazione nell'app."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — aprono, confrontano ed eliminano scenari."
+      ],
+      "DATA": [
+        "Gli scenari conservano la base del formulatore e la bozza delle modifiche; le modifiche successive alla ricetta non li riscrivono.",
+        "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche."
       ]
     },
     "IOFC": {
@@ -472,6 +548,22 @@
         "Un gruppo ha bisogno di una razione attiva per fornire un costo razione. Leggi i messaggi nella pagina quando mancano ricetta, registrazione del latte o snapshot dei capi.",
         "Usa Aggiorna snapshot quando la pagina segnala che è disponibile un carico confermato, così la registrazione usa la base aggiornata.",
         "L'IOFC è un indicatore gestionale, non un prospetto di margine contabile."
+      ],
+      "FIELDS": [
+        "Gruppo e data — base del record.",
+        "Kg di latte e prezzo — latte giornaliero e euro per kg.",
+        "Prezzo predefinito — valore aziendale riusato per i nuovi record.",
+        "Ricavo, costo razione, IOFC/giorno, IOFC/vacca e costo razione per kg latte — risultati calcolati.",
+        "Andamento — valori giornalieri recenti.",
+        "Aggiorna snapshot — ricostruisce un record incompleto."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — vedono e registrano; i gruppi in asciutta sono esclusi.",
+        "Addetto — nessun accesso ai report economici."
+      ],
+      "DATA": [
+        "Usa la razione attiva del gruppo, il numero capi e i carichi confermati del giorno scelto.",
+        "Esempio: 60 vacche che producono 1.800 kg di latte a 0,55 €/kg."
       ]
     },
     "ACCURACY": {
@@ -488,6 +580,21 @@
         "L'efficienza di ingestione è 100 × (1 − rifiuti / caricato).",
         "Rifiuti superiori al caricato sono un errore dati e vengono esclusi dai totali; correggi il carico.",
         "Solo titolare, amministratore o consulente possono vedere questo report."
+      ],
+      "FIELDS": [
+        "Periodo e gruppo — filtri del report.",
+        "Carichi e righe — record confermati inclusi.",
+        "Scostamento medio e pesato — differenze chiamato-caricato.",
+        "Anomalie — righe fuori scostamento atteso.",
+        "Peggiori alimenti, andamento ed efficienza — dove e come avvengono le differenze.",
+        "Esporta CSV — vista filtrata corrente."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — vedono ed esportano; gli addetti non vedono il report."
+      ],
+      "DATA": [
+        "Usa i carichi confermati; le bozze sono escluse. I rifiuti superiori al caricato sono esclusi come errori dati.",
+        "Esempio: un carico chiamato 600 kg e caricato 590 kg mostra un -1,7%."
       ]
     },
     "LOADING": {
@@ -507,6 +614,23 @@
         "Gli alimenti senza un articolo di magazzino sono segnati come non scaricati; non modificano le scorte in silenzio.",
         "Scarica in perdita registra una perdita. Segna gestito e Nessuna scrittura necessaria chiudono l'errore senza creare un movimento di scorte.",
         "Se compare l'avviso sul controllo automatico dei carichi, i tentativi automatici non sono in esecuzione; riprova il carico manualmente quando possibile."
+      ],
+      "FIELDS": [
+        "Gruppo, addetto e data — identificano il carico.",
+        "Chiamato e caricato — kg tal quale previsti e reali.",
+        "Rifiuto — alimento rifiutato o avanzato.",
+        "Scostamento — differenza tra chiamato e caricato.",
+        "Salva bozza — conserva un record non ancora scaricato.",
+        "Conferma carico — scarica gli alimenti tracciati dalle scorte.",
+        "Coda guasti — riprova, scarica in perdita, segna gestito o aknowledge."
+      ],
+      "ROLES": [
+        "Addetto, titolare, amministratore e consulente — registrano e confermano il carico.",
+        "Titolare e amministratore — riprovano e risolvono i guasti di scarico."
+      ],
+      "DATA": [
+        "Le quantità chiamate derivano dalla ricetta attiva; quelle confermate riducono le scorte e alimentano Precisione e IOFC.",
+        "Esempio: 600 kg chiamati, 590 kg caricati, 10 kg di mancanza."
       ]
     },
     "GROUPS": {
@@ -523,6 +647,19 @@
         "Il numero di capi è la base per il costo del gruppo e per l'uso giornaliero delle scorte.",
         "Un gruppo senza razione attiva non ha costo razione e non può fornire un IOFC affidabile.",
         "Controlla i dati collegati prima di rimuovere un gruppo."
+      ],
+      "FIELDS": [
+        "Nome e categoria del gruppo — identificano il gruppo.",
+        "Numero capi — animali alimentati; guida costo e uso giornaliero delle scorte.",
+        "Ricetta attiva — razione assegnata al gruppo."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — creano, modificano e assegnano la ricetta attiva.",
+        "Addetto — vede le informazioni del gruppo."
+      ],
+      "DATA": [
+        "Numero capi e ricetta attiva guidano scorte, carico e IOFC.",
+        "Esempio: 60 vacche in lattazione con la razione di lattazione."
       ]
     },
     "INVENTORY": {
@@ -540,6 +677,21 @@
         "Un alimento senza articolo di magazzino non è tracciato: il carico lo registra ma non ne detrae le scorte.",
         "Consegne e correzioni vengono registrate come movimenti di magazzino, senza modificare le voci passate.",
         "La giacenza può andare sotto zero se i carichi confermati superano la quantità disponibile; registra una consegna o una correzione per riportarla in linea."
+      ],
+      "FIELDS": [
+        "Alimento, costo unitario, posizione e soglia di riordino — identificano e controllano l'articolo.",
+        "Giacenza, uso giornaliero e giorni di copertura — posizione corrente.",
+        "Consegna — quantità in entrata registrata nel ledger.",
+        "Correzione — variazione firmata con motivazione.",
+        "Carichi non scaricati — carichi confermati in attesa di scarico."
+      ],
+      "ROLES": [
+        "Titolare, amministratore e consulente — vedono e registrano consegne e correzioni.",
+        "Addetto — nessuna gestione scorte."
+      ],
+      "DATA": [
+        "L'uso giornaliero deriva dalle razioni attive dei gruppi; consegne e correzioni sono voci append-only.",
+        "Esempio: 1.000 kg consegnati con 200 kg di uso giornaliero danno 5 giorni di copertura."
       ]
     },
     "TARGETS": {
@@ -556,50 +708,27 @@
         "Per una deroga è richiesta una motivazione di almeno 10 caratteri.",
         "Un obiettivo fibra sotto il minimo di riferimento mostra un avviso e richiede una motivazione documentata.",
         "Le modifiche valgono per i calcoli futuri; non riscrivono gli snapshot degli scenari salvati."
+      ],
+      "FIELDS": [
+        "Gruppo animale — insieme di obiettivi visualizzato.",
+        "Nutriente — nutriente o rapporto fibroso.",
+        "Range di riferimento — valori del workbook.",
+        "Range aziendale — minimo e massimo correnti.",
+        "Motivazione — spiegazione richiesta, almeno 10 caratteri.",
+        "Salva e Ripristina — applica la deroga o torna al riferimento."
+      ],
+      "ROLES": [
+        "Titolare e amministratore — vedono e modificano le deroghe.",
+        "Consulente — legge gli obiettivi; nessuna modifica.",
+        "Addetto — nessun accesso alla gestione obiettivi."
+      ],
+      "DATA": [
+        "Le deroghe valgono per i calcoli futuri; gli snapshot degli scenari conservano i valori di audit.",
+        "Esempio: minimo aNDF portato da 30 a 32 con motivazione documentata."
       ]
     },
-    "LOGIN": {
-      "TITLE": "Come accedere",
-      "INTRO": "Usa il tuo account Milk Farm per accedere ai dati della tua azienda.",
-      "STEPS": [
-        "Inserisci Email e Password.",
-        "Usa l'icona dell'occhio per mostrare o nascondere la password se devi controllarla.",
-        "Seleziona Accedi, oppure scegli Accedi con Google per usare il tuo account Google.",
-        "Se hai dimenticato la password, seleziona Password dimenticata?. Se non hai un account, seleziona Registrati qui."
-      ],
-      "TIPS": [
-        "Il tuo ruolo nell'azienda attiva determina quali sezioni sono visibili dopo l'accesso.",
-        "Se l'accesso non riesce, il messaggio sopra il modulo spiega il motivo; controlla i dati e riprova."
-      ]
-    },
-    "REGISTER": {
-      "TITLE": "Come registrarti",
-      "INTRO": "Crea un account Milk Farm e l'azienda a cui appartiene.",
-      "STEPS": [
-        "Inserisci Nome e Nome Azienda.",
-        "Inserisci Email e una Password di almeno 6 caratteri, poi ripetila in Conferma Password.",
-        "Seleziona Registrati, oppure scegli Accedi con Google.",
-        "Se hai già un account, seleziona Accedi qui."
-      ],
-      "TIPS": [
-        "Password e conferma devono coincidere.",
-        "La registrazione ti fa accedere e crea l'azienda con il nome che hai inserito.",
-        "Il ruolo assegnato al tuo account determina quali sezioni puoi usare."
-      ]
-    },
-    "RESET_PASSWORD": {
-      "TITLE": "Come reimpostare la password",
-      "INTRO": "Richiedi un link di reset per l'indirizzo email collegato al tuo account Milk Farm.",
-      "STEPS": [
-        "Inserisci l'indirizzo email del tuo account.",
-        "Seleziona Invia link di reset.",
-        "Apri il messaggio di Milk Farm e segui il link per scegliere una nuova password.",
-        "Torna alla pagina di accesso con Torna al login."
-      ],
-      "TIPS": [
-        "Per sicurezza la pagina mostra la stessa conferma sia che esista un account per quell'indirizzo sia che non esista.",
-        "Se il messaggio non arriva, controlla che l'indirizzo non contenga errori e guarda nella cartella spam prima di riprovare."
-      ]
-    }
+    "FIELDS_TITLE": "Campi",
+    "ROLES_TITLE": "Chi può usarlo",
+    "DATA_TITLE": "Dati"
   }
 }

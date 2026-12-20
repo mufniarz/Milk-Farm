@@ -10,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
-import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
   selector: 'mf-reset-password',
@@ -26,7 +25,6 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
     MatIconModule,
     MatProgressSpinnerModule,
     TranslatePipe,
-    PageGuideComponent,
   ],
   template: `
     <div class="auth-container">
@@ -41,7 +39,6 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
 
         <mat-card class="auth-card" appearance="outlined">
           <mat-card-content>
-            <mf-page-guide page="reset-password" />
 
             @if (error()) {
               <div class="error-message">

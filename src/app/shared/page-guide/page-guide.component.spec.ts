@@ -12,6 +12,9 @@ import {
 type GuideSection = {
   TITLE: string;
   INTRO: string;
+  FIELDS: string[];
+  ROLES: string[];
+  DATA: string[];
   STEPS: string[];
   TIPS: string[];
 };
@@ -23,7 +26,14 @@ type GuideCatalog = {
   [section: string]: unknown;
 };
 
-const GUIDE_METADATA_KEYS = ['BUTTON', 'STEPS_TITLE', 'TIPS_TITLE'];
+const GUIDE_METADATA_KEYS = [
+  'BUTTON',
+  'STEPS_TITLE',
+  'TIPS_TITLE',
+  'FIELDS_TITLE',
+  'ROLES_TITLE',
+  'DATA_TITLE',
+];
 const PAGE_IDS = Object.keys(GUIDE_PAGES) as GuidePageId[];
 
 describe('PageGuideComponent', () => {
@@ -73,12 +83,15 @@ describe('PageGuideComponent', () => {
     expect(heading.id).toBe('page-guide-dashboard-heading');
     expect(card.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(heading.textContent?.trim()).toBe(enMessages.GUIDE.DASHBOARD.TITLE);
-    expect(card.querySelectorAll('h3').length).toBe(2);
+    expect(card.querySelectorAll('h3').length).toBe(5);
     expect(card.querySelectorAll('ol > li').length).toBe(
       enMessages.GUIDE.DASHBOARD.STEPS.length,
     );
     expect(card.querySelectorAll('ul > li').length).toBe(
-      enMessages.GUIDE.DASHBOARD.TIPS.length,
+      enMessages.GUIDE.DASHBOARD.FIELDS.length +
+        enMessages.GUIDE.DASHBOARD.ROLES.length +
+        enMessages.GUIDE.DASHBOARD.DATA.length +
+        enMessages.GUIDE.DASHBOARD.TIPS.length,
     );
 
     button.click();
@@ -158,12 +171,17 @@ describe('PageGuideComponent', () => {
       Array.from(cardAfter.querySelectorAll('ul > li')).map((item) =>
         item.textContent?.trim(),
       ),
-    ).toEqual(itMessages.GUIDE.INVENTORY.TIPS);
+    ).toEqual([
+      ...itMessages.GUIDE.INVENTORY.FIELDS,
+      ...itMessages.GUIDE.INVENTORY.ROLES,
+      ...itMessages.GUIDE.INVENTORY.DATA,
+      ...itMessages.GUIDE.INVENTORY.TIPS,
+    ]);
     expect(buttonFor(fixture).getAttribute('aria-expanded')).toBe('true');
   });
 
   it('wraps without horizontal overflow in a narrow auth-sized container', () => {
-    const fixture = createGuide('register');
+    const fixture = createGuide('dashboard');
     const host = document.createElement('div');
     host.style.width = '240px';
     host.style.display = 'block';
@@ -194,11 +212,11 @@ describe('Page guide copy', () => {
     for (const [locale, guide] of catalogs) {
       const declared = PAGE_IDS.map((id) => GUIDE_PAGES[id].split('.').pop()!);
       const sections = Object.keys(guide).filter(
-        (key) => !GUIDE_METADATA_KEYS.includes(key),
+        (key) => typeof guide[key] !== 'string',
       );
       expect(
         Object.keys(guide)
-          .filter((key) => GUIDE_METADATA_KEYS.includes(key))
+          .filter((key) => typeof guide[key] === 'string')
           .sort(),
       )
         .withContext(`${locale} guide metadata`)
@@ -237,7 +255,13 @@ describe('Page guide copy', () => {
         expect(nonEmptyString(section.INTRO))
           .withContext(`${locale} ${sectionKey}.INTRO`)
           .toBeTrue();
-        for (const field of ['STEPS', 'TIPS'] as const) {
+        for (const field of [
+          'FIELDS',
+          'ROLES',
+          'DATA',
+          'STEPS',
+          'TIPS',
+        ] as const) {
           expect(Array.isArray(section[field]))
             .withContext(`${locale} ${sectionKey}.${field}`)
             .toBeTrue();
@@ -252,12 +276,17 @@ describe('Page guide copy', () => {
         }
       }
 
-      expect(itSection.STEPS.length)
-        .withContext(`${page} step count`)
-        .toBe(enSection.STEPS.length);
-      expect(itSection.TIPS.length)
-        .withContext(`${page} tip count`)
-        .toBe(enSection.TIPS.length);
+      for (const field of [
+        'FIELDS',
+        'ROLES',
+        'DATA',
+        'STEPS',
+        'TIPS',
+      ] as const) {
+        expect(itSection[field].length)
+          .withContext(`${page} ${field} count`)
+          .toBe(enSection[field].length);
+      }
     }
   });
 });

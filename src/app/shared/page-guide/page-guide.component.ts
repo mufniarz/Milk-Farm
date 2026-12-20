@@ -23,9 +23,6 @@ export const GUIDE_PAGES = {
   groups: 'GUIDE.GROUPS',
   inventory: 'GUIDE.INVENTORY',
   targets: 'GUIDE.TARGETS',
-  login: 'GUIDE.LOGIN',
-  register: 'GUIDE.REGISTER',
-  'reset-password': 'GUIDE.RESET_PASSWORD',
 } as const;
 
 export type GuidePageId = keyof typeof GUIDE_PAGES;
@@ -68,6 +65,33 @@ export type GuidePageId = keyof typeof GUIDE_PAGES;
             <p class="guide-intro">
               {{ keyPrefix() + '.INTRO' | translate }}
             </p>
+
+            <h3 class="guide-section-title">
+              {{ 'GUIDE.FIELDS_TITLE' | translate }}
+            </h3>
+            <ul class="guide-tips">
+              @for (field of (keyPrefix() + '.FIELDS' | translate); track $index) {
+                <li>{{ field }}</li>
+              }
+            </ul>
+
+            <h3 class="guide-section-title">
+              {{ 'GUIDE.ROLES_TITLE' | translate }}
+            </h3>
+            <ul class="guide-tips">
+              @for (role of (keyPrefix() + '.ROLES' | translate); track $index) {
+                <li>{{ role }}</li>
+              }
+            </ul>
+
+            <h3 class="guide-section-title">
+              {{ 'GUIDE.DATA_TITLE' | translate }}
+            </h3>
+            <ul class="guide-tips">
+              @for (item of (keyPrefix() + '.DATA' | translate); track $index) {
+                <li>{{ item }}</li>
+              }
+            </ul>
 
             <h3 class="guide-section-title">
               {{ 'GUIDE.STEPS_TITLE' | translate }}

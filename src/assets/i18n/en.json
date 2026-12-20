@@ -385,6 +385,19 @@
       "TIPS": [
         "These counts belong to the active farm; switching farm changes the figures.",
         "Available feeds are enabled in the feed library. Only available feeds can be selected in the ration formulator."
+      ],
+      "FIELDS": [
+        "Total feeds — all feeds in the active farm's library.",
+        "Available feeds — feeds enabled for ration formulation.",
+        "Total recipes — saved recipes in the active farm.",
+        "Quick actions — shortcuts to create a recipe, manage feeds or view recipes."
+      ],
+      "ROLES": [
+        "All signed-in roles — can view the Dashboard for the active farm."
+      ],
+      "DATA": [
+        "Counts come from the feed and recipe libraries of the active farm; switching farm changes them.",
+        "Example: a farm with 8 available feeds and 3 saved recipes shows 8 and 3."
       ]
     },
     "FEEDS": {
@@ -403,6 +416,23 @@
         "Unavailable feeds stay in the library but cannot be selected when building a ration.",
         "Feed edits affect future calculations; saved recipe and scenario snapshots keep the values captured at the time.",
         "If you may need a feed again, make it unavailable instead of deleting it."
+      ],
+      "FIELDS": [
+        "Name — feed name shown in lists and recipes.",
+        "Category — forage or concentrate.",
+        "Price — euro per kg as fed; used for ration cost.",
+        "Moisture — water content as fed, percent.",
+        "Protein, starch, aNDF — key nutrient values shown for quick comparison.",
+        "Availability — whether the optimiser may use the feed.",
+        "Analysis dialog — measured and derived nutrient values; — means no data."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — view and edit feeds.",
+        "Feeder — view the library; editing is not part of the feeding role."
+      ],
+      "DATA": [
+        "Feed values are saved to the active farm's library and used by future calculations; saved snapshots keep earlier values.",
+        "Example: maize silage at 65% moisture and 8% protein on a dry-matter basis."
       ]
     },
     "RECIPES": {
@@ -419,6 +449,21 @@
         "Saving or opening a recipe does not assign it as a group's active ration; assign it on the Groups page.",
         "Duplicate is the safest way to create a variant without changing the original.",
         "Export Excel downloads a snapshot of the recipe at that moment. Later changes to feeds do not rewrite a previous export."
+      ],
+      "FIELDS": [
+        "Recipe card — name, animal group, animal count and current cost.",
+        "Open — loads the recipe into the formulator.",
+        "Duplicate — copies the recipe and its feed lines.",
+        "Export Excel — downloads a snapshot workbook.",
+        "Delete — removes the recipe after confirmation."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — view, create, duplicate, export and delete recipes.",
+        "Feeder — no recipe maintenance."
+      ],
+      "DATA": [
+        "Recipes saved from the formulator appear here for the active farm.",
+        "Example: a 60-cow lactating recipe and a 12-cow dry-cow recipe."
       ]
     },
     "RECIPE_BUILDER": {
@@ -439,6 +484,22 @@
         "A relaxed result is usable, but some targets are not fully met. Infeasible means no ration could satisfy the current constraints.",
         "Saving a recipe does not assign it to a group; choose the active ration on the Groups page.",
         "Opening a saved recipe fills the formulator with its values. Save Recipe then updates that recipe."
+      ],
+      "FIELDS": [
+        "Recipe name and animal group — identify the ration.",
+        "Number of animals — ad-hoc batch size; a group's head count overrides it.",
+        "Feed quantity — kg as fed for each selected feed.",
+        "Total dry matter — ration size used by the optimiser; left blank it uses the current ration.",
+        "Advanced forage limits — minimum and maximum forage share.",
+        "Result status — optimal, relaxed or infeasible; warnings list missed or fragile targets.",
+        "Nutrient analysis — value, target range and status for each nutrient."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — build, calculate and save recipes and scenarios."
+      ],
+      "DATA": [
+        "Feed library values drive the calculation; saving creates a recipe or scenario in the active farm.",
+        "Example: 60 lactating cows, 23 kg dry matter and 8 feeds."
       ]
     },
     "SCENARIOS": {
@@ -455,6 +516,21 @@
         "Diverged means the recomputed value differs from the saved snapshot, for example after a feed price change.",
         "Selection checkboxes only mark rows on this screen; they do not start a comparison or change the saved scenarios.",
         "Deleting a scenario cannot be undone."
+      ],
+      "FIELDS": [
+        "Name — scenario label.",
+        "Base recipe — recipe used as the starting point.",
+        "Saved — date the snapshot was stored.",
+        "Status and cost — saved comparison values.",
+        "Variato / Diverged — recomputed cost differs from the saved snapshot.",
+        "Selection checkbox — marks a row only; no in-app export."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — open, compare and delete scenarios."
+      ],
+      "DATA": [
+        "Scenarios store the builder base and the change draft; later recipe edits do not rewrite them.",
+        "Example: soy price increased by 10% on a 60-cow ration."
       ]
     },
     "IOFC": {
@@ -472,6 +548,22 @@
         "A group needs an active ration to provide a feed cost. Read the on-page messages when the recipe, milk record or head-count snapshot is missing.",
         "Use Refresh snapshot when the page says a confirmed feeding is available, so the record uses the updated basis.",
         "IOFC is a management indicator, not an accounting margin statement."
+      ],
+      "FIELDS": [
+        "Group and date — basis of the record.",
+        "Milk kg and price — daily milk and euro per kg.",
+        "Default price — farm value reused for new records.",
+        "Revenue, feed cost, IOFC/day, IOFC/cow and feed cost per kg milk — calculated results.",
+        "Trend — recent daily values.",
+        "Refresh snapshot — rebuilds an incomplete record."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — view and record; dry groups are excluded.",
+        "Feeder — no access to economic reports."
+      ],
+      "DATA": [
+        "Uses the group's active ration, head count and confirmed loads for the chosen day.",
+        "Example: 60 cows producing 1,800 kg of milk at €0.55/kg."
       ]
     },
     "ACCURACY": {
@@ -488,6 +580,21 @@
         "Intake efficiency is 100 × (1 − refused / loaded).",
         "A refusal greater than the loaded quantity is a data error and is excluded from aggregates; correct the load entry.",
         "Only the owner, farm admin or consultant can view this report."
+      ],
+      "FIELDS": [
+        "Period and group — report filters.",
+        "Loads and lines — confirmed records included.",
+        "Mean and weighted deviation — called-versus-loaded differences.",
+        "Anomalies — lines outside expected deviation.",
+        "Worst feeds, trend and intake efficiency — where and how the differences occur.",
+        "CSV export — current filtered view."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — view and export; feeders do not see this report."
+      ],
+      "DATA": [
+        "Uses confirmed loads; drafts are excluded. Refusals above loaded quantity are excluded as data errors.",
+        "Example: a load called at 600 kg and loaded at 590 kg shows a 1.7% shortfall."
       ]
     },
     "LOADING": {
@@ -507,6 +614,23 @@
         "Feeds without an inventory item are marked not posted; they do not silently change stock.",
         "A write-off records a loss. Mark handled and No ledger entry needed close the failure without creating a stock movement.",
         "If the retry-scan warning is shown, automatic retries are not running; retry the load manually when possible."
+      ],
+      "FIELDS": [
+        "Group, feeder and date — identify the load.",
+        "Called and loaded — planned versus actual kg as fed.",
+        "Refusal — feed refused or left over.",
+        "Deviation — difference between called and loaded.",
+        "Save draft — keeps an unposted record.",
+        "Confirm load — posts tracked feeds to inventory.",
+        "Failure queue — retry, write off, mark handled or acknowledge."
+      ],
+      "ROLES": [
+        "Feeder, owner, farm admin and consultant — record and confirm the load.",
+        "Owner and farm admin — retry and resolve posting failures."
+      ],
+      "DATA": [
+        "Called quantities come from the active recipe; confirmed quantities reduce inventory and feed Accuracy and IOFC.",
+        "Example: 600 kg called, 590 kg loaded, 10 kg shortfall."
       ]
     },
     "GROUPS": {
@@ -523,6 +647,19 @@
         "Head count is the basis for group cost and daily inventory use.",
         "A group with no active ration has no feed cost and cannot provide a reliable IOFC.",
         "Review linked records before removing a group."
+      ],
+      "FIELDS": [
+        "Group name and category — identify the herd group.",
+        "Head count — animals fed; drives cost and daily inventory use.",
+        "Active recipe — ration assigned to the group."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — create, edit and assign the active recipe.",
+        "Feeder — view group information."
+      ],
+      "DATA": [
+        "Head count and active recipe drive inventory use, loading and IOFC.",
+        "Example: 60 lactating cows using the lactating ration."
       ]
     },
     "INVENTORY": {
@@ -540,6 +677,21 @@
         "A feed without an inventory item is untracked: loading records it but does not deduct stock.",
         "Deliveries and corrections are recorded as ledger movements rather than by editing past entries.",
         "Stock may go negative if confirmed loads exceed the quantity on hand; record a delivery or correction to bring it back in line."
+      ],
+      "FIELDS": [
+        "Feed, unit cost, location and reorder threshold — identify and control the item.",
+        "On hand, daily use and days of cover — current stock position.",
+        "Delivery — incoming quantity recorded in the ledger.",
+        "Correction — signed change with a reason.",
+        "Unposted loads — confirmed loads still awaiting stock posting."
+      ],
+      "ROLES": [
+        "Owner, farm admin and consultant — view and record deliveries and corrections.",
+        "Feeder — no inventory maintenance."
+      ],
+      "DATA": [
+        "Daily use is derived from groups' active rations; deliveries and corrections are append-only ledger entries.",
+        "Example: 1,000 kg delivered against 200 kg daily use gives 5 days of cover."
       ]
     },
     "TARGETS": {
@@ -556,50 +708,27 @@
         "A reason of at least 10 characters is required for an override.",
         "A fibre target below the reference floor shows a warning and needs a documented reason.",
         "Changes affect future calculations; they do not rewrite saved scenario snapshots."
+      ],
+      "FIELDS": [
+        "Animal group — target set being viewed.",
+        "Nutrient — nutrient or fibre ratio.",
+        "Reference range — workbook values.",
+        "Farm range — current farm minimum and maximum.",
+        "Reason — required explanation, at least 10 characters.",
+        "Save and Revert — apply the override or return to reference."
+      ],
+      "ROLES": [
+        "Owner and farm admin — view and edit overrides.",
+        "Consultant — read targets; no override writes.",
+        "Feeder — no access to target maintenance."
+      ],
+      "DATA": [
+        "Overrides apply to future calculations; saved scenario snapshots keep their audit values.",
+        "Example: aNDF minimum raised from 30 to 32 with a documented reason."
       ]
     },
-    "LOGIN": {
-      "TITLE": "How to sign in",
-      "INTRO": "Use your Milk Farm account to access your farm's data.",
-      "STEPS": [
-        "Enter your Email and Password.",
-        "Use the eye icon to show or hide the password if you need to check it.",
-        "Select Login, or choose Sign in with Google to use your Google account.",
-        "If you forgot your password, select Forgot password?. If you do not have an account, select Register here."
-      ],
-      "TIPS": [
-        "Your role on the active farm determines which sections are visible after sign-in.",
-        "If sign-in fails, the message above the form explains why; check the details and try again."
-      ]
-    },
-    "REGISTER": {
-      "TITLE": "How to register",
-      "INTRO": "Create a Milk Farm account and the farm it belongs to.",
-      "STEPS": [
-        "Enter your Full Name and Farm Name.",
-        "Enter your Email and a Password of at least 6 characters, then repeat it in Confirm Password.",
-        "Select Register, or choose Sign in with Google.",
-        "If you already have an account, select Login here."
-      ],
-      "TIPS": [
-        "The password and confirmation must match.",
-        "Registration signs you in and creates the farm workspace for the name you entered.",
-        "The role given to your account determines which sections you can use."
-      ]
-    },
-    "RESET_PASSWORD": {
-      "TITLE": "How to reset your password",
-      "INTRO": "Request a password reset link for the email address linked to your Milk Farm account.",
-      "STEPS": [
-        "Enter the email address of your account.",
-        "Select Send Reset Link.",
-        "Open the message from Milk Farm and follow the link to choose a new password.",
-        "Return to the sign-in page with Back to Login."
-      ],
-      "TIPS": [
-        "For security, the page shows the same confirmation whether or not an account exists for that email address.",
-        "If the message does not arrive, check the address for typos and your spam folder before trying again."
-      ]
-    }
+    "FIELDS_TITLE": "Fields",
+    "ROLES_TITLE": "Who can use it",
+    "DATA_TITLE": "Data"
   }
 }

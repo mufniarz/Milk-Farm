@@ -48,7 +48,14 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-const GUIDE_METADATA_KEYS = ["BUTTON", "STEPS_TITLE", "TIPS_TITLE"];
+const GUIDE_METADATA_KEYS = [
+  "BUTTON",
+  "STEPS_TITLE",
+  "TIPS_TITLE",
+  "FIELDS_TITLE",
+  "ROLES_TITLE",
+  "DATA_TITLE",
+];
 
 /**
  * The guide copy uses arrays, so validate the page-guide shape explicitly
@@ -67,7 +74,9 @@ function validateGuideShape(guide, locale, problems) {
   }
 
   for (const [section, copy] of Object.entries(guide)) {
-    if (GUIDE_METADATA_KEYS.includes(section)) continue;
+    // Shared labels are strings at GUIDE level; page blocks are objects.
+    // Treating any string as metadata keeps this future-proof for new labels.
+    if (typeof copy === "string") continue;
 
     const pathName = `GUIDE.${section}`;
     if (!copy || typeof copy !== "object" || Array.isArray(copy)) {
@@ -81,7 +90,7 @@ function validateGuideShape(guide, locale, problems) {
         );
       }
     }
-    for (const field of ["STEPS", "TIPS"]) {
+    for (const field of ["FIELDS", "ROLES", "DATA", "STEPS", "TIPS"]) {
       if (!Array.isArray(copy[field]) || copy[field].length === 0) {
         problems.push(
           `${locale}: ${pathName}.${field} must be a non-empty array`,
