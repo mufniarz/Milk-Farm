@@ -31,14 +31,11 @@ Passwords are not recorded here. Accounts are fresh and exist only on staging.
 
 ## Test data status
 
-No feeds, recipes, groups, inventory, loads or snapshots created yet.
+At close the farm is populated for fix-cycle evidence: 9 feeds, 3 recipes, 3 core groups plus 2 temporary IOFC groups, 3 scenarios and confirmed/draft loads. It still exists; cleanup has not run.
 
 ## Cleanup commitment
 
-On cleanup request, the four account memberships are removed and the four
-accounts are disabled (or deleted if requested). The test farm is deleted in
-dependency order; no other farm is touched. The cleanup script will require
-`FIREBASE_PROJECT=nicola-milk-farm` and the exact farm name.
+On cleanup request and sign-off, cleanup will be performed manually via the Firebase console / Admin SDK: delete the test farm collections in reverse dependency order, then the farm document; remove the four memberships and disable the four accounts. Use the exact project `nicola-milk-farm` and farm `guide-test-farm` / `Guida Test - Cascina Verde`. No cleanup script exists; earlier references to one were incorrect.
 
 ## Deploy note (corrected 20 Dec 2026)
 

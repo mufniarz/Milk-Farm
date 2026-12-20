@@ -88,3 +88,5 @@ All high-severity items are closed. **PDF sync is closed** in both languages (ed
 ## Recommendation
 
 Close the pass. Remaining coverage gaps (LOADING-002 failure-queue actions, IOFC-002 save-default/refresh/trend/role flows) are accepted and documented. Optional Karma tests for BUILDER-001, UX-001, I18N-001 and duplicate suffix are deferred; add them when touching those areas. Cleanup is available on sign-off.
+
+**Cleanup note (21 Dec 2026):** no cleanup script exists (earlier references were incorrect). Cleanup will be manual via Firebase console/Admin SDK after explicit sign-off: delete farm collections in dependency order, remove memberships, disable accounts. Cleanup has not been run.
