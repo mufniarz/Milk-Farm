@@ -43,11 +43,11 @@ GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no 
 | SCENARIO-005 immediate delete | Karma test `removes the deleted row immediately even if the refresh is stale` | Covered |
 | I18N-001 localized infeasible | None | Manually verified only |
 | Duplicate suffix `(copia)` | None | Manually verified only |
-| Scenario load base recalculation | None | Manually verified only |
+| Scenario load base recalculation | Deferred to SCENARIO-004 retest | Behavior changes with SCENARIO-004; write acceptance test after that fix |
 | Cache-control headers | None (config) | Manually verified only |
 | Role guards (feeder Dashboard-only) | None in Karma | Manually verified; role audit documents intent |
 
-“Manual only” = verified once during the pass; no automated regression test. Prioritized additions for the fix cycle: **SCENARIO-005** and **scenario load base recalculation**, the two fixes adjacent to SCENARIO-003/004 work. The remaining four (BUILDER-001, UX-001, I18N-001, duplicate suffix) are stable but unprotected; add tests when touching those areas.
+“Manual only” = verified once during the pass; no automated regression test. SCENARIO-005 is now covered by a Karma test. Scenario load base recalculation is deferred to the SCENARIO-004 retest because the expected behavior changes with that fix. The remaining four (BUILDER-001, UX-001, I18N-001, duplicate suffix) are stable but unprotected; add tests when touching those areas.
 
 ## Account access for the fix cycle
 
@@ -59,7 +59,11 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Planned timing: **sync now, before the fix cycle**, covering all 11 page house style/field changes; then a targeted update after fixes for changed behavior. Scope: 1–2 days writing/editing + EN/IT regeneration and text checks; remove Variato/load-delta from Scenarios and auth guide sections; also remove any “draft saved for later” implication in Loading.
+The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **sync 8 stable pages now** and defer 3 volatile pages until after their fixes. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync has not started; this is still the remaining release deliverable.**
+
+## Fix-cycle status
+
+Fix cycle is unblocked. Start SCENARIO-003, SCENARIO-004, LOADING-001 in parallel with the stable PDF sync. Release gate: 8 stable PDF pages + fix cycle + 3 volatile PDF pages + cleanup.
 
 ## Recommendation
 
