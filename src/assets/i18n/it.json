@@ -536,7 +536,6 @@
         "Ricetta base — base del formulatore rappresentata; in questa edizione per gli scenari creati dal formulatore mostra “Builder”.",
         "Salvato — data dello snapshot.",
         "Stato e Costo — valori dello snapshot salvato.",
-        "Variato — al momento mostra —; questa edizione non ricalcola il costo salvato rispetto ai dati correnti.",
         "Casella di selezione — segna solo la riga; non esiste un pulsante di confronto o esportazione nell’app."
       ],
       "ROLES": [
@@ -545,7 +544,7 @@
       ],
       "DATA": [
         "Gli scenari conservano le righe base e la bozza delle modifiche. Modifiche successive a ricette o alimenti non riscrivono lo snapshot.",
-        "L’apertura ripristina righe e quantità selezionabili. Non applica al formulatore le modifiche di prezzo, inclusione o obiettivo dello scenario; restano nella bozza e non sono mostrate.",
+        "L’apertura ripristina nel formulatore le righe base e le quantità salvate.",
         "Una deroga obiettivo in uno scenario richiede una deroga aziendale esistente in Obiettivi.",
         "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche."
       ]
@@ -668,17 +667,20 @@
         "Controlla i dati collegati prima di rimuovere un gruppo."
       ],
       "FIELDS": [
-        "Nome e categoria del gruppo — identificano il gruppo.",
-        "Numero capi — animali alimentati; guida costo e uso giornaliero delle scorte.",
-        "Ricetta attiva — razione assegnata al gruppo."
+        "Nome gruppo — identifica il gruppo.",
+        "Categoria nutrizionale — lattazione, asciutta o manza; scelta alla creazione.",
+        "Numero capi — animali alimentati; impostato alla creazione e non modificabile in questa pagina in questa edizione; crea un nuovo gruppo per cambiarlo.",
+        "Razione attiva — razione usata per costo, scorte e IOFC; usa il menu sulla riga per assegnarla/cambiarla o scegli None.",
+        "Elimina — rimuove il gruppo direttamente; non viene mostrata conferma."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — creano, modificano e assegnano la ricetta attiva.",
+        "Titolare, amministratore e consulente — creano gruppi, assegnano la razione attiva ed eliminano gruppi. Il numero capi non è modificabile dopo la creazione.",
         "Addetto — nessun accesso."
       ],
       "DATA": [
-        "Numero capi e ricetta attiva guidano scorte, carico e IOFC.",
-        "Esempio: 60 vacche in lattazione con la razione di lattazione."
+        "Numero capi e razione attiva guidano scorte, carico e IOFC.",
+        "Esempio: 60 vacche in lattazione con la razione di lattazione.",
+        "Eliminare una ricetta ancora usata come razione attiva lascia il gruppo con il campo razione attiva vuoto; riassegna o azzera prima il gruppo."
       ]
     },
     "INVENTORY": {

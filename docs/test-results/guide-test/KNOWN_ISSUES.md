@@ -71,3 +71,21 @@ Loading restores base lines/quantities only. Scenario price, inclusion and targe
 **Severity:** Low
 **Status:** Fixed and deployed.
 The row remained for several seconds after successful soft delete. The component now removes it optimistically after refresh; verified immediate removal and persistence after reload.
+
+## GROUP-001 — Deleting an active recipe leaves a dangling group reference
+
+**Severity:** Medium
+**Status:** Open
+Deleting `GT-Manza 20 (copia)` while `GT-Temp` used it as active recipe left the group row with an empty active-recipe selector. No warning or reassignment prompt. Guide now warns to reassign/clear before deleting.
+
+## GROUP-002 — Head count cannot be edited after group creation
+
+**Severity:** Medium
+**Status:** Open / product gap
+Groups can only be created and deleted; the only row edit is active recipe. Head count is set at creation and cannot be changed. Guide corrected. The Recipe builder's “group head count overrides” claim cannot be fully verified economically until this is addressed or tested via IOFC with a fixed group count.
+
+## GROUP-003 — Group delete has no confirmation
+
+**Severity:** Low
+**Status:** Open
+Trash icon deletes directly; no confirm dialog. Guide states this.

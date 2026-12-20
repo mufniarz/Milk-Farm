@@ -536,7 +536,6 @@
         "Base recipe — builder base represented by the scenario; this edition shows “Builder” for builder-created scenarios.",
         "Saved — date the snapshot was stored.",
         "Status and Cost — saved snapshot values.",
-        "Variato / Diverged — currently shown as —; this edition does not recompute the saved cost against current farm data.",
         "Selection checkbox — marks a row only; there is no comparison or export button in the app."
       ],
       "ROLES": [
@@ -545,7 +544,7 @@
       ],
       "DATA": [
         "Scenarios store the builder base lines and the change draft. Later recipe or feed edits do not rewrite the saved snapshot.",
-        "Loading restores the selectable base lines and quantities. It does not apply the scenario price, inclusion or target changes to the formulator; those changes remain in the draft and are not displayed there.",
+        "Loading restores the saved base lines and quantities into the formulator.",
         "A target override in a scenario requires an existing farm override on Targets.",
         "Example: soy price increased by 10% on a 60-cow ration."
       ]
@@ -668,17 +667,20 @@
         "Review linked records before removing a group."
       ],
       "FIELDS": [
-        "Group name and category — identify the herd group.",
-        "Head count — animals fed; drives cost and daily inventory use.",
-        "Active recipe — ration assigned to the group."
+        "Group name — identifies the herd group.",
+        "Nutrient category — lactating, dry or heifer; chosen at creation.",
+        "Head count — animals fed; set at creation and not editable on this page in this edition; create a new group to change it.",
+        "Active recipe — ration used for cost, inventory and IOFC; use the row dropdown to assign/change it or choose None.",
+        "Delete — removes the group directly; no confirmation is shown."
       ],
       "ROLES": [
-        "Owner, farm admin and consultant — create, edit and assign the active recipe.",
+        "Owner, farm admin and consultant — create groups, assign the active recipe and delete groups. Head count cannot be edited after creation.",
         "Feeder — no access."
       ],
       "DATA": [
         "Head count and active recipe drive inventory use, loading and IOFC.",
-        "Example: 60 lactating cows using the lactating ration."
+        "Example: 60 lactating cows using the lactating ration.",
+        "Deleting a recipe that is still an active ration leaves the group with an empty active-recipe field; reassign or clear the group first."
       ]
     },
     "INVENTORY": {

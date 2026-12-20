@@ -24,6 +24,10 @@ Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS; 
 - [ ] Inventory — pending
 - [x] Targets — redirect verified
 
+## Checkpoint
+
+After Loading (page 9), review the count and scope of open high-severity tickets in FIX_TICKETS.md and Known Issues before continuing pages 10–12.
+
 ## Page order
 
 1. Dashboard (baseline)
