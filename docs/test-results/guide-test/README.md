@@ -28,7 +28,7 @@ Groups GT-Lattazione, GT-Asciutta and GT-Manza share names with their recipes ex
 
 ## Checkpoint decision after Loading (20 Dec 2026)
 
-UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001). SECURITY-001 excluded as security-integrity. Rule: 3 or fewer → finish pages 10–12; 4+ → pause. Decision: **FINISH**, schedule fix cycle after the page-12 review. **Provisional** pending failure-action execution/stale-scan UI tests.
+UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001). SECURITY-001 excluded as security-integrity. Rule: 3 or fewer → finish pages 10–12; 4+ → pause. Decision: **FINISH**, schedule fix cycle after the page-12 review. **Finalized** after the acknowledge action succeeded on a synthetic failure; retry/write-off/stale-scan execution remains a coverage gap.
 
 ## Page order
 

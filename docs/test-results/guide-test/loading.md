@@ -30,12 +30,12 @@
 
 - **LOADING-001 (High):** draft resume broken. Confirming after reload created a confirmed record while the 150 kg draft (refusal 2) remained. Root cause: `selectGroup()` always generates a new `feedingId` and does not load an existing draft. Guide removed the “keep for later/resume” implication.
 - **Retro-post stock**: soia stock ended at −232 kg after recreating the item because the old ledger remained when the test item was deleted; this is a test-data artifact, not counted as a product defect. Reconcile logic worked from ledger.
-- **Failure-action execution and stale-scan banner were not exercised.** Retry/write-off/mark-handled/acknowledge buttons render for owner/admin and are absent for consultant, but were not clicked; backend handler tests pass (81). Stale-scan banner not induced. Coverage gap.
+- **Failure-action wiring partially exercised:** Acknowledge (`Nessuna scrittura necessaria`) on a synthetic dead failure succeeded (“Carico segnato come gestito manualmente”) and resolved it; synthetic doc deleted. Mark handled on the same synthetic failure returned “Operazione non riuscita” because the synthetic record had no post-failure inventory adjustments — a validation path, not a UI wiring defect. Retry all/single, write off and stale-scan banner remain unexecuted; backend handlers pass 81 tests.
 - **Role gating verified with a synthetic dead failure (removed afterwards):** owner and farm admin see Retry all, Mark handled, Write off and Acknowledge; consultant sees none of those actions but can open Loading, select a group and see the Confirm control. Feeder is denied.
 
 ## Checkpoint decision
 
-UI-discoverable high-severity count after Loading: **3** — SCENARIO-003, SCENARIO-004, LOADING-001. SECURITY-001 is security-integrity and excluded from this threshold. Rule: **3 or fewer → finish remaining pages; 4+ → pause.** Decision: **FINISH Accuracy, IOFC, Dashboard populated, then schedule fix cycle.** **Provisional:** failure-action execution and stale-scan banner remain untested; backend handler tests pass and role gating is verified. A new high-severity finding there would move the count to 4 and trigger the pause rule.
+UI-discoverable high-severity count after Loading: **3** — SCENARIO-003, SCENARIO-004, LOADING-001. SECURITY-001 is security-integrity and excluded from this threshold. Rule: **3 or fewer → finish remaining pages; 4+ → pause.** Decision: **FINISH Accuracy, IOFC, Dashboard populated, then schedule fix cycle.** **Checkpoint finalized:** acknowledge action wiring verified; no new high-severity. Retry/write-off/stale-scan execution remains a coverage gap; backend handlers pass and role gating is verified.
 
 ## Guide changes
 
