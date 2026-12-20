@@ -190,3 +190,9 @@ Found and fixed inventoryItems read still member-visible (inventoryTransactions 
 ## SECURITY-001 consultant guard (20 Dec 2026)
 
 Added consultant rules tests: read access to feeds, recipes, groups, inventoryItems, inventoryTransactions, targetOverrides; target-override write denied. Rules tests 29/29 pass. Consultant write tests for feeds/recipes/groups were not added; reads and target denial are covered. Rules remain as deployed.
+
+## SECURITY-001 audit closure (20 Dec 2026)
+
+- Added consultant write tests for feeds, recipes and groups; rules tests 30/30 pass.
+- Scenarios read rule is already operator-only (`owner/farmAdmin/consultant`); existing test `a feeder cannot read a scenario` covers the denial. `a feeder account cannot read or write feedings` covers loading data. Feeders are names not logins; feeder collection rules already deny feeder creation/read as tested.
+- SECURITY-001 now closed for the audited collections: feeder denial, owner/admin/consultant read/write where applicable, target write denial, feeder own membership. No known remaining security gap in scope.
