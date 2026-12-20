@@ -141,3 +141,7 @@ The earlier `iam.serviceAccounts.ActAs` and `firebaserules.googleapis.com` 403s 
 User OAuth login works for function and rules deploys. The service-account grants previously described are only needed for headless/CI deploys as the service account. Do not escalate to a project admin for user-triggered deploys; refresh the CLI config instead.
 
 Workspace deploy note: after `firebase login --reauth`, copy `~/.config/configstore/firebase-tools.json` into `.firebase-config/configstore/firebase-tools.json` before deploying. Stale tokens produce misleading permission-looking errors.
+
+## SCENARIO-003 fixed and verified 20 Dec 2026
+
+Client-side recompute on Scenarios list load uses current feeds, recipe base lines, effective farm targets (for non-overridden codes) and scenario overrides; compares recomputed cost to resultSnapshot. Live verification: baseline all three No; changed soia price 0.49→0.60 → Mais +2kg and aNDF 34 showed Sì, Soia +10% stayed No (scenario wins its saved price); reverted price → all No. Karma 83; guide Variato restored. Missing-data fallback `—` implemented for missing group/base lines/feeds. Saved-recipe scenarios remain null (only builder-base recompute implemented).
