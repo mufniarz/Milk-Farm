@@ -182,3 +182,7 @@ Rules tests target: 7 deny tests (feeder read/write feeds, recipes; read groups,
 - Rules tightened and deployed: feeder denied reads/writes on feeds/recipes, reads on groups/inventory/inventoryTransactions/targetOverrides; group/target writes already restricted. Existing rules tests 22/22 pass.
 - **Still owed:** new rules tests for feeder denial (7) and role-access regression guards; current 22 tests do not cover the new denials. Treat SECURITY-001 as rules-deployed but test-coverage-incomplete until those land.
 - SCENARIO-003b remains open.
+
+## SECURITY-001 tests added (20 Dec 2026)
+
+Found and fixed inventoryItems read still member-visible (inventoryTransactions too); both now operator-only. Added rules tests: feeder denied feeds/recipes read/write; groups, inventoryItems, inventoryTransactions, targetOverrides read; feeder own membership read allowed; owner and farmAdmin retain access. Rules tests 27/27 pass; rules deployed. Consultant access not separately tested yet.
