@@ -71,3 +71,20 @@ export function isScenarioDiverged(
   }
   return false;
 }
+
+/** Resolve the current base lines for a scenario (saved recipe or builder snapshot). */
+export async function resolveScenarioBaseLines(
+  row: { baseSource: string; baseRecipeId?: string | null; baseLines?: { feedId: string; kgAsFed: number }[] },
+  getRecipe: (id: string) => Promise<{ feeds?: { feedId: string; kgAsFed: number }[] } | null>,
+): Promise<{ feedId: string; kgAsFed: number }[] | undefined> {
+  if (row.baseSource === 'builder') return row.baseLines;
+  if (!row.baseRecipeId) return undefined;
+  try {
+    const recipe = await getRecipe(row.baseRecipeId);
+    return recipe?.feeds?.length
+      ? recipe.feeds.map((feed) => ({ feedId: feed.feedId, kgAsFed: feed.kgAsFed }))
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}

@@ -13,7 +13,7 @@ import { FeedService } from '../../core/services/feed.service';
 import { TargetService } from '../../core/services/target.service';
 import { RationCalculatorService } from '../../core/services/ration-calculator.service';
 import { RecipeService } from '../../core/services/recipe.service';
-import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged } from '../../core/utils/scenario-apply';
+import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged, resolveScenarioBaseLines } from '../../core/utils/scenario-apply';
 import { firstValueFrom } from 'rxjs';
 import { AnimalGroupId } from '../../core/models/recipe.model';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
@@ -206,19 +206,9 @@ export class ScenariosComponent implements OnInit {
     for (const row of rows) {
       row.diverged = null;
       if (!row.animalGroupId) continue;
-      let baseLines = row.baseLines;
-      if (row.baseSource === 'saved-recipe') {
-        if (!row.baseRecipeId) continue;
-        let recipe: Awaited<ReturnType<RecipeService['getRecipeWithFeeds']>> | null = null;
-        try {
-          recipe = await this.recipeService.getRecipeWithFeeds(row.baseRecipeId);
-        } catch {
-          recipe = null;
-        }
-        baseLines = recipe?.feeds?.length
-          ? recipe.feeds.map((feed) => ({ feedId: feed.feedId, kgAsFed: feed.kgAsFed }))
-          : undefined;
-      }
+      const baseLines = await resolveScenarioBaseLines(row, (id) =>
+        this.recipeService.getRecipeWithFeeds(id),
+      );
       if (!baseLines?.length) continue;
       const entries = baseLines
         .map((line) => {

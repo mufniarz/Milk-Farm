@@ -1,4 +1,4 @@
-import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged } from './scenario-apply';
+import { applyScenarioToFeedEntries, applyScenarioToTargets, resolveScenarioBaseLines, isScenarioDiverged } from './scenario-apply';
 
 describe('scenario apply', () => {
   it('applies absolute price and inclusion replacements', () => {
@@ -48,5 +48,36 @@ describe('isScenarioDiverged', () => {
   });
   it('diverges when an effective target differs from the saved target', () => {
     expect(isScenarioDiverged({ totalCost: 10, totalDM: 20, totalAsFed: 40, nutrients: { proteina: 15 } }, [{ nutrientCode: 'aNDF', minValue: 30, maxValue: 34 }], snapshot)).toBeTrue();
+  });
+});
+
+describe('resolveScenarioBaseLines', () => {
+  it('uses current recipe feeds for saved-recipe scenarios', async () => {
+    const lines = await resolveScenarioBaseLines(
+      { baseSource: 'saved-recipe', baseRecipeId: 'r1' },
+      async () => ({ feeds: [{ feedId: 'maize', kgAsFed: 22 }] }),
+    );
+    expect(lines).toEqual([{ feedId: 'maize', kgAsFed: 22 }]);
+  });
+  it('returns builder snapshot lines unchanged', async () => {
+    const lines = await resolveScenarioBaseLines(
+      { baseSource: 'builder', baseLines: [{ feedId: 'x', kgAsFed: 2 }] },
+      async () => { throw new Error('should not be called'); },
+    );
+    expect(lines).toEqual([{ feedId: 'x', kgAsFed: 2 }]);
+  });
+  it('returns undefined for a missing recipe without throwing', async () => {
+    const lines = await resolveScenarioBaseLines(
+      { baseSource: 'saved-recipe', baseRecipeId: 'missing' },
+      async () => null,
+    );
+    expect(lines).toBeUndefined();
+  });
+  it('returns undefined when recipe lookup rejects', async () => {
+    const lines = await resolveScenarioBaseLines(
+      { baseSource: 'saved-recipe', baseRecipeId: 'missing' },
+      async () => { throw new Error('not found'); },
+    );
+    expect(lines).toBeUndefined();
   });
 });
