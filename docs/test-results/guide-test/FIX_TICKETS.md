@@ -196,3 +196,7 @@ Added consultant rules tests: read access to feeds, recipes, groups, inventoryIt
 - Added consultant write tests for feeds, recipes and groups; rules tests 30/30 pass.
 - Scenarios read rule is already operator-only (`owner/farmAdmin/consultant`); existing test `a feeder cannot read a scenario` covers the denial. `a feeder account cannot read or write feedings` covers loading data. Feeders are names not logins; feeder collection rules already deny feeder creation/read as tested.
 - SECURITY-001 now closed for the audited collections: feeder denial, owner/admin/consultant read/write where applicable, target write denial, feeder own membership. No known remaining security gap in scope.
+
+## SECURITY-001 final test (20 Dec 2026)
+
+Added feeder scenario write-denial test (create and update); rules tests 31/31 pass. Scenarios write is `allow write: if false` for all clients; read denial was already tested. SECURITY-001 fully closed. PDF 8-stable-page sync still not started and remains the main deferred deliverable.
