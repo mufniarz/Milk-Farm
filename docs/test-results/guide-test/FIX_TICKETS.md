@@ -244,3 +244,7 @@ The actual rebuilt PDFs still contained old claims beyond the three corrected. F
 ## PDF English review (21 Dec 2026)
 
 English PDF residual feeder claims found and fixed: chapter map "Feeder loading and confirmation" → "Load confirmation and stock posting"; Feeds role "Feeders do not maintain the library" → "Feeders have no access to the library"; Loading why "The feeder's daily sheet" → "The daily load sheet". EN PDF rebuilt. pypdf confirms stale feeder phrasing absent. All other English checkpoints (restricted Dashboard, Loading operator wording, 7/28/90 window, head count not editable, Variato full result, base wording, IOFC head count, edition 1.1, TOC appendix, Ch14 NFC/pectin) verified. PDF sync closed.
+
+## Tail decisions (21 Dec 2026)
+
+GROUP-002: accept as documented (no head-count edit; create a new group). LOADING-003: improve error message wording, behavior unchanged. SCENARIO-002: add eligibility indicator for nutrients with farm override. GROUP-003 fixed: group delete now asks for confirmation (EN/IT). Tail remaining: GROUP-001, IOFC-001, DASHBOARD-001, LOADING-003 message, SCENARIO-002 indicator, coverage smokes, cleanup, optional Karma.
