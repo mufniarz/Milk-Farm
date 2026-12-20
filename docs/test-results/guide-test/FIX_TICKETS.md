@@ -90,3 +90,12 @@ Add recipe-quantity divergence: edit the base recipe quantity (e.g., Mais 12→1
 - Builder-base scenarios store `baseLines` and do not require a live recipe; they are self-contained.
 - Saved-recipe scenarios need the recipe. The Scenarios row's load button is disabled when neither `baseRecipeId` nor `baseLines` exists (current UI guard). There is no dedicated “recipe not found” string; no navigation or crash.
 - Divergence should therefore show `—`/unavailable for such rows rather than attempting a comparison. Edge cases (deleted feed, removed target code) should also yield `—`, not throw.
+
+## SCENARIO-003 implementation snag (20 Dec 2026)
+
+Divergence cannot be recomputed from the current scenario list row/doc:
+- `ScenarioRow`/scenario documents do **not** store `animalGroupId`; builder scenarios have no base recipe from which to derive it.
+- Correct recomputation needs the animal group to load current farm targets for non-overridden nutrients.
+- The scenario doc also does not store current base feed composition/price inputs, so recomputation must join current feeds and target state.
+
+Required before implementation: persist `animalGroupId` on new scenarios and backfill existing rows (all three fixtures are lactating; can be backfilled as lactating), or derive group from the scenario snapshot targets (fragile). Decision needed on schema/backfill.
