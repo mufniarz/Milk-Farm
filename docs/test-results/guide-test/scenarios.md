@@ -23,7 +23,7 @@ Library of saved what-if scenarios with base, snapshot cost, load and delete act
 | Test | Result |
 |---|---|
 | List | 3 scenarios initially |
-| Selection | Checked one row → 1 / 20 selected |
+| Selection | Checked one row → indicator `1 / 20 selezionati`; 20 is the selection cap, not the number of scenarios |
 | Compare action | None; no compare/export button |
 | Load `GT-Scenario Soia +10%` | `/recipes/new?scenario=<id>`; 8 base feeds and quantities restored |
 | Load `GT-Scenario aNDF 34` | Base lines restored; target 34 not visible/applied; scenario changes stay in draft |

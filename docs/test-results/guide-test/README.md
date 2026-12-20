@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS; Recipes PASS; Scenarios PASS with open feature gaps; awaiting review before Groups.
+Status: through Groups PASS; awaiting review before Inventory. Open high-severity: SECURITY-001, SCENARIO-003, SCENARIO-004.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -20,7 +20,7 @@ Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS; 
 - [ ] IOFC — pending
 - [ ] Accuracy — pending
 - [x] Loading — redirect verified
-- [ ] Groups — pending
+- [x] Groups — redirect verified
 - [ ] Inventory — pending
 - [x] Targets — redirect verified
 
@@ -45,4 +45,4 @@ After Loading (page 9), review the count and scope of open high-severity tickets
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 6 Scenarios, commit `4b59ca9` (deployed 20 Dec 2026), pending approval. TARGET-001 resolved and deployed.
+Staging reflects: page 7 Groups, commit `ffa8065` (deployed 20 Dec 2026), pending approval.
