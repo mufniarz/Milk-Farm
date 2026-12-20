@@ -219,3 +219,7 @@ Soia +10% refreshed against current target references (same absolute soja price 
 - Setting baseRecipeId to a missing recipe then loading the Scenarios list caused the tbody/list to hang (computeDivergence rejection aborted rows.set). Added try/catch around recipe lookup so a missing recipe should leave the row `—`; deployed. Missing-recipe path not yet re-tested (temp scenario removed after the hang).
 - No saved-recipe Karma tests yet; Karma 86.
 - Baseline restored: 3 builder fixtures all No. SCENARIO-003b partially verified; missing-recipe retest and Karma remain.
+
+## SCENARIO-003b missing-recipe retest (21 Dec 2026)
+
+Per-row try/catch confirmed: temp saved-recipe scenario with nonexistent baseRecipeId showed `—`; the three builder rows still showed No in the same list. List renders; no hang. Temp scenario removed. Saved-recipe baseline No and recipe-quantity Sì/revert already verified. Remaining: saved-recipe path Karma tests (Karma 86).
