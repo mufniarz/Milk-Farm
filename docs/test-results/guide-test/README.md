@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: through Loading PASS; checkpoint decision **FINISH** pages 10–12. UI high-severity: 3 (SCENARIO-003, SCENARIO-004, LOADING-001); SECURITY-001 tracked separately.
+Status: through Accuracy PASS with coverage gaps; awaiting review before IOFC. UI high-severity: 3 (SCENARIO-003, SCENARIO-004, LOADING-001); SECURITY-001 tracked separately.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -47,4 +47,4 @@ UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 9 Loading, deployed 20 Dec 2026, pending approval. Synthetic dead-failure doc removed after role-gating test.
+Staging reflects: page 10 Accuracy, deployed 20 Dec 2026, pending approval.
