@@ -232,3 +232,7 @@ Extracted `resolveScenarioBaseLines(row, getRecipe)` and added 4 Karma tests: sa
 ## PDF auth check (21 Dec 2026)
 
 Auth guide sections verified absent from both PDF build scripts; the only "registrati" hit is "non registrati" about feeds. No removal needed. Session 1 structured FIELDS/ROLES/DATA sync has not started yet; per-page checklist added to SUMMARY.
+
+## PDF stale-content correction (21 Dec 2026)
+
+The actual rebuilt PDFs still contained old claims beyond the three corrected. Fixed in both scripts and rebuilt: Italian feeder visibility (still said feeders see Dashboard/Loading); feeder role in Loading chapter (now owner/admin/consultant operate Loading; feeder name is data); accuracy window 7/30/90 → 7/28/90 both languages; head-count edit instruction → set at creation, not editable, both languages. pypdf confirms those stale strings are absent in both PDFs; appendix still present (11 reference sections each).

@@ -202,7 +202,7 @@ for menu, purpose, path in [
         cells[i].text = ""
         r = cells[i].paragraphs[0].add_run(text); r.font.size = Pt(9)
 set_col_widths(table, (Cm(3.8), Cm(9.5), Cm(3.3)))
-para("Visibilità: gli addetti vedono Dashboard, Carico e i menu operativi. I report economici sono disponibili per titolare, amministratore e consulente. La modifica degli obiettivi è riservata a titolare e amministratore; il consulente può leggerli. Un menu non visibile al tuo ruolo non è un errore.", size=9, italic=True, color=GREY)
+para("Visibilità: gli addetti vedono solo un riepilogo limitato della Dashboard; le schermate operative ed economiche sono nascoste. I report economici sono disponibili per titolare, amministratore e consulente. La modifica degli obiettivi è riservata a titolare e amministratore; il consulente può leggerli.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Lingua e sessione", level=2)
@@ -323,7 +323,7 @@ feature("9", "Gruppi", "Menu → Gruppi",
         "Titolare, amministratore e consulente.",
         ["Usa Crea gruppo e inserisci nome, categoria nutrizionale e numero capi.",
          "Assegna una ricetta attiva. Il numero capi del gruppo guida costo di gruppo e uso giornaliero delle scorte.",
-         "Modifica il numero capi quando cambia la mandria; il calcolo successivo usa il nuovo valore.",
+         "Il numero capi è impostato alla creazione e non è modificabile dalla scheda gruppo; se cambia, crea un nuovo gruppo.",
          "Usa l'azione di eliminazione solo per un gruppo che non deve più esistere; i record storici non vengono riscritti."],
         ["Un gruppo senza ricetta attiva mostra costo alimentare zero e non può alimentare l'IOFC.",
          "Il numero capi è la fonte per uso giornaliero e costo; correggilo prima di leggere i report.",
@@ -344,7 +344,7 @@ feature("10", "Scorte", "Menu → Scorte",
 
 feature("11", "Carico", "Menu → Carico",
         "Il foglio giornaliero dell'addetto: quantità chiamate e caricate per gruppo, rifiuti, conferma e scarico scorte.",
-        "Addetto per inserimento e conferma del proprio carico. Titolare e amministratore usano la stessa schermata per la supervisione della coda guasti.",
+        "Carico è gestito da titolare, amministratore e consulente. Il nome dell'addetto è registrato come dato sul carico; un accesso addetto non può usare Carico.",
         ["Scegli gruppo, addetto e data.",
          "Inserisci Chiamato e Caricato in kg tal quale per ogni alimento; inserisci i rifiuti dove serve.",
          "Controlla scostamento e totale chiamato/caricato.",
@@ -360,7 +360,7 @@ feature("11", "Carico", "Menu → Carico",
 feature("12", "Precisione", "Menu → Precisione",
         "Prestazione chiamato-caricato per addetto e gruppo, con scostamento, anomalie e alimenti peggiori.",
         "Titolare, amministratore e consulente.",
-        ["Scegli il periodo (ultimi 7/30/90 giorni) ed eventualmente un gruppo.",
+        ["Scegli il periodo (ultimi 7, 28 o 90 giorni) ed eventualmente un gruppo.",
          "Leggi il riepilogo: carichi, righe, scostamento medio assoluto, scostamento pesato e anomalie.",
          "Controlla Peggiori alimenti e l'andamento settimanale.",
          "Leggi l'efficienza di ingestione: 100 × (1 − rifiuti / caricato).",

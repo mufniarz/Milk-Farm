@@ -427,7 +427,7 @@ feature("9", "Groups", "Menu → Groups [Gruppi]",
         [
             "Use Create group [Crea gruppo] and enter a name, nutritional category and head count.",
             "Assign an active recipe. The group's head count drives group cost and daily stock use.",
-            "Edit head count when the herd changes; the next calculation uses the new value.",
+            "Head count is set when the group is created and cannot be edited afterwards; create a new group if it changes.",
             "Use the delete action only for a group that should no longer exist; historical records are not rewritten.",
         ],
         [
@@ -455,7 +455,7 @@ feature("10", "Inventory", "Menu → Inventory [Scorte]",
 
 feature("11", "Loading", "Menu → Loading [Carico]",
         "The feeder's daily sheet: called vs loaded quantities per group, refusals, confirmation and stock posting.",
-        "Feeder for entry and confirmation of their own load. Owner and farm admin use the same loading screen for oversight of the failure queue.",
+        "Owner, farm admin and consultant operate Loading. The feeder name is recorded as data on each load; a feeder login has no Loading access.",
         [
             "Choose the group, the feeder and the date.",
             "Enter Called [Chiamato] and Loaded [Caricato] kg as fed for each feed; enter refusals [Rifiuti] where relevant.",
@@ -476,7 +476,7 @@ feature("12", "Accuracy", "Menu → Accuracy [Precisione]",
         "Called-vs-loaded performance by feeder and group, including deviation, anomalies and worst feeds.",
         "Owner, farm admin and consultant.",
         [
-            "Choose the period (last 7/30/90 days) and optionally a group.",
+            "Choose the period (last 7, 28 or 90 days) and optionally a group.",
             "Read the summary: loads, lines, mean absolute deviation, weighted deviation and anomalies.",
             "Review Worst feeds [Peggiori alimenti] and the weekly trend.",
             "Read intake efficiency: 100 × (1 − refusals / loaded).",
