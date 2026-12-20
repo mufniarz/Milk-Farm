@@ -89,3 +89,15 @@ Groups can only be created and deleted; the only row edit is active recipe. Head
 **Severity:** Low
 **Status:** Open
 Trash icon deletes directly; no confirm dialog. Guide states this.
+
+## LOADING-002 — Failure-queue UI coverage gap
+
+**Severity:** Coverage gap / Medium
+**Status:** Open for fix-cycle smoke test
+Acknowledge action verified. Retry single, Retry all, Write off and stale-scan banner were not exercised. Backend handlers pass 81 tests; role gating verified (owner/admin actions, consultant none). Plan an emulator/UI smoke test in the fix cycle.
+
+## LOADING-003 — Confirm design intent for Mark handled rejection
+
+**Severity:** Product decision / Low
+**Status:** Open
+"Mark handled" rejects with “Operazione non riuscita” when no post-failure inventory adjustment exists. Tester read: intentional correction-then-handle validation. Confirm design intent before describing the flow in the Guide; if intended, document the two-step sequence.

@@ -598,12 +598,13 @@
         "Only the owner, farm admin or consultant can view this report."
       ],
       "FIELDS": [
-        "Period and group — report filters.",
-        "Loads and lines — confirmed records included.",
+        "Period and group — report filters (7, 28 or 90 days; all groups or one).",
+        "Loads and lines — confirmed loads/lines included; drafts excluded.",
         "Mean and weighted deviation — called-versus-loaded differences.",
-        "Anomalies — lines outside expected deviation.",
-        "Worst feeds, trend and intake efficiency — where and how the differences occur.",
-        "CSV export — current filtered view."
+        "Intake efficiency — 100 × (1 − refusals / loaded).",
+        "Under zero / not posted — counts of loads with overdrawn or skipped inventory lines.",
+        "Worst feeds and weekly trend — where and when deviations occur.",
+        "CSV export — one row per line in the current filtered view; includes status and inventory flags."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view and export.",
@@ -611,7 +612,8 @@
       ],
       "DATA": [
         "Uses confirmed loads; drafts are excluded. Refusals above loaded quantity are excluded as data errors.",
-        "Example: a load called at 600 kg and loaded at 590 kg shows a 1.7% shortfall."
+        "Example: a load called at 600 kg and loaded at 590 kg shows a 1.7% shortfall.",
+        "Negative inventory does not change the deviation calculation; the CSV exposes hasOverdrawn/hasSkipped flags and the summary shows under-zero/not-posted counts."
       ]
     },
     "LOADING": {

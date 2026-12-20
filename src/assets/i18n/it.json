@@ -598,12 +598,13 @@
         "Solo titolare, amministratore o consulente possono vedere questo report."
       ],
       "FIELDS": [
-        "Periodo e gruppo — filtri del report.",
-        "Carichi e righe — record confermati inclusi.",
+        "Periodo e gruppo — filtri del report (7, 28 o 90 giorni; tutti i gruppi o uno).",
+        "Carichi e righe — carichi/righe confermati inclusi; bozze escluse.",
         "Scostamento medio e pesato — differenze chiamato-caricato.",
-        "Anomalie — righe fuori scostamento atteso.",
-        "Peggiori alimenti, andamento ed efficienza — dove e come avvengono le differenze.",
-        "Esporta CSV — vista filtrata corrente."
+        "Efficienza ingestione — 100 × (1 − rifiuti / caricato).",
+        "Sotto zero / non scaricati — conteggi di carichi con righe di magazzino in eccedenza o non scaricate.",
+        "Peggiori alimenti e andamento settimanale — dove e quando avvengono gli scostamenti.",
+        "Esporta CSV — una riga per riga nella vista filtrata; include stato e flag di magazzino."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono ed esportano.",
@@ -611,7 +612,8 @@
       ],
       "DATA": [
         "Usa i carichi confermati; le bozze sono escluse. I rifiuti superiori al caricato sono esclusi come errori dati.",
-        "Esempio: un carico chiamato 600 kg e caricato 590 kg mostra un -1,7%."
+        "Esempio: un carico chiamato 600 kg e caricato 590 kg mostra un -1,7%.",
+        "La giacenza negativa non cambia il calcolo dello scostamento; il CSV espone i flag hasOverdrawn/hasSkipped e il riepilogo mostra i conteggi sotto zero/non scaricati."
       ]
     },
     "LOADING": {
