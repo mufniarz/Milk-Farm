@@ -99,3 +99,10 @@ Divergence cannot be recomputed from the current scenario list row/doc:
 - The scenario doc also does not store current base feed composition/price inputs, so recomputation must join current feeds and target state.
 
 Required before implementation: persist `animalGroupId` on new scenarios and backfill existing rows (all three fixtures are lactating; can be backfilled as lactating), or derive group from the scenario snapshot targets (fragile). Decision needed on schema/backfill.
+
+## SCENARIO-003 schema fix (20 Dec 2026)
+
+- `animalGroupId` is a **category**, not a group reference: recipe builder sends `'lactating' | 'dry' | 'heifer'`.
+- All three fixtures are builder-base (`baseRecipeId` null), all lactating. Their docs were backfilled to `animalGroupId: 'lactating'` via Admin SDK.
+- `save_scenario` now writes `animalGroupId: base["animalGroupId"]`; code committed. **Function deploy is pending** — current deploy credential again lacks `iam.serviceAccounts.ActAs`. Existing fixtures are usable for SCENARIO-003; new scenarios saved before deploy will still miss the field.
+- Production migration note: existing scenarios without the field need recipe derivation where possible or fallback `—`; builder-base rows need explicit category.
