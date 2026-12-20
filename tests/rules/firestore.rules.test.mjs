@@ -604,3 +604,12 @@ test('consultant cannot write target overrides', async () => {
     }),
   );
 });
+
+test('consultant can edit feeds, recipes and groups', async () => {
+  const db = dbFor('consultant');
+  await assertSucceeds(updateDoc(doc(db, 'feeds', 'feed1'), { pricePerKg: 0.2 }));
+  await assertSucceeds(updateDoc(doc(db, 'recipes', 'r1'), { name: 'Updated' }));
+  await assertSucceeds(
+    updateDoc(doc(db, 'farms', 'f1', 'groups', 'g1'), { headCount: 101 }),
+  );
+});
