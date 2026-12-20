@@ -622,7 +622,7 @@
         "Enter the refused quantity for the load, if any.",
         "For each feed, review Called, enter Loaded kg as fed and check the deviation. Review Total called and Total loaded.",
         "Resolve the warnings shown: a group without a recipe cannot be loaded, untracked feeds will not reduce stock, and an overdrawn load needs the acknowledgement checkbox before confirmation.",
-        "Select Save draft to keep the entry for later, or Confirm load to post tracked feeds to inventory. A second confirmation for a group already confirmed today is blocked.",
+        "Select Save draft to store the entry as a draft, or Confirm load to post tracked feeds to inventory. This screen does not reopen an existing draft; selecting the group starts a fresh form. A second confirmation for a group already confirmed today is blocked.",
         "Check Recent loads for each load's status. Select Retry all when available, or use the actions on a failed load: Write off, Mark handled or No ledger entry needed."
       ],
       "TIPS": [
@@ -637,7 +637,7 @@
         "Called and loaded — planned versus actual kg as fed.",
         "Refusal — feed refused or left over.",
         "Deviation — difference between called and loaded.",
-        "Save draft — keeps an unposted record.",
+        "Save draft — stores an unposted record; drafts remain in Recent loads and are not reopened for editing on this screen.",
         "Confirm load — posts tracked feeds to inventory.",
         "Failure queue — retry, write off, mark handled or acknowledge."
       ],
@@ -648,7 +648,8 @@
       ],
       "DATA": [
         "Called quantities come from the active recipe; confirmed quantities reduce inventory and feed Accuracy and IOFC.",
-        "Example: 600 kg called, 590 kg loaded, 10 kg shortfall."
+        "Example: 600 kg called, 590 kg loaded, 10 kg shortfall.",
+        "Saving a draft records it in Recent loads. Reopening this screen and selecting the group starts a fresh form; a draft is not restored into the form."
       ]
     },
     "GROUPS": {

@@ -622,7 +622,7 @@
         "Inserisci i rifiuti del carico, se presenti.",
         "Per ogni alimento controlla Chiamato, inserisci Caricato in kg tal quale e verifica lo scostamento. Controlla Totale chiamato e Totale caricato.",
         "Risolvi gli avvisi mostrati: un gruppo senza razione attiva non può essere caricato, gli alimenti senza articolo di magazzino non ridurranno le scorte e un carico in eccedenza richiede di spuntare la casella di conferma prima di procedere.",
-        "Seleziona Salva bozza per conservare l'inserimento, oppure Conferma carico per registrare gli alimenti tracciati a magazzino. Una seconda conferma per un gruppo già confermato oggi è bloccata.",
+        "Seleziona Salva bozza per conservare l'inserimento come bozza, oppure Conferma carico per registrare gli alimenti tracciati a magazzino. Questa schermata non riapre una bozza esistente; selezionando il gruppo si parte da un modulo nuovo. Una seconda conferma per un gruppo già confermato oggi è bloccata.",
         "Controlla lo stato di ogni carico in Carichi recenti. Seleziona Riprova tutti quando disponibile, oppure usa le azioni su un carico non registrato: Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."
       ],
       "TIPS": [
@@ -637,7 +637,7 @@
         "Chiamato e caricato — kg tal quale previsti e reali.",
         "Rifiuto — alimento rifiutato o avanzato.",
         "Scostamento — differenza tra chiamato e caricato.",
-        "Salva bozza — conserva un record non ancora scaricato.",
+        "Salva bozza — conserva un record non confermato; le bozze restano in Carichi recenti e non si riaprono per la modifica in questa schermata.",
         "Conferma carico — scarica gli alimenti tracciati dalle scorte.",
         "Coda guasti — riprova, scarica in perdita, segna gestito o aknowledge."
       ],
@@ -648,7 +648,8 @@
       ],
       "DATA": [
         "Le quantità chiamate derivano dalla ricetta attiva; quelle confermate riducono le scorte e alimentano Precisione e IOFC.",
-        "Esempio: 600 kg chiamati, 590 kg caricati, 10 kg di mancanza."
+        "Esempio: 600 kg chiamati, 590 kg caricati, 10 kg di mancanza.",
+        "Salvare una bozza la registra in Carichi recenti. Riaprendo questa schermata e selezionando il gruppo si parte da un modulo nuovo; la bozza non viene ripristinata."
       ]
     },
     "GROUPS": {
