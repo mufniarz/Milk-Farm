@@ -428,7 +428,7 @@
         "Availability — whether the optimiser may use the feed.",
         "Analysis dialog — read-only profile; — means no data, 0.00 means a measured zero.",
         "Measured nutrients — protein, fat, starch, sugars, ash, aNDF, uNDF, ADF and ADL, all on a dry-matter basis.",
-        "Derived nutrients — NFC, pectins, hemicellulose, ADF/aNDF and uNDF/aNDF, calculated from measured values."
+        "Derived nutrients — NFC = 100 − protein − fat − ash − aNDF; pectins = NFC − starch − sugars; hemicellulose = aNDF − ADF; ratios = ADF or uNDF ÷ aNDF × 100."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view and edit feeds.",
@@ -720,11 +720,12 @@
       ],
       "FIELDS": [
         "Animal group — target set being viewed.",
-        "Nutrient — nutrient or fibre ratio.",
-        "Reference range — workbook values.",
-        "Farm range — current farm minimum and maximum.",
-        "Reason — required explanation, at least 10 characters.",
-        "Save and Revert — apply the override or return to reference."
+        "Nutrient — target nutrient or fibre ratio.",
+        "Reference range — read-only workbook values; never edited on this page.",
+        "Farm minimum and maximum — editable only for owner and farm admin; use the two fields under Farm.",
+        "Reason — required explanation, at least 10 characters; Save is blocked below that length.",
+        "Save — stores the farm range and reason; Revert — returns that nutrient to the reference.",
+        "Fibre warning — advisory icon when a fibre target is set below the reference floor."
       ],
       "ROLES": [
         "Owner and farm admin — view and edit overrides.",
@@ -733,7 +734,8 @@
       ],
       "DATA": [
         "Overrides apply to future calculations; saved scenario snapshots keep their audit values.",
-        "Example: aNDF minimum raised from 30 to 32 with a documented reason."
+        "Each save and each revert writes a server-side audit entry with actor, time and reason. The audit history is not displayed on this page.",
+        "Example: aNDF minimum raised from 30 to 32 with a documented reason, then reverted."
       ]
     },
     "FIELDS_TITLE": "Fields",

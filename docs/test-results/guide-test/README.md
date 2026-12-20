@@ -10,6 +10,19 @@ Status: Dashboard baseline PASS; Feeds PASS; awaiting review before Targets.
 - Emulator seed uses one farm and two users (owner + role under test) for failure/retry checks.
 - Shared Guide labels are detected by string value type, not a hardcoded list.
 
+## Feeder denial checklist (UI)
+
+- [x] Dashboard — allowed
+- [x] Feeds — redirect verified
+- [x] Recipes — redirect verified
+- [ ] Scenarios — pending
+- [ ] IOFC — pending
+- [ ] Accuracy — pending
+- [x] Loading — redirect verified
+- [ ] Groups — pending
+- [ ] Inventory — pending
+- [x] Targets — redirect verified
+
 ## Page order
 
 1. Dashboard (baseline)

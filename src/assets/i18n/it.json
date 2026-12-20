@@ -428,7 +428,7 @@
         "Disponibilità — se l'ottimizzatore può usare l'alimento.",
         "Finestra di analisi — profilo in sola lettura; — indica dato assente, 0,00 un valore zero misurato.",
         "Nutrienti misurati — proteina, estratto etereo, amido, zuccheri, ceneri, aNDF, uNDF, ADF e ADL, tutti sulla sostanza secca.",
-        "Nutrienti derivati — NFC, pectine, emicellulosa, ADF/aNDF e uNDF/aNDF, calcolati dai valori misurati."
+        "Nutrienti derivati — NFC = 100 − proteina − grassi − ceneri − aNDF; pectine = NFC − amido − zuccheri; emicellulosa = aNDF − ADF; rapporti = ADF o uNDF ÷ aNDF × 100."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono e modificano gli alimenti.",
@@ -721,10 +721,11 @@
       "FIELDS": [
         "Gruppo animale — insieme di obiettivi visualizzato.",
         "Nutriente — nutriente o rapporto fibroso.",
-        "Range di riferimento — valori del workbook.",
-        "Range aziendale — minimo e massimo correnti.",
-        "Motivazione — spiegazione richiesta, almeno 10 caratteri.",
-        "Salva e Ripristina — applica la deroga o torna al riferimento."
+        "Range di riferimento — valori del workbook in sola lettura; non si modificano qui.",
+        "Minimo e massimo aziendali — modificabili solo da titolare e amministratore; usa i due campi in Azienda.",
+        "Motivazione — spiegazione richiesta, almeno 10 caratteri; Salva è bloccato sotto tale lunghezza.",
+        "Salva — memorizza range e motivazione; Ripristina — riporta quel nutriente al riferimento.",
+        "Avviso fibre — icona di avviso quando un obiettivo fibra è sotto il minimo di riferimento."
       ],
       "ROLES": [
         "Titolare e amministratore — vedono e modificano le deroghe.",
@@ -733,7 +734,8 @@
       ],
       "DATA": [
         "Le deroghe valgono per i calcoli futuri; gli snapshot degli scenari conservano i valori di audit.",
-        "Esempio: minimo aNDF portato da 30 a 32 con motivazione documentata."
+        "Ogni salvataggio e ogni ripristino scrive una voce di audit lato server con autore, ora e motivazione. Lo storico di audit non è mostrato in questa pagina.",
+        "Esempio: minimo aNDF portato da 30 a 32 con motivazione documentata, poi ripristinato."
       ]
     },
     "FIELDS_TITLE": "Campi",
