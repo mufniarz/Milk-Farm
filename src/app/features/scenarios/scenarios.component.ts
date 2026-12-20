@@ -231,11 +231,23 @@ export class ScenariosComponent implements OnInit {
             Number((result.nutrients as any)?.[code] ?? 0) - Number(value ?? 0),
           ) > 0.0005,
       );
+      const snapshotTargets = snapshot.targets ?? [];
+      const targetDiff = effectiveTargets.some((target) => {
+        const saved = snapshotTargets.find(
+          (entry: any) => entry.nutrientCode === target.nutrientCode,
+        );
+        if (!saved) return false;
+        return (
+          Math.abs(Number(target.minValue ?? 0) - Number(saved.minValue ?? 0)) > 1e-6 ||
+          Math.abs(Number(target.maxValue ?? 0) - Number(saved.maxValue ?? 0)) > 1e-6
+        );
+      });
       row.diverged =
         Math.abs((result.totalCost ?? 0) - snapshotCost) > 0.0005 ||
         Math.abs((result.totalDM ?? 0) - Number(snapshot.totalDM ?? 0)) > 0.0005 ||
         Math.abs((result.totalAsFed ?? 0) - Number(snapshot.totalAsFed ?? 0)) > 0.0005 ||
-        nutrientDiff;
+        nutrientDiff ||
+        targetDiff;
     }
   }
 
