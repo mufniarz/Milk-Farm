@@ -106,3 +106,11 @@ Required before implementation: persist `animalGroupId` on new scenarios and bac
 - All three fixtures are builder-base (`baseRecipeId` null), all lactating. Their docs were backfilled to `animalGroupId: 'lactating'` via Admin SDK.
 - `save_scenario` now writes `animalGroupId: base["animalGroupId"]`; code committed. **Function deploy is pending** — current deploy credential again lacks `iam.serviceAccounts.ActAs`. Existing fixtures are usable for SCENARIO-003; new scenarios saved before deploy will still miss the field.
 - Production migration note: existing scenarios without the field need recipe derivation where possible or fallback `—`; builder-base rows need explicit category.
+
+## IAM blocker recurrence and required permanent fix
+
+`save_scenario` deploy failed again on `iam.serviceAccounts.ActAs`. This is the second recurrence (TARGET-001 earlier). Permanent fix: grant `Service Account User` on `nicola-milk-farm@appspot.gserviceaccount.com` to the deploy identity (or deploy as a user who has it), then record role/resource/date here. Until then, new scenarios created before deploy lack `animalGroupId`; use the three backfilled fixtures and backfill any new scenario via Admin SDK.
+
+## SCENARIO-003 additional test — missing animalGroupId
+
+A scenario without `animalGroupId` (pre-deploy or unbackfilled) must show Variato `—` and must not crash; this is the current state for newly created scenarios until `save_scenario` deploys. Transition is graceful: post-deploy rows have the field, older rows show `—` until backfilled. Production migration should not require downtime.
