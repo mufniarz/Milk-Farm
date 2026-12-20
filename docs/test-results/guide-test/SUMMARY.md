@@ -14,7 +14,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 
 ## Findings at a glance
 
-7 defects/changes fixed during the pass; 2 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004). Open: **1 UI high-severity (SCENARIO-003)**, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
+7 defects/changes fixed during the pass; 2 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004). Open: **1 UI high-severity (SCENARIO-003b)**, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
 
 SCENARIO-001 — target-override scenarios require an existing farm override. Confirmed intentional product decision; guide states the prerequisite; not a fix item.
 
@@ -25,7 +25,7 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## High severity status
 
 ### Open
-- **SCENARIO-003** — Variato/Diverged never computed.
+- **SCENARIO-003b** — saved-recipe divergence recomputation not implemented (builder-base part fixed 20 Dec 2026).
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
 
 ### Fixed during fix cycle

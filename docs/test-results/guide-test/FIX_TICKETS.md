@@ -145,3 +145,13 @@ Workspace deploy note: after `firebase login --reauth`, copy `~/.config/configst
 ## SCENARIO-003 fixed and verified 20 Dec 2026
 
 Client-side recompute on Scenarios list load uses current feeds, recipe base lines, effective farm targets (for non-overridden codes) and scenario overrides; compares recomputed cost to resultSnapshot. Live verification: baseline all three No; changed soia price 0.49→0.60 → Mais +2kg and aNDF 34 showed Sì, Soia +10% stayed No (scenario wins its saved price); reverted price → all No. Karma 83; guide Variato restored. Missing-data fallback `—` implemented for missing group/base lines/feeds. Saved-recipe scenarios remain null (only builder-base recompute implemented).
+
+## SCENARIO-003 status — split decision (20 Dec 2026)
+
+**SCENARIO-003 (builder-base) — fixed 20 Dec 2026.** Client-side recompute on list load works for builder-base scenarios; price-path baseline/change/revert live-verified, including scenario-wins-own-price. Guide Variato restored.
+
+**SCENARIO-003b — saved-recipe divergence — OPEN (UI high).** `baseRecipeId` scenarios with no `baseLines` still show `—`; recipe-quantity and meaningful missing-recipe divergence tests are blocked on this.
+
+**Comparison limitation:** divergence currently compares **cost only** with tolerance 0.0005, not the full nutrient/as-fed result; a composition change that leaves cost equal would be a false negative. Recorded limitation; consider full-result comparison in 003b.
+
+**Verification still owed on builder-base:** composition, overridden-target, missing-animalGroupId live cases; no new Karma tests for divergence (Karma 83).
