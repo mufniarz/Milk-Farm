@@ -204,3 +204,7 @@ Added feeder scenario write-denial test (create and update); rules tests 31/31 p
 ## SCENARIO-003b implementation (21 Dec 2026)
 
 Saved-recipe scenarios now resolve current recipe feeds (`RecipeService.getRecipeWithFeeds`) and use the same recompute/compare path; hosting deployed. Created a temporary saved-recipe scenario from Soia to smoke it: it showed Sì. **But baseline builder Soia +10% also showed Sì in the same list**, despite snapshot aNDF matching reference targets and no targetOverride docs. The saved-recipe test is therefore not a clean verification; temporary scenario removed. Baseline anomaly (Soia Sì when previously No) must be investigated before closing 003b. Karma 86; no new saved-recipe tests.
+
+## Baseline anomaly diagnosed (21 Dec 2026)
+
+Not a code regression from 003b: reverting 003b still showed Soia Sì. Snapshot vs current reference targets differ for uNDF (snap 5-12 vs ref 9-12), ADF (12-22 vs 18-22), ADF_aNDF (40-65 vs 60-65), uNDF_aNDF (20-36.5 vs 29-36.5). The scenario is legitimately diverged because reference target minima changed since it was created; adding target-bound comparison surfaced this. Soia fixture must be recreated/refreshed against current targets to have a clean not-diverged baseline. 003b code re-applied; saved-recipe verification still pending a clean fixture.
