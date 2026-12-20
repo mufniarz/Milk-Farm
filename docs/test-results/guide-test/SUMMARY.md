@@ -80,7 +80,6 @@ The PDF manuals are **partially regenerated**: the three critical prose correcti
 | Loading | — | — | — |
 | Scenarios | — | — | — |
 
-Critical prose in progress: EN/IT PDFs rebuilt; corrected critical claims verified in both PDFs — feeder restricted Dashboard scope, scenario absolute-value load semantics, Loading draft restore. Pending: FIELDS/ROLES/DATA structured sync for 8 stable pages and structural volatile-page sync; auth guide sections verified absent. Text-check with pypdf passed for the three corrections.
 
 ## Fix-cycle status
 
