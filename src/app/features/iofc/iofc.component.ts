@@ -158,23 +158,23 @@ import { localDateKey } from '../../core/utils/loading-math';
           @if (result; as r) {
           <div class="stats-grid">
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">€{{ r.milkRevenuePerDay | number: '1.2-2' }}</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.milkRevenuePerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.REVENUE' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">€{{ r.feedCostPerDay | number: '1.2-2' }}</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.feedCostPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.FEED_COST' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined" class="highlight"><mat-card-content>
-              <span class="stat-value">€{{ r.iofcPerDay | number: '1.2-2' }}</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.iofcPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.IOFC_DAY' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">€{{ r.iofcPerCowPerDay | number: '1.2-2' }}</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.iofcPerCowPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.IOFC_COW' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">{{ r.milkPerCow | number: '1.1-1' }} kg</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { {{ r.milkPerCow | number: '1.1-1' }} kg } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.MILK_COW' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
