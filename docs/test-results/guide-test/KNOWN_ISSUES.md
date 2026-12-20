@@ -119,3 +119,8 @@ Not exercised: Save default price, Refresh snapshot after a confirmed load, 7-da
 **Severity:** Low / UX observation
 **Status:** Open for investigation
 One populated Dashboard run showed 0/0/0 at 3.5 s and correct 9/9/3 after ~9 s; feeder populated faster. Not a data defect. Follow-up: is a loading indicator shown, is 9 s cold-cache only, and could the zero state be mistaken for an empty farm?
+
+
+## LOADING-001 — resolved
+
+Draft resume fixed and verified live: saved draft with refusal 3 for GT-Discrepanza 5, reload, group select restored feeder/refusal/lines and confirmation produced a single confirmed record.

@@ -18,5 +18,7 @@
 
 ## LOADING-001 — Draft resume creates a duplicate confirmed load
 **Severity:** High
-**Root cause:** `selectGroup()` always assigns a new random `feedingId` and rebuilds lines from the active recipe; it does not load an existing draft for that group/date. Reopening the screen and selecting the group starts a fresh form. Confirming then saves a new confirmed record while the original draft remains (observed: GT-Manza confirmed 150 kg + draft 150 kg with refusal 2 on the same date). Refusal/keyed draft data was not carried.
+**Status:** Fixed and verified live 20 Dec 2026. `selectGroup()` now looks for an existing draft for the same group/date and restores its id, lines, feeder and refusal. Smoke test: GT-Discrepanza 5 draft 37.5 kg, refusal 3 → reload → select group → feeder GT-Mario/refusal 3/3 lines restored → confirmed once.
+
+**Root cause (original):** `selectGroup()` always assigned a new random `feedingId` and rebuilt lines from the active recipe; it did not load an existing draft for that group/date. Reopening the screen and selecting the group starts a fresh form. Confirming then saves a new confirmed record while the original draft remains (observed: GT-Manza confirmed 150 kg + draft 150 kg with refusal 2 on the same date). Refusal/keyed draft data was not carried.
 **Scope:** load the existing draft for group/date (or explicitly discard it), restore feeder/refusal/lines and reuse its id when confirming. Add guard against duplicate drafts per group/date.

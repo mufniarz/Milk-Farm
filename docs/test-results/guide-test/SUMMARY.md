@@ -26,7 +26,7 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 
 - **SCENARIO-003** — Variato/Diverged never computed.
 - **SCENARIO-004** — loaded scenario changes not applied/displayed.
-- **LOADING-001** — draft resume creates duplicate confirmed record and loses refusal.
+- **LOADING-001** — fixed and verified live 20 Dec 2026 (draft resume restores feeder/refusal/lines; single confirmed record).
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
 
 ## Medium/low / coverage
