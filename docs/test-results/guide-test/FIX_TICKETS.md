@@ -65,3 +65,10 @@ Shared pure helpers (`scenario-apply.ts`) apply absolute price/inclusion replace
 - **Integration is manually smoke-tested only**, for the price path (`GT-Scenario Soia +10%`: scenario card/cost present). No component-level test asserts formulator state/recalculated cost.
 - **Inclusion and target live paths are not confirmed**: no Mais scenario remains to load; target-override scenario was deleted earlier. Helper tests cover the logic but not the builder integration.
 - Deferred: component-level SCENARIO-004 acceptance test and live inclusion/target smoke tests. SCENARIO-003 must not assume this integration is covered.
+
+## SCENARIO-003 pre-work (20 Dec 2026)
+
+- **Calculation is callable:** `RationCalculatorService.calculateRation(feeds, quantities)` is a service method, not buried in the formulator. Divergence can reuse it after `applyScenarioToFeedEntries`/`applyScenarioToTargets`; the formulator and list must share both steps.
+- **Diverged scope:** recompute against current feed prices, feed compositions, current farm targets for non-overridden nutrients, current recipe quantities, and the scenario's saved absolute overrides. Feed composition and recipe quantity changes can create divergence; unchanged underlying data = not diverged.
+- **Test data to recreate before SCENARIO-003:** `GT-Scenario Mais +2kg` and a target-override scenario; additionally vary a feed composition/price not overridden by each to exercise divergence and revert. `GT-Scenario Soia +10%` remains the non-diverged fixture.
+- **PDF sync schedule correction:** 21 Dec is not realistic alongside SCENARIO-003 implementation. Deferred explicitly to **after SCENARIO-003 lands**; then Session 1 (Dashboard, Feeds, Targets, Recipes list), Session 2 (Groups, Inventory, Accuracy, IOFC), followed by the 3 volatile pages.
