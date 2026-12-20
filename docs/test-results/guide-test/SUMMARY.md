@@ -7,7 +7,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | Gate | Result |
 |---|---|
 | `npm run verify` | exit 0, build/verify clean |
-| Karma | 80/80 SUCCESS |
+| Karma | 81/81 SUCCESS |
 | Backend pytest | 81 passed |
 | Firestore rules | 22 passed, 0 failed |
 | `check-i18n` | 602 keys both locales |
@@ -40,7 +40,7 @@ GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no 
 | TARGET-001 multi-override revert | Backend pytest (`test_clear_one_override_keeps_other_overrides`) | Covered |
 | BUILDER-001 Calculate enable | None | Manually verified only |
 | UX-001 feeder quick actions hidden | None | Manually verified only |
-| SCENARIO-005 immediate delete | None | Manually verified only |
+| SCENARIO-005 immediate delete | Karma test `removes the deleted row immediately even if the refresh is stale` | Covered |
 | I18N-001 localized infeasible | None | Manually verified only |
 | Duplicate suffix `(copia)` | None | Manually verified only |
 | Scenario load base recalculation | None | Manually verified only |

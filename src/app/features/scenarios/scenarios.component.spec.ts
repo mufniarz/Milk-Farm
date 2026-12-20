@@ -69,6 +69,15 @@ describe('ScenariosComponent', () => {
     expect(snackBar.open).toHaveBeenCalled();
   });
 
+  it('removes the deleted row immediately even if the refresh is stale', async () => {
+    component.rows.set([row('a'), row('b')]);
+    scenarioService.remove.and.resolveTo();
+    scenarioService.list.and.resolveTo([row('a'), row('b')]);
+    spyOn(window, 'confirm').and.returnValue(true);
+    await component.remove(row('a'));
+    expect(component.rows().map((entry) => entry.id)).toEqual(['b']);
+  });
+
   it('deletes after confirmation and reloads', async () => {
     scenarioService.remove.and.resolveTo();
     scenarioService.list.and.resolveTo([]);
