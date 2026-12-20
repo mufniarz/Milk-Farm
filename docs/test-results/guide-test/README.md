@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS with known issues; awaiting review before Recipes.
+Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS; Recipes PASS; awaiting review before Scenarios.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -41,4 +41,4 @@ Status: Dashboard baseline PASS; Feeds PASS; Targets PASS; Recipe builder PASS w
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 4 Recipe builder, commit `d6c5097` (deployed 20 Dec 2026), pending approval. TARGET-001 function deploy pending.
+Staging reflects: page 5 Recipes, commit `7986672` (deployed 20 Dec 2026), pending approval. TARGET-001 function deploy pending.

@@ -42,3 +42,13 @@ Saving a scenario with a target override for a nutrient with no current farm ove
 **Severity:** Low
 **Status:** Fixed in frontend and deployed.
 Quick actions were visible to feeder accounts and redirected on click. Quick actions are now hidden when the role cannot operate.
+
+## SCENARIO-002 — Scenario target-override UX is not self-explanatory
+
+**Severity:** Nice-to-have
+**Status:** Open
+The builder does not tell the user which nutrients are eligible for a scenario target override (only those with an existing farm override). Consider showing eligible nutrients or prompting to create the farm override first. Current guide states the prerequisite.
+
+## DECISION-001 — TARGET-001 deployment remains blocked
+
+The `clear_target_override` fix is code-complete and backend-tested (81 tests) but not deployed; the deploy identity lacks `iam.serviceAccounts.ActAs`. Resolve via IAM grant or Firebase CLI reauthentication before future function fixes.
