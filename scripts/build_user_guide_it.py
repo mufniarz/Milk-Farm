@@ -242,7 +242,7 @@ feature("3", "Dashboard", "Menu → Dashboard",
 
 feature("4", "Alimenti", "Menu → Alimenti",
         "La libreria alimenti: composizione, prezzo, umidità e disponibilità usati da ogni ricetta e dall'ottimizzatore.",
-        "Titolare, amministratore e consulente. Gli addetti non modificano la libreria.",
+        "Titolare, amministratore e consulente. Gli addetti non hanno accesso alla libreria.",
         ["Usa Aggiungi Alimento per creare un articolo: nome, categoria (foraggio/concentrato), prezzo €/kg tal quale, umidità %, disponibilità e nutrienti.",
          "Usa Modifica per correggere un alimento; le modifiche valgono per i calcoli futuri, non per gli snapshot salvati.",
          "Usa Importa CSV/Excel per l'inserimento massivo. Le percentuali sono lette come percentuali (50 = 50%); se il file usa frazioni (0,5), controlla la conversione mostrata prima di salvare.",
@@ -343,7 +343,7 @@ feature("10", "Scorte", "Menu → Scorte",
          "Un alimento senza articolo di magazzino è non tracciato: il carico registra le quantità ma non scarica le scorte."])
 
 feature("11", "Carico", "Menu → Carico",
-        "Il foglio giornaliero dell'addetto: quantità chiamate e caricate per gruppo, rifiuti, conferma e scarico scorte.",
+        "Il foglio giornaliero del carico: quantità chiamate e caricate per gruppo, rifiuti, conferma e scarico scorte.",
         "Carico è gestito da titolare, amministratore e consulente. Il nome dell'addetto è registrato come dato sul carico; un accesso addetto non può usare Carico.",
         ["Scegli gruppo, addetto e data.",
          "Inserisci Chiamato e Caricato in kg tal quale per ogni alimento; inserisci i rifiuti dove serve.",
