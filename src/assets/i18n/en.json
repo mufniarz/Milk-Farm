@@ -380,7 +380,7 @@
         "Check Total feeds, Available feeds and Total recipes to see the size of your current library.",
         "Use the New Recipe quick action to open the ration formulator and start a new ration.",
         "Use Manage Feeds to add, edit or import feeds, or View Recipes to open the saved ration library.",
-        "Use the sidebar to move to the other sections of the app."
+        "Use the sidebar to move to other sections your role allows. A feeder sees Dashboard only."
       ],
       "TIPS": [
         "These counts belong to the active farm; switching farm changes the figures.",
@@ -393,7 +393,8 @@
         "Quick actions — shortcuts to create a recipe, manage feeds or view recipes."
       ],
       "ROLES": [
-        "All signed-in roles — can view the Dashboard for the active farm."
+        "All signed-in roles — can view the Dashboard for the active farm.",
+        "Feeder — Dashboard only; operational pages are hidden and direct URLs redirect to Dashboard."
       ],
       "DATA": [
         "Counts come from the feed and recipe libraries of the active farm; switching farm changes them.",

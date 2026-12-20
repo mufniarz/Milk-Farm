@@ -380,7 +380,7 @@
         "Controlla Alimenti Totali, Alimenti Disponibili e Ricette Totali per vedere la consistenza della libreria attuale.",
         "Usa l'azione rapida Nuova Ricetta per aprire il formulatore e iniziare una nuova razione.",
         "Usa Gestisci Alimenti per aggiungere, modificare o importare alimenti, oppure Vedi Ricette per aprire la libreria delle razioni salvate.",
-        "Usa la barra laterale per passare alle altre sezioni dell'app."
+        "Usa la barra laterale per passare alle altre sezioni consentite dal tuo ruolo. Un addetto vede solo la Dashboard."
       ],
       "TIPS": [
         "Questi conteggi si riferiscono all'azienda attiva; cambiando azienda cambiano anche i numeri.",
@@ -393,7 +393,8 @@
         "Azioni rapide — scorciatoie per creare una ricetta, gestire gli alimenti o vedere le ricette."
       ],
       "ROLES": [
-        "Tutti i ruoli autenticati — possono vedere la Dashboard dell'azienda attiva."
+        "Tutti i ruoli autenticati — possono vedere la Dashboard dell'azienda attiva.",
+        "Addetto — solo Dashboard; le pagine operative sono nascoste e gli URL diretti reindirizzano alla Dashboard."
       ],
       "DATA": [
         "I conteggi derivano dalle librerie alimenti e ricette dell'azienda attiva; cambiando azienda cambiano.",
