@@ -46,7 +46,8 @@
     "VIEW_RECIPES": "View Recipes",
     "TOTAL_FEEDS": "Total Feeds",
     "TOTAL_RECIPES": "Total Recipes",
-    "AVAILABLE_FEEDS": "Available Feeds"
+    "AVAILABLE_FEEDS": "Available Feeds",
+    "RESTRICTED": "The Dashboard summary is not available to feeder accounts."
   },
   "FEEDS": {
     "TITLE": "Feed Management",
@@ -394,13 +395,14 @@
         "Quick actions — shortcuts to create a recipe, manage feeds or view recipes."
       ],
       "ROLES": [
-        "All signed-in roles — can view the Dashboard for the active farm.",
-        "Feeder — Dashboard only; operational pages are hidden and direct URLs redirect to Dashboard."
+        "Owner, farm admin and consultant — view counts and quick actions.",
+        "Feeder — restricted summary only; operational counts and quick actions are not shown."
       ],
       "DATA": [
         "Counts come from the feed and recipe libraries of the active farm; switching farm changes them.",
         "Example: a farm with 8 available feeds and 3 saved recipes shows 8 and 3.",
-        "A new farm starts at 0 feeds and 0 recipes; the counts update as records are added."
+        "A new farm starts at 0 feeds and 0 recipes; the counts update as records are added.",
+        "A feeder account sees a restricted-message card instead of feed/recipe counts; the count requests are not made for that role."
       ]
     },
     "FEEDS": {

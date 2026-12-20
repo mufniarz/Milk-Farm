@@ -34,6 +34,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
       <mf-page-guide page="dashboard" />
 
       <!-- Stats Cards -->
+      @if (canOperate()) {
       <div class="stats-grid">
         <mat-card class="stat-card" appearance="outlined">
           <mat-card-content>
@@ -71,6 +72,14 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
           </mat-card-content>
         </mat-card>
       </div>
+      } @else {
+        <mat-card class="restricted-card" appearance="outlined">
+          <mat-card-content>
+            <mat-icon>lock</mat-icon>
+            <p>{{ 'DASHBOARD.RESTRICTED' | translate }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
 
       @if (canOperate()) {
       <!-- Quick Actions -->
@@ -257,6 +266,7 @@ export class DashboardComponent implements OnInit {
   totalRecipes = signal(0);
 
   ngOnInit(): void {
+    if (!this.canOperate()) return;
     this.feedService.getFeeds().subscribe((feeds: Feed[]) => {
       this.totalFeeds.set(feeds.length);
       this.availableFeeds.set(feeds.filter((f) => f.isAvailable).length);
