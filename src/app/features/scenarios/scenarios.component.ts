@@ -209,7 +209,12 @@ export class ScenariosComponent implements OnInit {
       let baseLines = row.baseLines;
       if (row.baseSource === 'saved-recipe') {
         if (!row.baseRecipeId) continue;
-        const recipe = await this.recipeService.getRecipeWithFeeds(row.baseRecipeId);
+        let recipe: Awaited<ReturnType<RecipeService['getRecipeWithFeeds']>> | null = null;
+        try {
+          recipe = await this.recipeService.getRecipeWithFeeds(row.baseRecipeId);
+        } catch {
+          recipe = null;
+        }
         baseLines = recipe?.feeds?.length
           ? recipe.feeds.map((feed) => ({ feedId: feed.feedId, kgAsFed: feed.kgAsFed }))
           : undefined;
