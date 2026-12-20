@@ -356,7 +356,8 @@
     "INCOMPLETE_SNAPSHOT": "This record has no complete cost/head-count snapshot: use Refresh snapshot or reselect the date.",
     "SAVE_DEFAULT": "Save default",
     "DEFAULT_SAVED": "Default price saved.",
-    "DEFAULT_FAILED": "Could not save the default price."
+    "DEFAULT_FAILED": "Could not save the default price.",
+    "NO_ACTIVE_RECIPE": "This group has no active recipe — assign one in Groups to see IOFC."
   },
   "SCENARIOS": {
     "TITLE": "Scenarios",

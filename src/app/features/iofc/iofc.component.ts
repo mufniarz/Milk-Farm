@@ -58,6 +58,11 @@ import { localDateKey } from '../../core/utils/loading-math';
       @if (!canView) {
         <div class="banner warning">{{ 'IOFC.RESTRICTED' | translate }}</div>
       } @else {
+      @if (group && !group.activeRecipeId) {
+        <mat-card appearance="outlined" class="no-recipe-banner">
+          <mat-card-content>{{ 'IOFC.NO_ACTIVE_RECIPE' | translate }}</mat-card-content>
+        </mat-card>
+      }
       <mat-card appearance="outlined" class="form-card">
         <mat-card-content class="form-grid">
           <mat-form-field appearance="outline">
