@@ -500,7 +500,7 @@ feature("13", "IOFC", "Menu → IOFC",
             "Enter milk kg for the group and the milk price €/kg; save the farm default price if it is stable.",
             "Press Save [Salva] to record the snapshot.",
             "Read revenue, feed cost, IOFC/day, IOFC/cow/day, milk per cow and feed cost per kg milk.",
-            "Use Refresh snapshot [Aggiorna snapshot] when a confirmed load changes the head-count or cost basis.",
+            "Use Refresh snapshot [Aggiorna snapshot] when a confirmed load changes the cost basis; head count is fixed at group creation.",
             "Review the 7-day trend.",
         ],
         [
@@ -523,7 +523,7 @@ bullets([
     "Forage ratio = forage DM / total DM.",
 ])
 doc.add_heading("Nutrient analysis", level=2)
-para("Each feed contributes its nutrient percentage × its DM; the sum is divided by total DM. Derived nutrients such as NFC, pectine, hemicellulose, ADF/aNDF and uNDF/aNDF are calculated from the blended analysis.")
+para("Each feed contributes its nutrient percentage × its DM; the sum is divided by total DM. Derived nutrients such as NFC, pectins, hemicellulose, ADF/aNDF and uNDF/aNDF are calculated from the blended analysis.")
 doc.add_heading("Optimiser", level=2)
 bullets([
     "The optimiser minimises ration cost subject to the total DM, forage ratio and nutrient targets.",
