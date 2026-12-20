@@ -397,7 +397,8 @@
       ],
       "DATA": [
         "Counts come from the feed and recipe libraries of the active farm; switching farm changes them.",
-        "Example: a farm with 8 available feeds and 3 saved recipes shows 8 and 3."
+        "Example: a farm with 8 available feeds and 3 saved recipes shows 8 and 3.",
+        "A new farm starts at 0 feeds and 0 recipes; the counts update as records are added."
       ]
     },
     "FEEDS": {

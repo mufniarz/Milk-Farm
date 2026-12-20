@@ -397,7 +397,8 @@
       ],
       "DATA": [
         "I conteggi derivano dalle librerie alimenti e ricette dell'azienda attiva; cambiando azienda cambiano.",
-        "Esempio: un'azienda con 8 alimenti disponibili e 3 ricette salvate mostra 8 e 3."
+        "Esempio: un'azienda con 8 alimenti disponibili e 3 ricette salvate mostra 8 e 3.",
+        "Una nuova azienda parte con 0 alimenti e 0 ricette; i conteggi si aggiornano quando aggiungi record."
       ]
     },
     "FEEDS": {
