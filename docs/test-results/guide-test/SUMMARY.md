@@ -87,4 +87,4 @@ All high-severity items are closed. **PDF sync is closed** in both languages (ed
 
 ## Recommendation
 
-PDF sync next; then medium/low product gaps and coverage smoke tests, followed by cleanup. All high-severity items are closed.
+Close the pass. Remaining coverage gaps (LOADING-002 failure-queue actions, IOFC-002 save-default/refresh/trend/role flows) are accepted and documented. Optional Karma tests for BUILDER-001, UX-001, I18N-001 and duplicate suffix are deferred; add them when touching those areas. Cleanup is available on sign-off.

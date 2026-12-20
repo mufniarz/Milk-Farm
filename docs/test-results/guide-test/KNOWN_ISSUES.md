@@ -128,3 +128,10 @@ Draft resume fixed and verified live: saved draft with refusal 3 for GT-Discrepa
 ## LOADING-004 — Headless smoke-test selector timing
 
 Not a product defect. The first LOADING-001 retest timed out opening the group selector; manual diagnosis showed options load normally. Retried with longer waits and verified. Future headless fix-cycle smoke tests should use adequate selector timeouts rather than assuming flake.
+
+## Accepted coverage gaps at close (21 Dec 2026)
+
+- LOADING-002: failure-queue actions (retry single/all, write off, mark handled, acknowledge; stale-scan banner) not exercised through the UI. Underlying failure/retry tests pass; treat as a future smoke.
+- IOFC-002: save default price, refresh snapshot, 7-day trend seed and role access not exercised in this pass; single-button/chart flows remain a future smoke.
+- Native window.prompt for scenario naming remains a known UX observation, not a defect.
+- Manual-only regression coverage: BUILDER-001, UX-001, I18N-001, duplicate suffix localization were verified during the pass but have no automated tests; add Karma tests when next touching those areas.
