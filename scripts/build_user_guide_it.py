@@ -458,6 +458,10 @@ for term, definition in [
 
 # ── Riferimento strutturato: campi, ruoli e dati per le pagine stabili ────
 import json as _json
+doc.add_page_break()
+doc.add_heading('Appendice — Riferimento strutturato', level=1)
+doc.add_paragraph('Campi, ruoli e dati per ogni pagina. Usa questo riferimento insieme al capitolo della pagina.')
+
 _guides = _json.load(open('src/assets/i18n/it.json'))['GUIDE']
 for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCURACY','IOFC','RECIPE_BUILDER','LOADING','SCENARIOS']:
     _g = _guides[_page]
