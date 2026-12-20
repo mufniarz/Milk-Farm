@@ -25,3 +25,10 @@ Passwords are not recorded here. Accounts are fresh and exist only on staging.
 ## Test data status
 
 No feeds, recipes, groups, inventory, loads or snapshots created yet.
+
+## Cleanup commitment
+
+On cleanup request, the four account memberships are removed and the four
+accounts are disabled (or deleted if requested). The test farm is deleted in
+dependency order; no other farm is touched. The cleanup script will require
+`FIREBASE_PROJECT=nicola-milk-farm` and the exact farm name.
