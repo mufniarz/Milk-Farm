@@ -162,3 +162,10 @@ Client-side recompute on Scenarios list load uses current feeds, recipe base lin
 - Target override: farm aNDF 30-34 → aNDF 34 stayed No (scenario wins); Mais +2kg and Soia +10% showed Sì (non-overridden target); reverted → all No.
 - Missing animalGroupId: removed from Soia → Variato `—`; restored.
 - Saved-recipe (SCENARIO-003b) remains open; Karma still lacks a divergence test.
+
+## SECURITY-001 pre-check (20 Dec 2026)
+
+- **Dashboard reads feeds/recipes directly** via `FeedService.getFeeds()` and `RecipeService.getRecipes()` in `dashboard.component.ts`. Tightening rules to deny feeder reads would make the feeder Dashboard show 0/0/0 or fail.
+- **hasRole(farmId, roles)** exists in `firestore.rules` and accepts a role list.
+- **Required before rules tightening:** make Dashboard counts feeder-safe without collection reads. Recommended: member-only callable `get_farm_counts` (Admin SDK returns feed/available/recipe counts) used by Dashboard, or a `farmStats` aggregate document readable by members and maintained on feed/recipe changes. Do not tighten until this is in place; otherwise feeder Dashboard regresses.
+- Rules tests to add: feeder read/write denial on feeds, recipes; read denial on groups, inventory, targets; own farmMembers read still works; owner/admin/consultant access guards.
