@@ -20,7 +20,7 @@ Passwords are not recorded here. Accounts are fresh and exist only on staging.
 - Farm ID and account emails are unique to this test run.
 - Existing farms were not modified.
 - Account creation script: `scripts/create-guide-test-accounts.cjs` (test-only).
-- No data yet: Dashboard baseline pending role approval.
+- Data was added during the pass; see Test data status below for the current state.
 
 ## Code and configuration changes during the test pass
 

@@ -14,7 +14,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 
 ## Findings at a glance
 
-7 defects/changes fixed during the pass; 3 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004, SCENARIO-003 builder-base). Open: **0 UI high-severity, 0 security high-severity**; 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation remain.
+7 defects/changes fixed during the pass; 3 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004, SCENARIO-003 builder-base). Open: **0 UI high-severity, 0 security high-severity**; residual: 2 accepted medium decisions (GROUP-002, SCENARIO-001), 2 accepted coverage smokes (LOADING-002, IOFC-002), 4 manual-only regression gaps (BUILDER-001, UX-001, I18N-001, duplicate suffix), and 1 UX observation (native scenario prompt).
 
 SCENARIO-001 — target-override scenarios require an existing farm override. Confirmed intentional product decision; guide states the prerequisite; not a fix item.
 
