@@ -1,6 +1,6 @@
 # Dashboard — page 1
 
-**Status:** baseline PASS; populated pass pending.
+**Status:** baseline PASS; populated PASS.
 
 ## Purpose
 

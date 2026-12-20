@@ -113,3 +113,9 @@ GT-Senza razione (no active recipe) has no feed cost; the page shows generic “
 **Severity:** Coverage gap / Medium
 **Status:** Open for fix-cycle smoke test
 Not exercised: Save default price, Refresh snapshot after a confirmed load, 7-day trend (only one lactating record), admin/consultant IOFC access (inferred from Accuracy), draft-vs-confirmed residue comparison. Guide describes these; verification deferred.
+
+## DASHBOARD-001 — Initial count-card load latency and zero state
+
+**Severity:** Low / UX observation
+**Status:** Open for investigation
+One populated Dashboard run showed 0/0/0 at 3.5 s and correct 9/9/3 after ~9 s; feeder populated faster. Not a data defect. Follow-up: is a loading indicator shown, is 9 s cold-cache only, and could the zero state be mistaken for an empty farm?
