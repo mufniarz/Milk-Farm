@@ -288,7 +288,7 @@
     "WRITTEN_OFF": "Scaricato in perdita",
     "MARK_HANDLED": "Segna gestito",
     "MARKED_HANDLED": "Carico segnato come gestito manualmente.",
-    "MARK_HANDLED_FAILED": "Operazione non riuscita.",
+    "MARK_HANDLED_FAILED": "Registra prima una rettifica di magazzino, poi segna il guasto come gestito.",
     "ACKNOWLEDGE": "Nessuna scrittura necessaria",
     "ACKNOWLEDGED": "Carico chiuso senza azione.",
     "WRITE_OFF": "Scarica in perdita",
