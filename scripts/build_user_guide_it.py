@@ -454,6 +454,18 @@ for term, definition in [
     r = p.add_run(term); r.bold = True; r.font.color.rgb = GREEN
     p.add_run(". " + definition)
 
+
+# ── Riferimento strutturato: campi, ruoli e dati per le pagine stabili ────
+import json as _json
+_guides = _json.load(open('src/assets/i18n/it.json'))['GUIDE']
+for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCURACY','IOFC']:
+    _g = _guides[_page]
+    doc.add_heading('Riferimento strutturato — ' + _page.title(), level=2)
+    for _label, _key in [('Campi','FIELDS'),('Chi può usarlo','ROLES'),('Dati','DATA')]:
+        doc.add_heading(_label, level=3)
+        for _item in _g.get(_key, []):
+            doc.add_paragraph(_item, style='List Bullet')
+
 doc.add_paragraph()
 callout("Nota su questa edizione",
         "Questa guida riflette l'ambiente di staging al 27 novembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")

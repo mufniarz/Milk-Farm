@@ -593,6 +593,18 @@ for term, definition in gloss:
     r.font.color.rgb = GREEN
     p.add_run(". " + definition)
 
+
+# ── Structured reference: fields, roles and data for the stable pages ──────
+import json as _json
+_guides = _json.load(open('src/assets/i18n/en.json'))['GUIDE']
+for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCURACY','IOFC']:
+    _g = _guides[_page]
+    doc.add_heading('Structured reference — ' + _page.title(), level=2)
+    for _label, _key in [('Fields','FIELDS'),('Who can use it','ROLES'),('Data','DATA')]:
+        doc.add_heading(_label, level=3)
+        for _item in _g.get(_key, []):
+            doc.add_paragraph(_item, style='List Bullet')
+
 # ── Final note ─────────────────────────────────────────────────────────────
 doc.add_paragraph()
 callout("A note on this edition",
