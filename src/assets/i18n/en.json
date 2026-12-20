@@ -513,7 +513,8 @@
       "DATA": [
         "Feed library values drive the calculation; saving creates a recipe or scenario in the active farm.",
         "The optimiser can return optimal, relaxed (closest feasible) or infeasible (no feasible ration); infeasible is shown when constraints contradict each other.",
-        "Target overrides in a scenario are accepted only for nutrients with an existing farm override; set the override on Targets first."
+        "Target overrides in a scenario are accepted only for nutrients with an existing farm override; set the override on Targets first.",
+        "Scenario values are absolute amounts saved at creation time. Loading a scenario applies its saved price, kg as-fed and target values; for targets it did not save, the current farm target remains active. Later feed or recipe changes do not turn saved values into relative rules."
       ]
     },
     "SCENARIOS": {
@@ -544,7 +545,7 @@
       ],
       "DATA": [
         "Scenarios store the builder base lines and the change draft. Later recipe or feed edits do not rewrite the saved snapshot.",
-        "Loading restores the saved base lines and quantities into the formulator.",
+        "Loading restores the saved base lines and applies the scenario’s saved price, inclusion and target replacements; for target codes the scenario did not save, the current farm target remains active.",
         "A target override in a scenario requires an existing farm override on Targets.",
         "Example: soy price increased by 10% on a 60-cow ration."
       ]

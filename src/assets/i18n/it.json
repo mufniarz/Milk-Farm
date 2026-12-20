@@ -513,7 +513,8 @@
       "DATA": [
         "La libreria alimenti guida il calcolo; il salvataggio crea una ricetta o uno scenario nell'azienda attiva.",
         "L'ottimizzatore può restituire ottimale, rilassato (più vicino fattibile) o impossibile (nessuna razione fattibile); l'impossibile compare quando i vincoli sono contraddittori.",
-        "Le deroghe obiettivo in uno scenario sono accettate solo per nutrienti con una deroga aziendale esistente; imposta prima la deroga in Obiettivi."
+        "Le deroghe obiettivo in uno scenario sono accettate solo per nutrienti con una deroga aziendale esistente; imposta prima la deroga in Obiettivi.",
+        "I valori dello scenario sono importi assoluti salvati alla creazione. L’apertura applica prezzo, kg tal quale e obiettivi salvati; per gli obiettivi non salvati resta attivo l’obiettivo aziendale corrente. Modifiche successive a ricette o alimenti non trasformano i valori salvati in regole relative."
       ]
     },
     "SCENARIOS": {
@@ -544,7 +545,7 @@
       ],
       "DATA": [
         "Gli scenari conservano le righe base e la bozza delle modifiche. Modifiche successive a ricette o alimenti non riscrivono lo snapshot.",
-        "L’apertura ripristina nel formulatore le righe base e le quantità salvate.",
+        "L’apertura ripristina le righe base e applica prezzo, inclusione e obiettivi sostitutivi salvati nello scenario; per i nutrienti non salvati resta attivo l’obiettivo aziendale corrente.",
         "Una deroga obiettivo in uno scenario richiede una deroga aziendale esistente in Obiettivi.",
         "Esempio: prezzo della soia aumentato del 10% su una razione per 60 vacche."
       ]

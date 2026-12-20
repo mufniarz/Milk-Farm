@@ -55,6 +55,7 @@ import { TargetService } from '../../core/services/target.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { ScenarioService } from '../../core/services/scenario.service';
 import { buildBuilderScenarioPayload } from '../../core/utils/scenario-payload';
+import { applyScenarioToFeedEntries, applyScenarioToTargets } from '../../core/utils/scenario-apply';
 import { loadScenarioFlow } from '../../core/utils/scenario-load-flow';
 import { ScenarioDraftController } from '../../core/services/scenario-draft-controller';
 import { TARGET_RANGES } from '../../core/data/initial-data';
@@ -1274,7 +1275,14 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
       },
       loadChanges: (changes) => this.scenarioDraftController.load(changes),
     });
-    // Show the loaded base ration immediately; Calculate can then refine it.
+    // Apply the saved scenario replacements to the working formulator state.
+    const loaded = await this.scenarioService.get(farmId, id);
+    if (loaded) {
+      this.feedEntries.update((entries) =>
+        applyScenarioToFeedEntries(entries, loaded.changes),
+      );
+      this.targets = applyScenarioToTargets(this.targets, loaded.changes);
+    }
     this.recalculate();
   }
 
