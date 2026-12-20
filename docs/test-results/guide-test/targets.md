@@ -42,13 +42,17 @@ View workbook reference target ranges, compare the farm's ranges, and apply a do
 | Valid override | Saved; edit icon and Revert appear; survives reload |
 | Farm min/max values | 30 / 34 accepted |
 | Fibre warning | Advisory warning icon on low aNDF; save still succeeds |
-| Revert | Removes override; warning gone; audit clear entry |
+| Revert | Removes override; warning gone; audit clear entry; `reason` is `reverted to reference` |
+| Audit verification | Admin SDK query on `farms/guide-test-farm/auditLog` |
 | Audit trail | Server entries show actor, time, before/after, reason |
 | Owner edit | Inputs and Save on all rows |
 | Farm admin edit | 34 inputs, 17 Save buttons |
 | Consultant | 0 inputs, 0 Save buttons; read-only role hint; reason shown |
 | Feeder | `/targets` redirects to Dashboard |
 | Guide sections | 5 headings; Fields/Roles/Data present |
+| Dry targets | 6 rows |
+| Heifer targets | 6 rows |
+| ADF low override | Fibre warning; reverted |
 
 ## Defects / observations
 
