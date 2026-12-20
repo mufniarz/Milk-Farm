@@ -208,3 +208,7 @@ Saved-recipe scenarios now resolve current recipe feeds (`RecipeService.getRecip
 ## Baseline anomaly diagnosed (21 Dec 2026)
 
 Not a code regression from 003b: reverting 003b still showed Soia Sì. Snapshot vs current reference targets differ for uNDF (snap 5-12 vs ref 9-12), ADF (12-22 vs 18-22), ADF_aNDF (40-65 vs 60-65), uNDF_aNDF (20-36.5 vs 29-36.5). The scenario is legitimately diverged because reference target minima changed since it was created; adding target-bound comparison surfaced this. Soia fixture must be recreated/refreshed against current targets to have a clean not-diverged baseline. 003b code re-applied; saved-recipe verification still pending a clean fixture.
+
+## Baseline restored (21 Dec 2026)
+
+Soia +10% refreshed against current target references (same absolute soja price 0.539). Baseline now all three No: Soia +10% (12:32 AM), Mais +2kg, aNDF 34. Duplicate/old stale Soia scenarios removed. Reference floor tightening origin (fibre-warning work vs data update) not traced; noted. SCENARIO-003b saved-recipe verification still pending.
