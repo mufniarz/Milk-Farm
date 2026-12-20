@@ -8,6 +8,7 @@ import { FarmContextService } from '../../core/services/farm-context.service';
 import { FeedService } from '../../core/services/feed.service';
 import { TargetService } from '../../core/services/target.service';
 import { RationCalculatorService } from '../../core/services/ration-calculator.service';
+import { RecipeService } from '../../core/services/recipe.service';
 import { ScenarioRow } from '../../core/models/scenario-row.model';
 
 function row(id: string): ScenarioRow {
@@ -56,6 +57,7 @@ describe('ScenariosComponent', () => {
         { provide: FeedService, useValue: { getFeeds: () => of([]) } },
         { provide: TargetService, useValue: { getEffectiveTargets: async () => [] } },
         { provide: RationCalculatorService, useValue: { calculateRation: () => ({ totalCost: 2 }) } },
+        { provide: RecipeService, useValue: { getRecipeWithFeeds: async () => null } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
       ],
     });

@@ -12,6 +12,7 @@ import { ScenarioService } from '../../core/services/scenario.service';
 import { FeedService } from '../../core/services/feed.service';
 import { TargetService } from '../../core/services/target.service';
 import { RationCalculatorService } from '../../core/services/ration-calculator.service';
+import { RecipeService } from '../../core/services/recipe.service';
 import { applyScenarioToFeedEntries, applyScenarioToTargets, isScenarioDiverged } from '../../core/utils/scenario-apply';
 import { firstValueFrom } from 'rxjs';
 import { AnimalGroupId } from '../../core/models/recipe.model';
@@ -158,6 +159,7 @@ export class ScenariosComponent implements OnInit {
   private feedService = inject(FeedService);
   private targetService = inject(TargetService);
   private calculator = inject(RationCalculatorService);
+  private recipeService = inject(RecipeService);
   private translate = inject(TranslateService);
   private router = inject(Router);
 
@@ -203,14 +205,23 @@ export class ScenariosComponent implements OnInit {
     const targetCache = new Map<string, any[]>();
     for (const row of rows) {
       row.diverged = null;
-      if (row.baseSource !== 'builder' || !row.animalGroupId || !row.baseLines?.length) continue;
-      const entries = row.baseLines
+      if (!row.animalGroupId) continue;
+      let baseLines = row.baseLines;
+      if (row.baseSource === 'saved-recipe') {
+        if (!row.baseRecipeId) continue;
+        const recipe = await this.recipeService.getRecipeWithFeeds(row.baseRecipeId);
+        baseLines = recipe?.feeds?.length
+          ? recipe.feeds.map((feed) => ({ feedId: feed.feedId, kgAsFed: feed.kgAsFed }))
+          : undefined;
+      }
+      if (!baseLines?.length) continue;
+      const entries = baseLines
         .map((line) => {
           const feed = feeds.find((f) => f.id === line.feedId);
           return feed ? { feed, kgAsFed: line.kgAsFed } : null;
         })
         .filter((entry): entry is { feed: any; kgAsFed: number } => entry !== null);
-      if (entries.length !== row.baseLines.length) continue;
+      if (entries.length !== baseLines.length) continue;
       const group = row.animalGroupId as AnimalGroupId;
       let targets = targetCache.get(group);
       if (!targets) {
