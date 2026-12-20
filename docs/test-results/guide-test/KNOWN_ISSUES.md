@@ -107,3 +107,9 @@ Acknowledge action verified. Retry single, Retry all, Write off and stale-scan b
 **Severity:** Medium
 **Status:** Open
 GT-Senza razione (no active recipe) has no feed cost; the page shows generic “no confirmed load”/empty messages rather than explicitly saying the group has no active recipe. Guide states the limitation; consider a dedicated banner.
+
+## IOFC-002 — Coverage gaps on save-default, refresh, trend and role access
+
+**Severity:** Coverage gap / Medium
+**Status:** Open for fix-cycle smoke test
+Not exercised: Save default price, Refresh snapshot after a confirmed load, 7-day trend (only one lactating record), admin/consultant IOFC access (inferred from Accuracy), draft-vs-confirmed residue comparison. Guide describes these; verification deferred.

@@ -70,3 +70,14 @@ Overview of the active farm: total feeds, available feeds, total recipes, and th
 ## Approval
 
 Baseline pass ready for review. Populated dashboard checks run after page 11.
+
+## Populated pass
+
+| Check | Result |
+|---|---|
+| Owner Dashboard | 9 total feeds, 9 available, 3 recipes (after data load; an early 3.5 s read still showed 0) |
+| Feeder Dashboard | 9/9/3; quick actions 0; sidebar only Dashboard |
+| Guide | 5 sections; zero-start wording remains correct for a new farm |
+| Navigation | Quick actions tested in baseline; counts do not change navigation |
+
+Observation: the owner count cards populated only after ~9 s in one headless run while the feeder populated faster; not treated as a data defect, but initial load latency is worth monitoring.
