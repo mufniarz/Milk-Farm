@@ -200,3 +200,7 @@ Added consultant rules tests: read access to feeds, recipes, groups, inventoryIt
 ## SECURITY-001 final test (20 Dec 2026)
 
 Added feeder scenario write-denial test (create and update); rules tests 31/31 pass. Scenarios write is `allow write: if false` for all clients; read denial was already tested. SECURITY-001 fully closed. PDF 8-stable-page sync still not started and remains the main deferred deliverable.
+
+## SCENARIO-003b implementation (21 Dec 2026)
+
+Saved-recipe scenarios now resolve current recipe feeds (`RecipeService.getRecipeWithFeeds`) and use the same recompute/compare path; hosting deployed. Created a temporary saved-recipe scenario from Soia to smoke it: it showed Sì. **But baseline builder Soia +10% also showed Sì in the same list**, despite snapshot aNDF matching reference targets and no targetOverride docs. The saved-recipe test is therefore not a clean verification; temporary scenario removed. Baseline anomaly (Soia Sì when previously No) must be investigated before closing 003b. Karma 86; no new saved-recipe tests.
