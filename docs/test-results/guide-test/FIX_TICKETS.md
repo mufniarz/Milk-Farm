@@ -80,3 +80,7 @@ Live smoke verified all three dimensions: Soia +10% price/cost; Mais +2kg → fo
 ## SCENARIO-003 additional test case
 
 Add a feed-composition divergence case: change a non-overridden feed’s composition (e.g., soja protein) on Feeds, confirm the Mais/aNDF scenarios show Diverged, then revert and confirm not-diverged. This exercises the composition path separately from price and target changes.
+
+## SCENARIO-003 additional test — recipe quantities and missing recipe
+
+Add recipe-quantity divergence: edit the base recipe quantity (e.g., Mais 12→14 kg), verify Mais/aNDF scenarios become Diverged, revert, verify cleared. Also handle missing base recipe: show Variato `—`/missing-recipe indication rather than attempting a comparison; match the load path behavior. Use `GT-Scenario aNDF 34` for the overridden-target no-divergence case.

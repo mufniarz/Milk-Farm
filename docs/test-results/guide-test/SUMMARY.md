@@ -7,10 +7,10 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | Gate | Result |
 |---|---|
 | `npm run verify` | exit 0, build/verify clean |
-| Karma | 81/81 SUCCESS |
+| Karma | 83/83 SUCCESS |
 | Backend pytest | 81 passed |
 | Firestore rules | 22 passed, 0 failed |
-| `check-i18n` | 602 keys both locales |
+| `check-i18n` | 603 keys both locales |
 
 ## Findings at a glance
 
@@ -59,7 +59,7 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **sync 8 stable pages now** and defer 3 volatile pages until after their fixes. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync has not started; this is still the remaining release deliverable.**
+The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **deferred until after SCENARIO-003 lands**, then sync 8 stable pages and the 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync has not started; this is still the remaining release deliverable.**
 
 ## Fix-cycle status
 
