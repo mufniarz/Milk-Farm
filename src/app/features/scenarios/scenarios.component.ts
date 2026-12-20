@@ -216,5 +216,7 @@ export class ScenariosComponent implements OnInit {
       return next;
     });
     await this.load();
+    // Soft-delete can lag the list query briefly; keep the row out immediately.
+    this.rows.update((rows) => rows.filter((entry) => entry.id !== row.id));
   }
 }

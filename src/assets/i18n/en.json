@@ -533,18 +533,20 @@
       ],
       "FIELDS": [
         "Name — scenario label.",
-        "Base recipe — recipe used as the starting point.",
+        "Base recipe — builder base represented by the scenario; this edition shows “Builder” for builder-created scenarios.",
         "Saved — date the snapshot was stored.",
-        "Status and cost — saved comparison values.",
-        "Variato / Diverged — recomputed cost differs from the saved snapshot.",
-        "Selection checkbox — marks a row only; no in-app export."
+        "Status and Cost — saved snapshot values.",
+        "Variato / Diverged — currently shown as —; this edition does not recompute the saved cost against current farm data.",
+        "Selection checkbox — marks a row only; there is no comparison or export button in the app."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — open, compare and delete scenarios.",
         "Feeder — no access."
       ],
       "DATA": [
-        "Scenarios store the builder base and the change draft; later recipe edits do not rewrite them.",
+        "Scenarios store the builder base lines and the change draft. Later recipe or feed edits do not rewrite the saved snapshot.",
+        "Loading restores the selectable base lines and quantities into the formulator, which recalculates with current farm targets; scenario-specific target changes are retained in the draft but are not displayed in the formulator.",
+        "A target override in a scenario requires an existing farm override on Targets.",
         "Example: soy price increased by 10% on a 60-cow ration."
       ]
     },

@@ -1274,6 +1274,8 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
       },
       loadChanges: (changes) => this.scenarioDraftController.load(changes),
     });
+    // Show the loaded base ration immediately; Calculate can then refine it.
+    this.recalculate();
   }
 
   clearScenarioChanges(): void {
