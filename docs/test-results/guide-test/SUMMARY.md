@@ -64,7 +64,7 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals are **partially regenerated**: the three critical prose corrections (feeder scope, scenario load absolute semantics, loading draft restore) are in the rebuilt EN/IT PDFs and pypdf-text-checked. Auth guide sections were verified absent. The structured FIELDS/ROLES/DATA content for the 8 stable pages and 3 volatile pages has not yet been synced — see checklist below. Structured sync: 8/8 stable pages delivered as a central structured-reference appendix (FIELDS/ROLES/DATA); 0/3 volatile pages. Volatile structural sync remains pending.
+The PDF manuals are **partially regenerated**: the three critical prose corrections (feeder scope, scenario load absolute semantics, loading draft restore) are in the rebuilt EN/IT PDFs and pypdf-text-checked. Auth guide sections were verified absent. The structured FIELDS/ROLES/DATA content for the 8 stable pages and 3 volatile pages has not yet been synced — see checklist below. Structured sync: 11/11 pages delivered as a central structured-reference appendix (FIELDS/ROLES/DATA) in EN and IT; pypdf confirms 11 sections and volatile guide content (Variato, absolute values, draft restore). Cross-references from chapters to appendix are not added yet.
 
 | Page | FIELDS | ROLES | DATA |
 |---|---|---|---|
@@ -76,9 +76,9 @@ The PDF manuals are **partially regenerated**: the three critical prose correcti
 | Inventory | ✓ | ✓ | ✓ |
 | Accuracy | ✓ | ✓ | ✓ |
 | IOFC | ✓ | ✓ | ✓ |
-| Recipe builder | — | — | — |
-| Loading | — | — | — |
-| Scenarios | — | — | — |
+| Recipe builder | ✓ | ✓ | ✓ |
+| Loading | ✓ | ✓ | ✓ |
+| Scenarios | ✓ | ✓ | ✓ |
 
 
 ## Fix-cycle status

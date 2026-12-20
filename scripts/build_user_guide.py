@@ -597,7 +597,7 @@ for term, definition in gloss:
 # ── Structured reference: fields, roles and data for the stable pages ──────
 import json as _json
 _guides = _json.load(open('src/assets/i18n/en.json'))['GUIDE']
-for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCURACY','IOFC']:
+for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCURACY','IOFC','RECIPE_BUILDER','LOADING','SCENARIOS']:
     _g = _guides[_page]
     doc.add_heading('Structured reference — ' + _page.title(), level=2)
     for _label, _key in [('Fields','FIELDS'),('Who can use it','ROLES'),('Data','DATA')]:
