@@ -212,3 +212,10 @@ Not a code regression from 003b: reverting 003b still showed Soia Sì. Snapshot 
 ## Baseline restored (21 Dec 2026)
 
 Soia +10% refreshed against current target references (same absolute soja price 0.539). Baseline now all three No: Soia +10% (12:32 AM), Mais +2kg, aNDF 34. Duplicate/old stale Soia scenarios removed. Reference floor tightening origin (fibre-warning work vs data update) not traced; noted. SCENARIO-003b saved-recipe verification still pending.
+
+## SCENARIO-003b verification (21 Dec 2026)
+
+- Fresh saved-recipe scenario from GT-Lattazione 60 showed **No** at baseline. Editing a recipe feed quantity (GT-mais 70/30 4.4→6.4) made it **Sì**; builder fixtures stayed No; quantity reverted.
+- Setting baseRecipeId to a missing recipe then loading the Scenarios list caused the tbody/list to hang (computeDivergence rejection aborted rows.set). Added try/catch around recipe lookup so a missing recipe should leave the row `—`; deployed. Missing-recipe path not yet re-tested (temp scenario removed after the hang).
+- No saved-recipe Karma tests yet; Karma 86.
+- Baseline restored: 3 builder fixtures all No. SCENARIO-003b partially verified; missing-recipe retest and Karma remain.
