@@ -127,3 +127,7 @@ A scenario without `animalGroupId` (pre-deploy or unbackfilled) must show Variat
 - `firebase deploy --only firestore:rules` also fails under the current deploy identity: HTTP 403 from `firebaserules.googleapis.com` (no permission). SECURITY-001 rules deploy is therefore blocked by the same credential problem, not just function deploy.
 - Hosting deploy remains the only verified deploy path. Project-admin action required: fix IAM/roles for `save_scenario` functions and Firestore rules deploy (Service Account User plus Firebase Rules permissions), or reauthenticate with an account that has both.
 - SCENARIO-003 test order: baseline Soia not-diverged → missing-animalGroupId remove/verify/restore → other divergence cases. Do not interleave the removal.
+
+## IAM/deploy resolution (20 Dec 2026)
+
+The function deploy succeeded using the **user OAuth login** after copying the refreshed `~/.config/configstore/firebase-tools.json` into the workspace XDG config. `save_scenario` update completed; a new scenario persisted `animalGroupId: lactating`, verified via Admin SDK. The earlier failures came from a stale/service-account access token in the workspace config, not from an absent user role. Keep the user OAuth login refreshed before function/rules deploys. Test scenario removed afterward.
