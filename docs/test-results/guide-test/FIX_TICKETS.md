@@ -26,3 +26,21 @@
 ## Fix-cycle acceptance rule — guide updates travel with fixes
 
 Every fix that changes user-visible behavior must update the in-app Guide (EN + IT) in the same change and deploy it with the fix. SCENARIO-003 must restore a Variato/Diverged description when computed; SCENARIO-004 must restore load-delta content when applied; SCENARIO-005/LOADING-001 already follow this rule. PDF regeneration remains batched separately.
+
+## SCENARIO-004 decision (recorded 20 Dec 2026)
+
+**Target interaction:** option (a) — scenario target wins. On load, the saved scenario target replaces the current farm target for calculation and display; the farm override remains untouched in the Targets page. The builder should label scenario-applied targets.
+
+**Stored change semantics:** all scenario change values are absolute replacements, not arithmetic deltas:
+- `feedPrices[feedId]` = replacement €/kg (the “Soia +10%” scenario stores the resulting price).
+- `inclusions[feedId]` = replacement total kg as fed (the “Mais +2kg” scenario stores 22, not +2).
+- `targetOverrides[code].min/max` = replacement bounds.
+The UI may name them +10%/+2kg, but the fix must apply the stored values as replacements.
+
+**Acceptance test (Karma 82):** load a scenario with a price/inclusion/target change; assert the formulator state contains the replacement values and the calculated cost differs from the base in the expected direction. Use GT-Scenario Soia +10% and/or Mais +2kg. Also retest target precedence with a temporary scenario target.
+
+**Guide acceptance:** restore load-delta content in Recipe builder; describe that scenario targets win while loaded and that price/inclusion changes are absolute values shown by the scenario.
+
+## PDF stable sync start
+
+Start date assigned: **21 December 2026** (next business day). First session: Dashboard, Feeds, Targets, Recipes; second: Groups, Inventory, Accuracy, IOFC. Then regenerate EN/IT and text-check. No dependency on SCENARIO fixes.
