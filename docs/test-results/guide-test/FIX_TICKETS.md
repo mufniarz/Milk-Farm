@@ -169,3 +169,9 @@ Client-side recompute on Scenarios list load uses current feeds, recipe base lin
 - **hasRole(farmId, roles)** exists in `firestore.rules` and accepts a role list.
 - **Required before rules tightening:** make Dashboard counts feeder-safe without collection reads. Recommended: member-only callable `get_farm_counts` (Admin SDK returns feed/available/recipe counts) used by Dashboard, or a `farmStats` aggregate document readable by members and maintained on feed/recipe changes. Do not tighten until this is in place; otherwise feeder Dashboard regresses.
 - Rules tests to add: feeder read/write denial on feeds, recipes; read denial on groups, inventory, targets; own farmMembers read still works; owner/admin/consultant access guards.
+
+## SECURITY-001 Dashboard decision (20 Dec 2026)
+
+Chosen option: **restricted feeder Dashboard** — no callable, no aggregate document. For feeder accounts the Dashboard will show a restricted summary message instead of fetching feeds/recipes; operators retain counts and quick actions. This adds no new security surface and avoids new auth logic. Required changes: `dashboard.component.ts` role conditional (skip count subscriptions for feeder), EN/IT guide wording, update populated-Dashboard report/test expectation from 9/9/3 for feeder to restricted message. Rules tightening can then proceed.
+
+Rules tests target: 7 deny tests (feeder read/write feeds, recipes; read groups, inventory, targets) + per-role-per-collection access guards (minimum 3, ideally 15) + feeder own farmMembers read. Realistic total ~11 new tests; rules 22 → 33+.
