@@ -131,3 +131,13 @@ A scenario without `animalGroupId` (pre-deploy or unbackfilled) must show Variat
 ## IAM/deploy resolution (20 Dec 2026)
 
 The function deploy succeeded using the **user OAuth login** after copying the refreshed `~/.config/configstore/firebase-tools.json` into the workspace XDG config. `save_scenario` update completed; a new scenario persisted `animalGroupId: lactating`, verified via Admin SDK. The earlier failures came from a stale/service-account access token in the workspace config, not from an absent user role. Keep the user OAuth login refreshed before function/rules deploys. Test scenario removed afterward.
+
+## CORRECTION — deploy 403s were stale token, not missing IAM
+
+The earlier `iam.serviceAccounts.ActAs` and `firebaserules.googleapis.com` 403s were **authentication failures from a stale access token** in the workspace `.firebase-config`, not missing IAM roles. Refreshing the workspace `firebase-tools.json` from `~/.config/configstore/firebase-tools.json` after `firebase login --reauth` fixed both:
+- `save_scenario` function deployed successfully; new scenario persisted `animalGroupId: lactating`.
+- `firebase deploy --only firestore:rules` completed successfully with the refreshed token.
+
+User OAuth login works for function and rules deploys. The service-account grants previously described are only needed for headless/CI deploys as the service account. Do not escalate to a project admin for user-triggered deploys; refresh the CLI config instead.
+
+Workspace deploy note: after `firebase login --reauth`, copy `~/.config/configstore/firebase-tools.json` into `.firebase-config/configstore/firebase-tools.json` before deploying. Stale tokens produce misleading permission-looking errors.

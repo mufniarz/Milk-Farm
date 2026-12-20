@@ -39,3 +39,7 @@ On cleanup request, the four account memberships are removed and the four
 accounts are disabled (or deleted if requested). The test farm is deleted in
 dependency order; no other farm is touched. The cleanup script will require
 `FIREBASE_PROJECT=nicola-milk-farm` and the exact farm name.
+
+## Deploy note (corrected 20 Dec 2026)
+
+Function/rules deploys require the workspace `.firebase-config/configstore/firebase-tools.json` to be refreshed from `~/.config/configstore/firebase-tools.json` after `firebase login --reauth`. Stale tokens produce 403 errors that look like IAM failures. With a refreshed user OAuth token, both function and Firestore rules deploys succeed. Service-account grants are only for headless/CI deploys.
