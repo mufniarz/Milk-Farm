@@ -121,3 +121,9 @@ A scenario without `animalGroupId` (pre-deploy or unbackfilled) must show Variat
 - **Missing-animalGroupId test:** use the controlled Admin SDK remove/restore option on one fixture (Soia +10%): remove field → expect Variato `—`/no crash → restore. Avoids creating another pre-deploy scenario.
 - **Deploy paths:** function deploy is IAM-blocked; hosting and Firestore rules deploy are separate and expected to remain available. Verify rules deploy credentials before SECURITY-001; do not assume the function IAM blocker covers rules.
 - **save_scenario** remains code-complete/deploy-pending; existing three fixtures backfilled and usable.
+
+## Deploy credential check (20 Dec 2026)
+
+- `firebase deploy --only firestore:rules` also fails under the current deploy identity: HTTP 403 from `firebaserules.googleapis.com` (no permission). SECURITY-001 rules deploy is therefore blocked by the same credential problem, not just function deploy.
+- Hosting deploy remains the only verified deploy path. Project-admin action required: fix IAM/roles for `save_scenario` functions and Firestore rules deploy (Service Account User plus Firebase Rules permissions), or reauthenticate with an account that has both.
+- SCENARIO-003 test order: baseline Soia not-diverged → missing-animalGroupId remove/verify/restore → other divergence cases. Do not interleave the removal.
