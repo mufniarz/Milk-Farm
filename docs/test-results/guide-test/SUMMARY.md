@@ -64,7 +64,7 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **all prerequisites are closed; sync now** — 8 stable pages then 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync progress:** critical prose corrected and text-checked; auth guide sections verified absent. Structured sync not yet started (0/8 stable pages; 0/3 volatile pages).
+The PDF manuals are **partially regenerated**: the three critical prose corrections (feeder scope, scenario load absolute semantics, loading draft restore) are in the rebuilt EN/IT PDFs and pypdf-text-checked. Auth guide sections were verified absent. The structured FIELDS/ROLES/DATA content for the 8 stable pages and 3 volatile pages has not yet been synced — see checklist below. Structured sync is 0/8 stable and 0/3 volatile.
 
 | Page | FIELDS | ROLES | DATA |
 |---|---|---|---|
