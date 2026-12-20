@@ -174,11 +174,11 @@ service cloud.firestore {
 
       // ── Inventory (callable-written, member-readable) ──
       match /inventoryItems/{itemId} {
-        allow read: if isMember(farmId);
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
         allow write: if false;
       }
       match /inventoryTransactions/{txId} {
-        allow read: if isMember(farmId);
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
         allow write: if false;
       }
     }

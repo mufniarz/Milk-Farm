@@ -544,3 +544,35 @@ test('scenario list query excludes deleted and orders newest first', async () =>
     ['new', 'old'],
   );
 });
+
+test('feeder is denied feeds and recipes read/write', async () => {
+  const db = dbFor('feeder');
+  await assertFails(getDoc(doc(db, 'feeds', 'feed1')));
+  await assertFails(setDoc(doc(db, 'feeds', 'new-feed'), { farmId: 'f1', name: 'x' }));
+  await assertFails(getDoc(doc(db, 'recipes', 'r1')));
+  await assertFails(setDoc(doc(db, 'recipes', 'new-recipe'), { farmId: 'f1', name: 'x' }));
+});
+
+test('feeder is denied groups, inventory and target reads', async () => {
+  const db = dbFor('feeder');
+  await assertFails(getDoc(doc(db, 'farms', 'f1', 'groups', 'g1')));
+  await assertFails(getDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1')));
+  await assertFails(getDoc(doc(db, 'farms', 'f1', 'inventoryTransactions', 'tx1')));
+  await assertFails(getDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'lactating')));
+});
+
+test('feeder can still read own membership', async () => {
+  const db = dbFor('feeder');
+  await assertSucceeds(getDoc(doc(db, 'farmMembers', 'f1_feeder')));
+});
+
+for (const uid of ['owner', 'member']) {
+  test(`${uid} retains access to tightened collections`, async () => {
+    const db = dbFor(uid);
+    await assertSucceeds(getDoc(doc(db, 'feeds', 'feed1')));
+    await assertSucceeds(getDoc(doc(db, 'recipes', 'r1')));
+    await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'groups', 'g1')));
+    await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1')));
+    await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'lactating')));
+  });
+}
