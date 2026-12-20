@@ -2443,6 +2443,7 @@ def save_scenario(req: https_fn.CallableRequest):
             "name": name,
             "baseSource": base_source,
             "baseRecipeId": recipe_id,
+            "animalGroupId": base["animalGroupId"],
             "baseHash": _base_hash(base) if base_source == "builder" else None,
             "baseLines": [
                 {"feedId": feed["id"], "kgAsFed": feed["kgAsFed"]}
