@@ -72,3 +72,11 @@ Shared pure helpers (`scenario-apply.ts`) apply absolute price/inclusion replace
 - **Diverged scope:** recompute against current feed prices, feed compositions, current farm targets for non-overridden nutrients, current recipe quantities, and the scenario's saved absolute overrides. Feed composition and recipe quantity changes can create divergence; unchanged underlying data = not diverged.
 - **Test data to recreate before SCENARIO-003:** `GT-Scenario Mais +2kg` and a target-override scenario; additionally vary a feed composition/price not overridden by each to exercise divergence and revert. `GT-Scenario Soia +10%` remains the non-diverged fixture.
 - **PDF sync schedule correction:** 21 Dec is not realistic alongside SCENARIO-003 implementation. Deferred explicitly to **after SCENARIO-003 lands**; then Session 1 (Dashboard, Feeds, Targets, Recipes list), Session 2 (Groups, Inventory, Accuracy, IOFC), followed by the 3 volatile pages.
+
+## SCENARIO-004 integration complete (20 Dec 2026)
+
+Live smoke verified all three dimensions: Soia +10% price/cost; Mais +2kg → formulator maize 22 kg replacement; aNDF 34 → formulator target 34–34 while Targets remains 28–34. Duplicate older Mais fixture deleted; fixtures are Soia +10%, Mais +2kg, aNDF 34. Helper tests plus three live smokes close the integration gap; no component-level test exists.
+
+## SCENARIO-003 additional test case
+
+Add a feed-composition divergence case: change a non-overridden feed’s composition (e.g., soja protein) on Feeds, confirm the Mais/aNDF scenarios show Diverged, then revert and confirm not-diverged. This exercises the composition path separately from price and target changes.

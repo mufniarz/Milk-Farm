@@ -43,7 +43,7 @@ GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no 
 | SCENARIO-005 immediate delete | Karma test `removes the deleted row immediately even if the refresh is stale` | Covered |
 | I18N-001 localized infeasible | None | Manually verified only |
 | Duplicate suffix `(copia)` | None | Manually verified only |
-| Scenario load base recalculation | Helper-level only; component integration deferred | SCENARIO-004 price smoke passed; inclusion/target live paths unverified |
+| Scenario load base recalculation | Helper-level plus 3 live dimension smokes | Price, inclusion and target paths verified live; no component test |
 | Cache-control headers | None (config) | Manually verified only |
 | Role guards (feeder Dashboard-only) | None in Karma | Manually verified; role audit documents intent |
 
