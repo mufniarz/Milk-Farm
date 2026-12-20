@@ -170,7 +170,8 @@
     "DISCARD_CHANGES": "Unsaved changes. Discard?",
     "RECIPE": "Recipe",
     "ADVANCED": "Advanced constraints",
-    "DM_HINT": "Leave blank to use the current ration DM."
+    "DM_HINT": "Leave blank to use the current ration DM.",
+    "COPY_SUFFIX": " (copy)"
   },
   "COMMON": {
     "LOADING": "Loading...",
@@ -456,11 +457,12 @@
         "Export Excel downloads a snapshot of the recipe at that moment. Later changes to feeds do not rewrite a previous export."
       ],
       "FIELDS": [
-        "Recipe card — name, animal group, animal count and current cost.",
+        "Recipe card — name, animal group, animal count and saved totals.",
+        "Total dry matter, total cost and total as-fed — saved recipe totals shown on the card.",
         "Open — loads the recipe into the formulator.",
-        "Duplicate — copies the recipe and its feed lines.",
-        "Export Excel — downloads a snapshot workbook.",
-        "Delete — removes the recipe after confirmation."
+        "Duplicate — copies the recipe and its feed lines and appends a localized “(copy)” suffix; it does not assign the recipe to a herd group.",
+        "Export Excel — downloads a single-sheet “Razione” workbook with feed lines, totals, nutrient analysis and target comparison.",
+        "Delete — removes the recipe after confirmation and cannot be undone."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view, create, duplicate, export and delete recipes.",
@@ -468,7 +470,8 @@
       ],
       "DATA": [
         "Recipes saved from the formulator appear here for the active farm.",
-        "Example: a 60-cow lactating recipe and a 12-cow dry-cow recipe."
+        "Example: a 60-cow lactating recipe and a 12-cow dry-cow recipe.",
+        "Saving or opening a recipe here does not assign it to a group; assign the active ration on Groups."
       ]
     },
     "RECIPE_BUILDER": {

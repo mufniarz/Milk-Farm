@@ -293,7 +293,7 @@ export class RecipeListComponent implements OnInit {
     try {
       await this.recipeService.duplicateRecipe(
         recipe.id!,
-        `${recipe.name} (copy)`,
+        `${recipe.name}${this.translate.instant('RECIPES.COPY_SUFFIX')}`,
       );
       this.snackBar.open(this.translate.instant('RECIPES.DUPLICATED'), '', {
         duration: 3000,

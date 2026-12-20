@@ -170,7 +170,8 @@
     "DISCARD_CHANGES": "Modifiche non salvate. Scartare?",
     "RECIPE": "Ricetta",
     "ADVANCED": "Vincoli avanzati",
-    "DM_HINT": "Lascia vuoto per usare la SS della razione corrente."
+    "DM_HINT": "Lascia vuoto per usare la SS della razione corrente.",
+    "COPY_SUFFIX": " (copia)"
   },
   "COMMON": {
     "LOADING": "Caricamento...",
@@ -456,11 +457,12 @@
         "Esporta Excel scarica un'istantanea della ricetta in quel momento. Modifiche successive agli alimenti non riscrivono un'esportazione già fatta."
       ],
       "FIELDS": [
-        "Scheda ricetta — nome, gruppo animale, numero capi e costo corrente.",
+        "Scheda ricetta — nome, gruppo animale, numero capi e totali salvati.",
+        "Sostanza secca totale, costo totale e tal quale totale — totali salvati mostrati sulla scheda.",
         "Apri — carica la ricetta nel formulatore.",
-        "Duplica — copia la ricetta e le sue righe.",
-        "Esporta Excel — scarica un workbook di riferimento.",
-        "Elimina — rimuove la ricetta dopo conferma."
+        "Duplica — copia la ricetta e le sue righe e aggiunge il suffisso localizzato “(copia)”; non assegna la ricetta a un gruppo mandria.",
+        "Esporta Excel — scarica un workbook a un foglio “Razione” con righe, totali, analisi nutrienti e confronto obiettivi.",
+        "Elimina — rimuove la ricetta dopo conferma e non può essere annullata."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono, creano, duplicano, esportano ed eliminano ricette.",
@@ -468,7 +470,8 @@
       ],
       "DATA": [
         "Le ricette salvate dal formulatore compaiono qui per l'azienda attiva.",
-        "Esempio: una ricetta per 60 vacche in lattazione e una per 12 in asciutta."
+        "Esempio: una ricetta per 60 vacche in lattazione e una per 12 in asciutta.",
+        "Salvare o aprire una ricetta qui non la assegna a un gruppo; assegna la razione attiva in Gruppi."
       ]
     },
     "RECIPE_BUILDER": {
