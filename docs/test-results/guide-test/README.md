@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: through Inventory PASS with coverage gaps; awaiting review before Loading. Open high-severity: SECURITY-001, SCENARIO-003, SCENARIO-004.
+Status: through Loading PASS; checkpoint decision **FINISH** pages 10–12. UI high-severity: 3 (SCENARIO-003, SCENARIO-004, LOADING-001); SECURITY-001 tracked separately.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -24,9 +24,15 @@ Groups GT-Lattazione, GT-Asciutta and GT-Manza share names with their recipes ex
 - [ ] IOFC — pending
 - [ ] Accuracy — pending
 - [x] Loading — redirect verified
+- [ ] Accuracy — pending
+- [ ] IOFC — pending
 - [x] Groups — redirect verified
 - [x] Inventory — redirect verified
 - [x] Targets — redirect verified
+
+## Checkpoint decision after Loading (20 Dec 2026)
+
+UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001). SECURITY-001 excluded as security-integrity. Rule: 3 or fewer → finish pages 10–12; 4+ → pause. Decision: **FINISH**, schedule fix cycle after the page-12 review.
 
 ## Checkpoint
 
@@ -49,4 +55,4 @@ After Loading (page 9), review the count and scope of open high-severity tickets
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 8 Inventory, deployed 20 Dec 2026, pending approval.
+Staging reflects: page 9 Loading, deployed 20 Dec 2026, pending approval.
