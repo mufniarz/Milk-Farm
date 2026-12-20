@@ -167,7 +167,7 @@ r3.font.size = Pt(13)
 r3.font.color.rgb = GREY
 p4 = doc.add_paragraph()
 p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edition 1.0  ·  27 November 2026")
+r4 = p4.add_run("Edition 1.1  ·  21 December 2026")
 r4.font.size = Pt(10)
 r4.font.color.rgb = GREY
 p5 = doc.add_paragraph()
@@ -503,6 +503,7 @@ feature("13", "IOFC", "Menu → IOFC",
             "A missing active recipe means zero feed cost and no reliable IOFC.",
             "If the snapshot is incomplete, use Refresh snapshot or reselect the date before saving.",
             "Dry groups are excluded by design.",
+            "Group cost and IOFC use the group head count; the recipe animal count is only a fallback when no group is assigned.",
             "IOFC is a management figure; it is not a replacement for the accountant's margin statement.",
         ])
 
@@ -612,11 +613,11 @@ callout("A note on this edition",
         "If a label differs from your farm's language or role, use the closest visible action and ask your farm administrator.")
 
 add_header(sec, "Milk Farm — User Guide")
-add_footer(sec, "Milk Farm User Guide · Edition 1.0 · 27 November 2026")
+add_footer(sec, "Milk Farm User Guide · Edition 1.1 · 21 December 2026")
 
 doc.core_properties.title = "Milk Farm — User Guide"
 doc.core_properties.subject = "Feature guide: location, purpose and usage"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edition 1.0, 27 November 2026"
+doc.core_properties.comments = "Edition 1.1, 21 December 2026"
 doc.save(OUT)
 print(OUT)

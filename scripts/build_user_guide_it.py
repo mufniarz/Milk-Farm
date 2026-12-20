@@ -121,7 +121,7 @@ p2 = doc.add_paragraph(); r2 = p2.add_run("Guida utente"); r2.font.size = Pt(30)
 p3 = doc.add_paragraph(); r3 = p3.add_run("Formulazione della razione, gestione del carico e controllo del margine")
 r3.font.size = Pt(13); r3.font.color.rgb = GREY
 p4 = doc.add_paragraph(); p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edizione 1.0  ·  27 novembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
+r4 = p4.add_run("Edizione 1.1  ·  21 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
 p5 = doc.add_paragraph(); p5.paragraph_format.space_before = Pt(36)
 r5 = p5.add_run("Applicazione: https://nicola-milk-farm.web.app")
 r5.font.size = Pt(10); r5.bold = True; r5.font.color.rgb = GREEN
@@ -381,6 +381,7 @@ feature("13", "IOFC", "Menu → IOFC",
         ["Una ricetta attiva mancante significa costo alimentare zero e IOFC non affidabile.",
          "Se lo snapshot è incompleto, usa Aggiorna snapshot o riseleziona la data prima di salvare.",
          "I gruppi in asciutta sono esclusi per scelta.",
+         "Costo del gruppo e IOFC usano il numero capi del gruppo; il Numero animali della ricetta è solo il fallback quando nessun gruppo è assegnato.",
          "L'IOFC è un dato gestionale, non sostituisce il margine del commercialista."])
 
 # ── 14 Calcoli ─────────────────────────────────────────────────────────────
@@ -471,10 +472,10 @@ callout("Nota su questa edizione",
         "Questa guida riflette l'ambiente di staging al 27 novembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")
 
 add_header(sec, "Milk Farm — Guida utente")
-add_footer(sec, "Guida utente Milk Farm · Edizione 1.0 · 27 novembre 2026")
+add_footer(sec, "Guida utente Milk Farm · Edizione 1.1 · 21 dicembre 2026")
 doc.core_properties.title = "Milk Farm — Guida utente"
 doc.core_properties.subject = "Guida alle funzioni: posizione, scopo e uso"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edizione 1.0, 27 novembre 2026"
+doc.core_properties.comments = "Edizione 1.1, 21 dicembre 2026"
 doc.save(OUT)
 print(OUT)
