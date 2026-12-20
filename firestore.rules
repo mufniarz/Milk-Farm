@@ -79,7 +79,7 @@ service cloud.firestore {
       // The document id is the nutritional category (lactating/dry/heifer),
       // not the herd group id.
       match /targetOverrides/{animalGroupId} {
-        allow read: if isMember(farmId);
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
         allow write: if false;
       }
 
@@ -91,7 +91,7 @@ service cloud.firestore {
 
       // ── Herd groups (subcollection: the path scopes the farm) ──
       match /groups/{groupId} {
-        allow read: if isMember(farmId);
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
         allow create, update, delete: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant']
@@ -186,34 +186,34 @@ service cloud.firestore {
     // ─── Feeds (per-farm) ───────────────────────────────────────────────
     match /feeds/{feedId} {
       allow read: if isAuthenticated()
-        && isMember(resource.data.farmId);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow create: if isAuthenticated()
-        && isMember(request.resource.data.farmId);
+        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow delete: if isAuthenticated()
-        && isMember(resource.data.farmId);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       // farmId is immutable: an update may never move a feed to another farm.
       allow update: if isAuthenticated()
-        && isMember(resource.data.farmId)
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
         && request.resource.data.farmId == resource.data.farmId;
     }
 
     // ─── Recipes (per-farm) ─────────────────────────────────────────────
     match /recipes/{recipeId} {
       allow read: if isAuthenticated()
-        && isMember(resource.data.farmId);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow create: if isAuthenticated()
-        && isMember(request.resource.data.farmId);
+        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow delete: if isAuthenticated()
-        && isMember(resource.data.farmId);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow update: if isAuthenticated()
-        && isMember(resource.data.farmId)
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
         && request.resource.data.farmId == resource.data.farmId;
 
       match /feeds/{feedEntryId} {
         allow read: if isAuthenticated()
-          && isMember(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId);
+          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant']);
         allow write: if isAuthenticated()
-          && isMember(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId);
+          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant']);
       }
     }
 
