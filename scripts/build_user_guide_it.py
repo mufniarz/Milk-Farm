@@ -192,7 +192,7 @@ for menu, purpose, path in [
     ("Scenari", "Variazioni what-if salvate", "/scenarios"),
     ("IOFC", "Margine per gruppo e per giorno", "/iofc"),
     ("Precisione", "Analisi chiamato vs caricato", "/accuracy"),
-    ("Carico", "Carico e conferma in stalla", "/loading"),
+    ("Carico", "Carico e conferma dei carichi", "/loading"),
     ("Gruppi", "Capi, razione attiva, base di costo", "/groups"),
     ("Scorte", "Giacenze, consegne, correzioni", "/inventory"),
     ("Obiettivi", "Range nutrizionali e deroghe aziendali", "/targets"),
