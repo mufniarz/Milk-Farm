@@ -215,6 +215,10 @@ for num, title in contents:
     r.font.color.rgb = GOLD
     p.add_run(title)
 
+p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(3)
+r = p.add_run("App.  "); r.bold = True; r.font.color.rgb = GOLD
+p.add_run("Appendix — Structured reference")
+
 # ── 1 Roles/navigation ─────────────────────────────────────────────────────
 doc.add_page_break()
 doc.add_heading("1. Before you start: roles and navigation", level=1)
