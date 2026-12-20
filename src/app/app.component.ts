@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -9,6 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from './core/services/auth.service';
+import { FarmContextService } from './core/services/farm-context.service';
 
 @Component({
   selector: 'mf-root',
@@ -51,6 +52,7 @@ import { AuthService } from './core/services/auth.service';
               <mat-icon matListItemIcon>dashboard</mat-icon>
               <span matListItemTitle>{{ 'NAV.DASHBOARD' | translate }}</span>
             </a>
+            @if (canOperate()) {
             <a mat-list-item routerLink="/feeds" routerLinkActive="active-link">
               <mat-icon matListItemIcon>grass</mat-icon>
               <span matListItemTitle>{{ 'NAV.FEEDS' | translate }}</span>
@@ -119,6 +121,7 @@ import { AuthService } from './core/services/auth.service';
               <mat-icon matListItemIcon>track_changes</mat-icon>
               <span matListItemTitle>{{ 'NAV.TARGETS' | translate }}</span>
             </a>
+            }
           </mat-nav-list>
 
           <div class="sidenav-footer">
@@ -297,6 +300,8 @@ import { AuthService } from './core/services/auth.service';
 export class AppComponent {
   private translate = inject(TranslateService);
   authService = inject(AuthService);
+  private farmContext = inject(FarmContextService);
+  readonly canOperate = computed(() => this.farmContext.canOperate());
   readonly isMobile = signal(false);
 
   constructor() {

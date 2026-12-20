@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { authGuard, guestGuard, operatorGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -39,7 +39,7 @@ export const routes: Routes = [
   },
   {
     path: 'feeds',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/feeds/feed-list.component').then(
         (m) => m.FeedListComponent
@@ -47,7 +47,7 @@ export const routes: Routes = [
   },
   {
     path: 'recipes',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/recipes/recipe-list.component').then(
         (m) => m.RecipeListComponent
@@ -55,7 +55,7 @@ export const routes: Routes = [
   },
   {
     path: 'recipes/new',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/recipes/recipe-builder.component').then(
         (m) => m.RecipeBuilderComponent
@@ -63,7 +63,7 @@ export const routes: Routes = [
   },
   {
     path: 'scenarios',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/scenarios/scenarios.component').then(
         (m) => m.ScenariosComponent
@@ -71,7 +71,7 @@ export const routes: Routes = [
   },
   {
     path: 'iofc',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/iofc/iofc.component').then(
         (m) => m.IofcComponent
@@ -79,7 +79,7 @@ export const routes: Routes = [
   },
   {
     path: 'accuracy',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/accuracy/accuracy.component').then(
         (m) => m.AccuracyComponent
@@ -87,7 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'loading',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/loading/loading.component').then(
         (m) => m.LoadingComponent
@@ -95,7 +95,7 @@ export const routes: Routes = [
   },
   {
     path: 'groups',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/groups/groups.component').then(
         (m) => m.GroupsComponent
@@ -103,7 +103,7 @@ export const routes: Routes = [
   },
   {
     path: 'inventory',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/inventory/inventory.component').then(
         (m) => m.InventoryComponent
@@ -111,7 +111,7 @@ export const routes: Routes = [
   },
   {
     path: 'targets',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/targets/targets.component').then(
         (m) => m.TargetsComponent
@@ -119,7 +119,7 @@ export const routes: Routes = [
   },
   {
     path: 'recipes/:id',
-    canActivate: [authGuard],
+    canActivate: [authGuard, operatorGuard],
     loadComponent: () =>
       import('./features/recipes/recipe-builder.component').then(
         (m) => m.RecipeBuilderComponent

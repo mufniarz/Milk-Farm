@@ -49,6 +49,9 @@ export class FarmContextService {
     return role === 'owner' || role === 'farmAdmin' || role === 'consultant';
   });
 
+  /** Operational pages are limited to owner, farm admin and consultant. */
+  readonly canOperate = computed(() => this.canWrite());
+
   constructor() {
     effect(() => {
       const user = this.auth.currentUser();

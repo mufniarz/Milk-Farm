@@ -1,7 +1,6 @@
 # Role permission intent — Milk Farm page testing
 
-**STATUS: AWAITING APPROVAL** — v2, 20 December 2026.
-Approval will replace this line with `STATUS: APPROVED by <name> on <date>` in a commit titled `Approve ROLE_PERMISSIONS.md`, before page 1.
+**STATUS: APPROVED by product owner on 20 December 2026 (review decision A).**
 
 This document is the intended access model, not a description of current code. It is the reference for page tests and Guide copy.
 
@@ -64,8 +63,8 @@ This document is the intended access model, not a description of current code. I
 
 ## Approved scope
 
-If approved, page testing proceeds for owner, farm admin and consultant. Feeder checks are limited to Dashboard and confirming no operational access. Any remaining rule defects are recorded in `KNOWN_ISSUES.md` and scheduled separately; the Guide states intended access only.
+Approved. Page testing proceeds for owner, farm admin and consultant. Feeder checks are limited to Dashboard and confirming no operational access. UI sidebar/route guards were added before page 1. Rule defects are tracked in `KNOWN_ISSUES.md` (SECURITY-001) and scheduled separately; the Guide states intended access only.
 
 ## Approval
 
-Pending product-owner approval before page 1 (Dashboard baseline).
+Approved 20 December 2026. UI guards cover the navigation path; rules remediation tracked as SECURITY-001.

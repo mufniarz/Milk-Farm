@@ -1,8 +1,8 @@
 # Guide test run — index
 
-Status: setup / awaiting role-permission approval. No page has been tested yet.
+Status: setup complete; role approval received; ready for Dashboard baseline.
 
-- Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — pending approval.
+- Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
 - Setup results go in `setup.md`.
 - Each page report is the approval report for that page.
@@ -25,4 +25,6 @@ Status: setup / awaiting role-permission approval. No page has been tested yet.
 11. IOFC
 12. Dashboard (populated)
 
-Staging reflects: no test deploy yet.
+Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
+
+Staging reflects: code guard changes pending deploy; no test page approved yet.
