@@ -41,6 +41,7 @@ testem.log
 # Firebase
 .firebase/
 .firebase-config/
+.gcloud-config/
 firebase-service-account.json
 .firebaserc
 firebase.json

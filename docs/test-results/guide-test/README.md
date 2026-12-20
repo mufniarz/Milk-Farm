@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: setup complete; role approval received; ready for Dashboard baseline.
+Status: Dashboard baseline PASS; awaiting review before Feeds.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -27,4 +27,4 @@ Status: setup complete; role approval received; ready for Dashboard baseline.
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: code guard changes pending deploy; no test page approved yet.
+Staging reflects: page 1 Dashboard baseline, commit `de4a7c3` (deployed 20 Dec 2026), pending approval.
