@@ -9,12 +9,12 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 | `npm run verify` | exit 0, build/verify clean |
 | Karma | 90/90 SUCCESS |
 | Backend pytest | 81 passed |
-| Firestore rules | 22 passed, 0 failed |
-| `check-i18n` | 603 keys both locales |
+| Firestore rules | 31 passed, 0 failed |
+| `check-i18n` | 607 keys both locales |
 
 ## Findings at a glance
 
-7 defects/changes fixed during the pass; 3 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004, SCENARIO-003 builder-base). Open: **1 UI high-severity (SCENARIO-003b)**, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
+7 defects/changes fixed during the pass; 3 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004, SCENARIO-003 builder-base). Open: **0 UI high-severity, 0 security high-severity**; 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation remain.
 
 SCENARIO-001 — target-override scenarios require an existing farm override. Confirmed intentional product decision; guide states the prerequisite; not a fix item.
 
@@ -25,11 +25,12 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## High severity status
 
 ### Open
-- **SCENARIO-003b** — closed 21 Dec 2026; saved-recipe baseline, recipe-quantity divergence and missing-recipe fallback verified; Karma tests added.
-- **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
+None.
 
 ### Fixed during fix cycle
-- **SCENARIO-003 (builder-base)** — fixed and verified 20 Dec 2026; saved-recipe path split to 003b.
+- **SCENARIO-003b** — closed 21 Dec 2026; saved-recipe baseline, recipe-quantity divergence and missing-recipe fallback verified; Karma tests added.
+- **SCENARIO-003 (builder-base)** — fixed and verified 20 Dec 2026.
+- **SECURITY-001** — closed 21 Dec 2026; rules and tests (31 passing).
 - **SCENARIO-004** — fixed 20 Dec 2026 (scenario replacements apply on load; helper tests + 3 live smokes).
 - **LOADING-001** — fixed and verified live 20 Dec 2026 (draft resume restores feeder/refusal/lines; single confirmed record).
 
@@ -63,12 +64,12 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **deferred until after SCENARIO-003 lands**, then sync 8 stable pages and the 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync has not started; this is still the remaining release deliverable.**
+The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Timing: **all prerequisites are closed; sync now** — 8 stable pages then 3 volatile pages. Stable: Dashboard, Feeds, Targets, Recipes, Groups, Inventory, Accuracy, IOFC. Volatile/deferred: Recipe builder, Loading, Scenarios (their guide content changes with SCENARIO-003/004 and LOADING-001). Scope: 1–2 days per session plus EN/IT regeneration and text checks; remove Variato/load-delta and auth guide sections where applicable. **PDF sync has not started; this is now the main remaining release deliverable.**
 
 ## Fix-cycle status
 
-SCENARIO-003 (builder-base), SCENARIO-004 and LOADING-001 fixed; **SCENARIO-003b next**; PDF sync deferred until after SCENARIO-003b. Release gate: 8 stable PDF pages + SCENARIO-003 + 3 volatile PDF pages + SECURITY-001/medium/low + cleanup.
+All high-severity items are closed. **PDF sync is next**; then medium/low, coverage smoke tests and cleanup. Release gate: 8 stable PDF pages + 3 volatile PDF pages + medium/low + cleanup.
 
 ## Recommendation
 
-Fix **SCENARIO-003b next**, then security rules, medium/low product gaps and coverage smoke tests. LOADING-001 and SCENARIO-004 are closed. Each fix needs targeted retest on its page.
+PDF sync next; then medium/low product gaps and coverage smoke tests, followed by cleanup. All high-severity items are closed.
