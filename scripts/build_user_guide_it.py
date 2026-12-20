@@ -304,7 +304,7 @@ feature("7", "Scenari", "Menu → Scenari",
          "Usa Aggiorna per ricaricare l'elenco."],
         ["La selezione riservata è solo in memoria; ricaricare la pagina la cancella e non invia nulla al back office.",
          "Gli scenari eliminati spariscono dall'elenco e non possono essere riesportati.",
-         "Uno scenario creato dal formulatore conserva la base acquisita; una successiva modifica della ricetta non lo riscrive."], page_break=False)
+         "Uno scenario builder conserva le righe acquisite, quindi una modifica della ricetta non lo riscrive. Uno scenario basato su ricetta salvata segue la ricetta corrente e può diventare Variato se la ricetta cambia."], page_break=False)
 
 feature("8", "Obiettivi", "Menu → Obiettivi",
         "I range nutrizionali usati dall'ottimizzatore e dall'analisi. Il riferimento del workbook resta la base; l'azienda può derogare con una motivazione.",

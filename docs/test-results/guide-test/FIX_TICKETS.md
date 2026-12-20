@@ -236,3 +236,7 @@ Auth guide sections verified absent from both PDF build scripts; the only "regis
 ## PDF stale-content correction (21 Dec 2026)
 
 The actual rebuilt PDFs still contained old claims beyond the three corrected. Fixed in both scripts and rebuilt: Italian feeder visibility (still said feeders see Dashboard/Loading); feeder role in Loading chapter (now owner/admin/consultant operate Loading; feeder name is data); accuracy window 7/30/90 → 7/28/90 both languages; head-count edit instruction → set at creation, not editable, both languages. pypdf confirms those stale strings are absent in both PDFs; appendix still present (11 reference sections each).
+
+## PDF check — back-office comparison workflow (21 Dec 2026)
+
+`export_comparison` exists as a callable in functions/main.py (scenario sheet/Confronto export, `_require_farm_role` with `_SCENARIO_ROLES`). So the back-office workbook instruction is accurate; no change needed. Clarified builder-base vs saved-recipe base wording in both PDFs and rebuilt: builder-base keeps captured lines; saved-recipe follows the current recipe and can become Variato on recipe change.
