@@ -704,10 +704,13 @@
         "Giacenza, uso giornaliero e giorni di copertura — posizione corrente.",
         "Consegna — quantità in entrata registrata nel ledger.",
         "Correzione — variazione firmata con motivazione.",
-        "Carichi non scaricati — carichi confermati in attesa di scarico."
+        "Carichi non scaricati — carichi confermati in attesa di scarico.",
+        "Giorni di copertura — giacenza divisa per uso giornaliero; n/d indica che l’alimento non ha uso giornaliero nelle razioni attive. Sotto 5 giorni è urgente, 5–10 è attenzione.",
+        "Una correzione non può portare la giacenza sotto zero; la giacenza negativa può verificarsi quando un carico confermato supera le scorte."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono e registrano consegne e correzioni.",
+        "Titolare e amministratore — possono usare anche Registra carichi non scaricati.",
         "Addetto — nessun accesso."
       ],
       "DATA": [

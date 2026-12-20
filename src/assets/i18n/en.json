@@ -704,10 +704,13 @@
         "On hand, daily use and days of cover — current stock position.",
         "Delivery — incoming quantity recorded in the ledger.",
         "Correction — signed change with a reason.",
-        "Unposted loads — confirmed loads still awaiting stock posting."
+        "Unposted loads — confirmed loads still awaiting stock posting.",
+        "Days of cover — days are on hand divided by daily use; n/d means the feed has no daily use in active rations. Under 5 days is urgent, 5–10 is caution.",
+        "A correction cannot make on-hand stock negative; overdraw can occur when a confirmed load exceeds stock."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view and record deliveries and corrections.",
+        "Owner and farm admin — can also use Post skipped loads.",
         "Feeder — no access."
       ],
       "DATA": [
