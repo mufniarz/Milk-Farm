@@ -476,7 +476,7 @@
       "INTRO": "Use this page to build and calculate a ration, check how it compares with nutrient targets, and save it as a recipe or a what-if scenario.",
       "STEPS": [
         "Enter the recipe name, choose the animal group and enter the number of animals.",
-        "Select at least two feeds and enter each quantity in kg as fed. Optionally set Total DM, or open Advanced constraints to enter minimum and maximum forage ratios.",
+        "Select at least two feeds and enter each quantity in kg as fed (both must be above zero). Optionally set Total DM, or open Advanced constraints to enter minimum and maximum forage ratios.",
         "Select Calculate and wait for the result.",
         "Review the result message and the nutrient analysis, including totals and values marked below minimum, above maximum, at a boundary or unreachable.",
         "Adjust feeds, quantities or constraints and select Calculate again if needed.",
@@ -491,13 +491,17 @@
         "Opening a saved recipe fills the formulator with its values. Save Recipe then updates that recipe."
       ],
       "FIELDS": [
-        "Recipe name and animal group — identify the ration.",
-        "Number of animals — ad-hoc batch size; a group's head count overrides it.",
-        "Feed quantity — kg as fed for each selected feed.",
-        "Total dry matter — ration size used by the optimiser; left blank it uses the current ration.",
-        "Advanced forage limits — minimum and maximum forage share.",
-        "Result status — optimal, relaxed or infeasible; warnings list missed or fragile targets.",
-        "Nutrient analysis — value, target range and status for each nutrient."
+        "Recipe name and animal group — identify the ration; the builder does not assign a herd group.",
+        "Number of animals — ad-hoc batch size used for the displayed load and cost; when a herd group uses the recipe, the group's head count overrides it.",
+        "Feed rows — tick a feed and enter kg as fed; the price column shows €/kg.",
+        "Total dry matter — ration size used by the optimiser; if blank, the current ration DM is used.",
+        "Advanced forage limits — optional minimum and maximum forage share.",
+        "Calculate — enabled only when at least two selected feeds have a quantity above zero.",
+        "Result messages — Optimum: “Optimal solution found”; relaxed: “No exact solution — showing the closest feasible ration”; infeasible: “No feasible solution found. Try relaxing the constraints.”",
+        "Nutrient analysis — each nutrient value, target range and status; warnings show missed or fragile targets.",
+        "Scenario changes — feed price, inclusion kg, or target min/max; Add adds one change to the draft, Clear empties it.",
+        "Save scenario — asks for a name and stores the builder base plus the draft changes. Target overrides require that nutrient to already have a farm override on Targets.",
+        "Save Recipe — stores or updates the recipe; it does not assign the recipe to a group."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — build, calculate and save recipes and scenarios.",
@@ -505,7 +509,8 @@
       ],
       "DATA": [
         "Feed library values drive the calculation; saving creates a recipe or scenario in the active farm.",
-        "Example: 60 lactating cows, 23 kg dry matter and 8 feeds."
+        "The optimiser can return optimal, relaxed (closest feasible) or infeasible (no feasible ration); infeasible is shown when constraints contradict each other.",
+        "Target overrides in a scenario are accepted only for nutrients with an existing farm override; set the override on Targets first."
       ]
     },
     "SCENARIOS": {

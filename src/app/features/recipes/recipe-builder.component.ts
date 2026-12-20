@@ -1237,7 +1237,7 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
       } else {
         this.optimizationStatus.set('infeasible');
         this.optimizationMessage.set(
-          result.message || this.translate.instant('RECIPES.INFEASIBLE'),
+          this.translate.instant('RECIPES.INFEASIBLE'),
         );
         this.optimizationWarnings.set(
           result.warnings ?? result.unreachableTargets ?? [],

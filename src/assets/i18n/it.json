@@ -476,7 +476,7 @@
       "INTRO": "Usa questa pagina per costruire e calcolare una razione, confrontarla con gli obiettivi nutrizionali e salvarla come ricetta o come scenario.",
       "STEPS": [
         "Inserisci il nome della ricetta, scegli il gruppo animale e inserisci il numero di capi.",
-        "Seleziona almeno due alimenti e inserisci per ciascuno la quantità in kg tal quale. Facoltativamente imposta SS Totale oppure apri Vincoli avanzati per inserire il rapporto foraggio minimo e massimo.",
+        "Seleziona almeno due alimenti e inserisci per ciascuno una quantità in kg tal quale maggiore di zero. Facoltativamente imposta SS Totale oppure apri Vincoli avanzati per il rapporto foraggio minimo e massimo.",
         "Seleziona Calcola e attendi il risultato.",
         "Controlla il messaggio del risultato e l'analisi nutrizionale, compresi i totali e i valori segnalati come sotto il minimo, sopra il massimo, al limite o non raggiungibili.",
         "Modifica alimenti, quantità o vincoli e seleziona di nuovo Calcola se necessario.",
@@ -491,13 +491,17 @@
         "Aprendo una ricetta salvata il formulatore si compila con i suoi valori. Selezionando Salva Ricetta la ricetta viene aggiornata."
       ],
       "FIELDS": [
-        "Nome ricetta e gruppo animale — identificano la razione.",
-        "Numero animali — dimensione del lotto ad hoc; prevale il numero capi del gruppo.",
-        "Quantità alimento — kg tal quale per ogni alimento selezionato.",
-        "Sostanza secca totale — dimensione usata dall'ottimizzatore; se vuota usa la razione corrente.",
-        "Vincoli foraggio avanzati — quota minima e massima di foraggio.",
-        "Stato risultato — ottimale, rilassato o impossibile; gli avvisi elencano obiettivi mancati o fragili.",
-        "Analisi nutrienti — valore, range obiettivo e stato per ogni nutriente."
+        "Nome ricetta e gruppo animale — identificano la razione; il formulatore non assegna un gruppo mandria.",
+        "Numero animali — dimensione del lotto usata per carico e costo mostrati; quando un gruppo usa la ricetta, prevale il numero capi del gruppo.",
+        "Righe alimento — spunta un alimento e inserisci i kg tal quale; la colonna prezzo mostra €/kg.",
+        "Sostanza secca totale — dimensione usata dall'ottimizzatore; se vuota usa la SS della razione corrente.",
+        "Vincoli foraggio avanzati — quota minima e massima di foraggio, facoltative.",
+        "Calcola — attivo solo con almeno due alimenti selezionati con quantità maggiore di zero.",
+        "Messaggi risultato — ottimale: “Soluzione ottimale trovata”; rilassato: “Nessuna soluzione esatta — mostrata la razione fattibile più vicina”; impossibile: “Nessuna soluzione fattibile. Prova a rilassare i vincoli.”",
+        "Analisi nutrienti — valore, range obiettivo e stato di ogni nutriente; gli avvisi indicano obiettivi mancati o fragili.",
+        "Modifiche scenario — prezzo alimento, kg di inclusione o min/max obiettivo; Aggiungi inserisce una modifica nella bozza, Pulisci la azzera.",
+        "Salva scenario — chiede un nome e memorizza la base del formulatore e le modifiche. Le deroghe obiettivo richiedono che il nutriente abbia già una deroga aziendale in Obiettivi.",
+        "Salva Ricetta — archivia o aggiorna la ricetta; non assegna la ricetta a un gruppo."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — formulano, calcolano e salvano ricette e scenari.",
@@ -505,7 +509,8 @@
       ],
       "DATA": [
         "La libreria alimenti guida il calcolo; il salvataggio crea una ricetta o uno scenario nell'azienda attiva.",
-        "Esempio: 60 vacche in lattazione, 23 kg di sostanza secca e 8 alimenti."
+        "L'ottimizzatore può restituire ottimale, rilassato (più vicino fattibile) o impossibile (nessuna razione fattibile); l'impossibile compare quando i vincoli sono contraddittori.",
+        "Le deroghe obiettivo in uno scenario sono accettate solo per nutrienti con una deroga aziendale esistente; imposta prima la deroga in Obiettivi."
       ]
     },
     "SCENARIOS": {

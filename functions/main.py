@@ -527,7 +527,6 @@ def clear_target_override(req: https_fn.CallableRequest):
                     "updatedAt": firestore.SERVER_TIMESTAMP,
                     "version": int(existing.get("version") or 0) + 1,
                 },
-                merge=True,
             )
         else:
             transaction.delete(override_ref)

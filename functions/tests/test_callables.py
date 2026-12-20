@@ -198,6 +198,36 @@ def test_clear_target_override_removes_the_nutrient_and_audits():
     assert "target.override.clear" in actions
 
 
+
+def test_clear_one_override_keeps_other_overrides():
+    seed()
+    _handler(main.set_target_override)(override_request())
+    _handler(main.set_target_override)(
+        override_request(nutrientCode="aNDF", minValue=30, maxValue=34)
+    )
+    result = _handler(main.clear_target_override)(
+        _Req(
+            "owner",
+            {
+                "farmId": "f1",
+                "animalGroupId": "lactating",
+                "nutrientCode": "proteina",
+            },
+        )
+    )
+    assert result["ok"] is True
+    nutrients = (
+        DB.collection("farms")
+        .document("f1")
+        .collection("targetOverrides")
+        .document("lactating")
+        .get()
+        .to_dict()["nutrients"]
+    )
+    assert "proteina" not in nutrients
+    assert "aNDF" in nutrients
+    assert nutrients["aNDF"]["minValue"] == 30
+
 def test_upsert_inventory_item_transaction_and_audit():
     seed()
     result = _handler(main.upsert_inventory_item)(

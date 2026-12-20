@@ -17,3 +17,28 @@ for these reads/writes; add rules tests; review as a security change.
 
 **Do not claim:** “feeder cannot access Feeds” as a security fact. Test reports
 must say “verified via UI; rules still permit SDK access pending SECURITY-001.”
+
+## TARGET-001 — Revert of one override leaves other overrides in place
+
+**Severity:** High / data correctness
+**Status:** Code fixed and unit-tested; **function deploy pending** (staging still has old `clear_target_override` until deployed).
+`clear_target_override` used `transaction.set(..., merge=True)`, so removing one nutrient from a multi-override map did not delete it; the audit recorded a clear while the override remained. Fixed to replace the override document without merge. New pytest covers clearing one of two; backend tests 81 passed.
+**Impact:** With multiple overrides, Revert appeared to succeed but the nutrient stayed overridden. Staging test data was cleared directly for this pass.
+
+## SCENARIO-001 — Target-override scenarios require an existing farm override
+
+**Severity:** Medium / product decision
+**Status:** Open
+Saving a scenario with a target override for a nutrient with no current farm override fails with “Impossibile salvare lo scenario.” Backend validation intentionally allows only nutrient codes present in `targetOverrides` (existing test asserts rejection). To create “GT-Scenario aNDF 34”, a temporary farm override for aNDF was added on Targets first; the override was then reverted. This contradicts the builder Guide’s prior implication that any nutrient can be overridden in a scenario. Guide now states the prerequisite; whether to allow any base target code is a product decision.
+
+## BUILDER-001 — Calculate stayed disabled after selecting feeds
+
+**Severity:** High / blocking new recipes
+**Status:** Fixed in frontend and deployed.
+`selectedFeeds` was a computed over a signal whose entry objects were mutated in place by `ngModel`, so the signal did not recompute. Selecting two feeds with quantities left Calculate disabled. `recalculate()` now re-emits `feedEntries`; verified 0 feeds disabled, 1 feed disabled, 2 feeds with quantity enabled.
+
+## UX-001 — Feeder saw Dashboard quick actions
+
+**Severity:** Low
+**Status:** Fixed in frontend and deployed.
+Quick actions were visible to feeder accounts and redirected on click. Quick actions are now hidden when the role cannot operate.
