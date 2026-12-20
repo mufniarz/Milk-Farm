@@ -248,3 +248,7 @@ English PDF residual feeder claims found and fixed: chapter map "Feeder loading 
 ## Tail decisions (21 Dec 2026)
 
 GROUP-002: accept as documented (no head-count edit; create a new group). LOADING-003: improve error message wording, behavior unchanged. SCENARIO-002: add eligibility indicator for nutrients with farm override. GROUP-003 fixed: group delete now asks for confirmation (EN/IT). Tail remaining: GROUP-001, IOFC-001, DASHBOARD-001, LOADING-003 message, SCENARIO-002 indicator, coverage smokes, cleanup, optional Karma.
+
+## GROUP-001 fixed (21 Dec 2026)
+
+Decision A: block delete when a group uses the recipe as active ration. Recipe list checks groups via GroupService.getGroups(), shows a named message, and does not delete. EN/IT key RECIPES.DELETE_BLOCKED_ACTIVE. Verify clean, i18n 609, hosting deployed. Tail open: IOFC-001, SCENARIO-002, smokes, optional tests, cleanup.
