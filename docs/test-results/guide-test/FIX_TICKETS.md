@@ -14,7 +14,7 @@
 **Guide treatment:** load-delta wording removed under option (c). Base-load statement remains.
 
 ## Checkpoint after Loading (page 9)
-Review cumulative high-severity findings and fix scope before deciding whether to finish pages 10–12 unchanged or plan a fix cycle. Record the count in the test index.
+**Decided: FINISH pages 10–12.** 3 UI-discoverable high-severity (SCENARIO-003, SCENARIO-004, LOADING-001); SECURITY-001 tracked separately. Decision recorded 20 December 2026.
 
 ## LOADING-001 — Draft resume creates a duplicate confirmed load
 **Severity:** High

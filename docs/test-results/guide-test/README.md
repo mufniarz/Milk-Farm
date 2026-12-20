@@ -21,22 +21,14 @@ Groups GT-Lattazione, GT-Asciutta and GT-Manza share names with their recipes ex
 - [x] Recipes — redirect verified
 - [x] Recipe builder — `/recipes/new` and `/recipes/:id` redirect verified
 - [x] Scenarios — redirect verified
-- [ ] IOFC — pending
-- [ ] Accuracy — pending
 - [x] Loading — redirect verified
-- [ ] Accuracy — pending
-- [ ] IOFC — pending
 - [x] Groups — redirect verified
 - [x] Inventory — redirect verified
 - [x] Targets — redirect verified
 
 ## Checkpoint decision after Loading (20 Dec 2026)
 
-UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001). SECURITY-001 excluded as security-integrity. Rule: 3 or fewer → finish pages 10–12; 4+ → pause. Decision: **FINISH**, schedule fix cycle after the page-12 review.
-
-## Checkpoint
-
-After Loading (page 9), review the count and scope of open high-severity tickets in FIX_TICKETS.md and Known Issues before continuing pages 10–12. Threshold: **3 or fewer open high-severity → finish the remaining pages then schedule a fix cycle; 5 or more → pause after page 9.**
+UI-discoverable high-severity count = 3 (SCENARIO-003, SCENARIO-004, LOADING-001). SECURITY-001 excluded as security-integrity. Rule: 3 or fewer → finish pages 10–12; 4+ → pause. Decision: **FINISH**, schedule fix cycle after the page-12 review. **Provisional** pending failure-action execution/stale-scan UI tests.
 
 ## Page order
 
@@ -55,4 +47,4 @@ After Loading (page 9), review the count and scope of open high-severity tickets
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 9 Loading, deployed 20 Dec 2026, pending approval.
+Staging reflects: page 9 Loading, deployed 20 Dec 2026, pending approval. Synthetic dead-failure doc removed after role-gating test.
