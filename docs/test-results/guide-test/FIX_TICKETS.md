@@ -84,3 +84,9 @@ Add a feed-composition divergence case: change a non-overridden feed’s composi
 ## SCENARIO-003 additional test — recipe quantities and missing recipe
 
 Add recipe-quantity divergence: edit the base recipe quantity (e.g., Mais 12→14 kg), verify Mais/aNDF scenarios become Diverged, revert, verify cleared. Also handle missing base recipe: show Variato `—`/missing-recipe indication rather than attempting a comparison; match the load path behavior. Use `GT-Scenario aNDF 34` for the overridden-target no-divergence case.
+
+## SCENARIO-003 missing-recipe behavior (confirmed 20 Dec 2026)
+
+- Builder-base scenarios store `baseLines` and do not require a live recipe; they are self-contained.
+- Saved-recipe scenarios need the recipe. The Scenarios row's load button is disabled when neither `baseRecipeId` nor `baseLines` exists (current UI guard). There is no dedicated “recipe not found” string; no navigation or crash.
+- Divergence should therefore show `—`/unavailable for such rows rather than attempting a comparison. Edge cases (deleted feed, removed target code) should also yield `—`, not throw.

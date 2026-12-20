@@ -14,7 +14,7 @@ Date: 20 December 2026 · Staging `nicola-milk-farm` · 12/12 pages PASS
 
 ## Findings at a glance
 
-7 defects/changes fixed during the pass; open: 3 UI high-severity, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
+7 defects/changes fixed during the pass; 2 UI high-severity fixed during the fix cycle (LOADING-001, SCENARIO-004). Open: **1 UI high-severity (SCENARIO-003)**, 1 security high-severity, 5 medium/low, 4 low/nice, 2 coverage gaps, 1 UX observation.
 
 SCENARIO-001 — target-override scenarios require an existing farm override. Confirmed intentional product decision; guide states the prerequisite; not a fix item.
 
@@ -22,12 +22,15 @@ SCENARIO-001 — target-override scenarios require an existing farm override. Co
 
 TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (feeder quick actions), SCENARIO-005 (stale deleted row), I18N-001 (English infeasible status), duplicate suffix localization, scenario load base recalculation, plus guide/i18n cache-control and role guards.
 
-## Open high severity — fix cycle
+## High severity status
 
+### Open
 - **SCENARIO-003** — Variato/Diverged never computed.
-- **SCENARIO-004** — fixed 20 Dec 2026 (scenario replacements apply on load; Karma 83).
-- **LOADING-001** — fixed and verified live 20 Dec 2026 (draft resume restores feeder/refusal/lines; single confirmed record).
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
+
+### Fixed during fix cycle
+- **SCENARIO-004** — fixed 20 Dec 2026 (scenario replacements apply on load; helper tests + 3 live smokes).
+- **LOADING-001** — fixed and verified live 20 Dec 2026 (draft resume restores feeder/refusal/lines; single confirmed record).
 
 ## Medium/low / coverage
 
@@ -55,7 +58,7 @@ The four staging accounts use the existing shared staging test credential, not a
 
 ## Test farm
 
-Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporary IOFC groups (GT-Discrepanza 5, GT-Senza razione), 1 scenario, confirmed/draft loads, target/inventory residue documented. Cleanup after the fix cycle and sign-off.
+Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporary IOFC groups (GT-Discrepanza 5, GT-Senza razione), 3 scenarios (Soia +10%, Mais +2kg, aNDF 34), confirmed/draft loads, target/inventory residue documented. Cleanup after the fix cycle and sign-off.
 
 ## Remaining deliverable
 
@@ -63,8 +66,8 @@ The PDF manuals have not been regenerated for all guide changes from this pass. 
 
 ## Fix-cycle status
 
-Fix cycle is unblocked. Start SCENARIO-003, SCENARIO-004, LOADING-001 in parallel with the stable PDF sync. Release gate: 8 stable PDF pages + fix cycle + 3 volatile PDF pages + cleanup.
+SCENARIO-004 and LOADING-001 fixed; **SCENARIO-003 next**; PDF sync deferred until after SCENARIO-003. Release gate: 8 stable PDF pages + SCENARIO-003 + 3 volatile PDF pages + SECURITY-001/medium/low + cleanup.
 
 ## Recommendation
 
-Fix SCENARIO-003, SCENARIO-004 and LOADING-001 first; they are the core scenario/draft capabilities. Then security rules, medium/low product gaps and coverage smoke tests. Each fix needs targeted retest on its page.
+Fix **SCENARIO-003 next**, then security rules, medium/low product gaps and coverage smoke tests. LOADING-001 and SCENARIO-004 are closed. Each fix needs targeted retest on its page.
