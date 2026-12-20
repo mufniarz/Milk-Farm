@@ -213,7 +213,8 @@
     "NONE": "None",
     "CREATE": "Create group",
     "CREATED": "Group created.",
-    "EMPTY": "No groups yet. Create one to link a ration, costs and inventory."
+    "EMPTY": "No groups yet. Create one to link a ration, costs and inventory.",
+    "DELETE_CONFIRM": "Delete this group? This cannot be undone."
   },
   "INVENTORY": {
     "TITLE": "Feed inventory",

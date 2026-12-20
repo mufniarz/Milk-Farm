@@ -254,6 +254,7 @@ export class GroupsComponent implements OnInit {
 
   async remove(group: HerdGroup): Promise<void> {
     if (!group.id) return;
+    if (!confirm(this.translate.instant('GROUPS.DELETE_CONFIRM'))) return;
     await this.groupService.deleteGroup(group.id);
   }
 }

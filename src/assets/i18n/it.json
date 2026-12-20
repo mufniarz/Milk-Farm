@@ -213,7 +213,8 @@
     "NONE": "Nessuna",
     "CREATE": "Crea gruppo",
     "CREATED": "Gruppo creato.",
-    "EMPTY": "Nessun gruppo. Creane uno per collegare razione, costi e scorte."
+    "EMPTY": "Nessun gruppo. Creane uno per collegare razione, costi e scorte.",
+    "DELETE_CONFIRM": "Eliminare questo gruppo? L’operazione non può essere annullata."
   },
   "INVENTORY": {
     "TITLE": "Scorte alimenti",
