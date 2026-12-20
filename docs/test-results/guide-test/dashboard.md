@@ -40,6 +40,8 @@ Overview of the active farm: total feeds, available feeds, total recipes, and th
 | Feeder direct `/feeds` | Redirect `/dashboard` | Pass |
 | Feeder direct `/recipes` | Redirect `/dashboard` | Pass |
 | Feeder direct `/loading` | Redirect `/dashboard` | Pass |
+| Farm admin login and dashboard load | `/dashboard`, full sidebar | Pass |
+| Consultant login and dashboard load | `/dashboard`, full sidebar | Pass |
 | New Recipe action | Opens `/recipes/new` | Pass |
 | Manage Feeds action | Opens `/feeds` | Pass |
 
