@@ -224,7 +224,7 @@ role_rows = [
     ("Owner", "Full control of the farm, including targets, reports and settings.", "All features."),
     ("Farm admin", "Day-to-day management and target overrides.", "All operational and economic features."),
     ("Consultant", "Formulation, scenarios and reports for the farm.", "Feeds, recipes, scenarios, inventory, reports; no target override write."),
-    ("Feeder", "Feeding and loading operations.", "Loading and confirmation; economic reports are hidden."),
+    ("Feeder", "Dashboard-only access.", "Restricted Dashboard summary; no operational or economic access."),
 ]
 table = doc.add_table(rows=1, cols=3)
 table.style = "Table Grid"
@@ -275,7 +275,7 @@ for menu, purpose, path in nav_rows:
         r = cells[i].paragraphs[0].add_run(text)
         r.font.size = Pt(9)
 set_col_widths(table, (Cm(4.0), Cm(9.3), Cm(3.3)))
-para("Visibility: feeders see Dashboard, Loading and their operational menus. Economic reports are available to owner, farm admin and consultant. Target override writes are limited to owner and farm admin; consultants can read targets. A menu not visible to your role is not an error.", size=9, italic=True, color=GREY)
+para("Visibility: feeder accounts see only a restricted Dashboard summary; operational and economic screens are hidden. Economic reports are available to owner, farm admin and consultant. Target override writes are limited to owner and farm admin; consultants can read targets.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Language and session", level=2)
@@ -385,7 +385,7 @@ steps([
     "To reopen it, go to Scenarios [Scenari] and use Load [Apri].",
 ])
 callout("What the scenario stores",
-        "A scenario stores its base lines and change draft. Loading restores the base lines and populates the changes; the builder still displays current feed-library costs, so the base remains visible. "
+        "A scenario stores absolute saved values. Loading restores the base lines and applies the saved price, inclusion and target replacements; unsaved target codes use the current farm target. "
         "A scenario with no changes is a saved base, not a what-if.")
 
 feature("7", "Scenarios", "Menu → Scenarios [Scenari]",
@@ -460,7 +460,7 @@ feature("11", "Loading", "Menu → Loading [Carico]",
             "Choose the group, the feeder and the date.",
             "Enter Called [Chiamato] and Loaded [Caricato] kg as fed for each feed; enter refusals [Rifiuti] where relevant.",
             "Check the deviation and the total called/loaded.",
-            "Save Draft [Salva bozza] to return later, or Confirm load [Conferma carico] to post tracked feeds to inventory.",
+            "Save Draft [Salva bozza] to return later. Selecting the same group/date again restores the draft, feeder, refusal and quantities; confirming it creates one record. Confirm load [Conferma carico] posts tracked feeds to inventory.",
             "If the load exceeds stock, tick the acknowledgement before confirming.",
             "If a failure banner appears, use Retry all [Riprova tutti], or open the specific failure to Retry, Write off [Scarica in perdita], Mark handled [Segna gestito] or Acknowledge no action [Nessuna scrittura necessaria].",
         ],

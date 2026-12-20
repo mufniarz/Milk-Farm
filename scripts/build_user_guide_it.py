@@ -291,7 +291,7 @@ steps(["Scegli un alimento e aggiungi un nuovo prezzo, oppure una nuova quantit�
        "Premi Salva scenario, assegna un nome e conferma. Lo scenario memorizza le righe base del formulatore e queste modifiche.",
        "Per riaprirlo, vai in Scenari e usa Apri."])
 callout("Cosa memorizza lo scenario",
-        "Uno scenario memorizza le righe base e la bozza delle modifiche. L'apertura ripristina le righe base e popola le modifiche; il formulatore continua a mostrare i costi correnti della libreria alimenti, così la base resta visibile. Uno scenario senza modifiche è una base salvata, non un what-if.")
+        "Uno scenario memorizza valori assoluti. L'apertura ripristina le righe base e applica sostituzioni di prezzo, inclusione e obiettivi; i nutrienti non salvati usano l'obiettivo aziendale corrente.")
 
 feature("7", "Scenari", "Menu → Scenari",
         "Una libreria di variazioni what-if salvate, con costo e scostamento rispetto allo snapshot salvato.",
@@ -348,7 +348,7 @@ feature("11", "Carico", "Menu → Carico",
         ["Scegli gruppo, addetto e data.",
          "Inserisci Chiamato e Caricato in kg tal quale per ogni alimento; inserisci i rifiuti dove serve.",
          "Controlla scostamento e totale chiamato/caricato.",
-         "Salva bozza per riprendere più tardi, oppure Conferma carico per scaricare gli alimenti tracciati.",
+         "Salva bozza per riprendere più tardi. Selezionando di nuovo gruppo/data si ripristinano bozza, addetto, rifiuti e quantità; confermandola si crea un solo record. Conferma carico scarica gli alimenti tracciati.",
          "Se il carico supera la giacenza, spunta la conferma prima di procedere.",
          "Se compare un banner di errore, usa Riprova tutti, oppure apri il singolo guasto per Riprova, Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."],
         ["Un gruppo può avere un solo carico confermato al giorno; una seconda conferma è bloccata per evitare un doppio scarico.",
