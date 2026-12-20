@@ -1,6 +1,6 @@
 # Guide test run — index
 
-Status: through Groups PASS; awaiting review before Inventory. Open high-severity: SECURITY-001, SCENARIO-003, SCENARIO-004.
+Status: through Inventory PASS with coverage gaps; awaiting review before Loading. Open high-severity: SECURITY-001, SCENARIO-003, SCENARIO-004.
 
 - Role intent: [docs/ROLE_PERMISSIONS.md](../../ROLE_PERMISSIONS.md) — approved 20 Dec 2026.
 - Dashboard is one file, `dashboard.md`, with **Baseline** and **Populated** sections.
@@ -9,6 +9,10 @@ Status: through Groups PASS; awaiting review before Inventory. Open high-severit
 - Staging state is recorded here after each deploy: page, commit SHA, approval status.
 - Emulator seed uses one farm and two users (owner + role under test) for failure/retry checks.
 - Shared Guide labels are detected by string value type, not a hardcoded list.
+
+## Naming note
+
+Groups GT-Lattazione, GT-Asciutta and GT-Manza share names with their recipes except the recipe names include the animal count (e.g. GT-Lattazione 60).
 
 ## Feeder denial checklist (UI)
 
@@ -21,12 +25,12 @@ Status: through Groups PASS; awaiting review before Inventory. Open high-severit
 - [ ] Accuracy — pending
 - [x] Loading — redirect verified
 - [x] Groups — redirect verified
-- [ ] Inventory — pending
+- [x] Inventory — redirect verified
 - [x] Targets — redirect verified
 
 ## Checkpoint
 
-After Loading (page 9), review the count and scope of open high-severity tickets in FIX_TICKETS.md and Known Issues before continuing pages 10–12.
+After Loading (page 9), review the count and scope of open high-severity tickets in FIX_TICKETS.md and Known Issues before continuing pages 10–12. Threshold: **3 or fewer open high-severity → finish the remaining pages then schedule a fix cycle; 5 or more → pause after page 9.**
 
 ## Page order
 
@@ -45,4 +49,4 @@ After Loading (page 9), review the count and scope of open high-severity tickets
 
 Role checks: feeder is Dashboard-only and verifies denial on every other page (hidden sidebar, direct-URL redirect). Loading is operated by owner, farm admin or consultant; feeder names are load data only. UI checks do not close SDK access — see KNOWN_ISSUES.md SECURITY-001.
 
-Staging reflects: page 7 Groups, commit `ffa8065` (deployed 20 Dec 2026), pending approval.
+Staging reflects: page 8 Inventory, deployed 20 Dec 2026, pending approval.

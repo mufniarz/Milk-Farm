@@ -37,11 +37,11 @@ Library of saved what-if scenarios with base, snapshot cost, load and delete act
 ## Final state
 
 - `GT-Scenario Soia +10%` remains; aNDF and Mais were deleted as disposal tests.
-- Scenario Mais could not be recreated after deletion during this pass; the load path for price/base scenarios was tested with Soia and aNDF.
+- Scenario Mais recreation was attempted but did not save; cause not diagnosed. No product defect established from that attempt; load path tested with Soia and aNDF.
 
 ## Defects / known issues
 
-- **SCENARIO-003 (open):** Variato/Diverged is never computed; service sets null and list shows —.
+- **SCENARIO-003 (open):** Variato/Diverged is never computed; service sets null and list shows —. Root cause: not implemented; see FIX_TICKETS.md.
 - **SCENARIO-004 (open):** Loading restores base lines only. Price, inclusion and target changes are kept in the draft but not applied or displayed in the formulator. Base result now recalculates on load.
 - **SCENARIO-005 (fixed, deployed):** Deleted scenario stayed visible until refresh; row is now removed immediately.
 - **SCENARIO-001:** Target-override scenario requires an existing farm override; confirmed intentional.
@@ -51,7 +51,7 @@ Library of saved what-if scenarios with base, snapshot cost, load and delete act
 
 ## Guide changes
 
-- Variato now described as — / not recomputed.
+- Variato removed from the Scenarios guide under option (c); gap tracked in FIX_TICKETS.md.
 - Load behavior accurately described: base lines restored, changes retained but not applied/displayed.
 - Selection checkboxes and no export stated.
 - `check-i18n` clean (593 keys); 80 Karma; verify clean.
