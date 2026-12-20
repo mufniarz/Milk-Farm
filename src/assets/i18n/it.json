@@ -426,15 +426,18 @@
         "Umidità — acqua sul tal quale, in percentuale.",
         "Proteina, amido, aNDF — valori chiave mostrati per il confronto rapido.",
         "Disponibilità — se l'ottimizzatore può usare l'alimento.",
-        "Finestra di analisi — valori misurati e derivati; — indica dato assente."
+        "Finestra di analisi — profilo in sola lettura; — indica dato assente, 0,00 un valore zero misurato.",
+        "Nutrienti misurati — proteina, estratto etereo, amido, zuccheri, ceneri, aNDF, uNDF, ADF e ADL, tutti sulla sostanza secca.",
+        "Nutrienti derivati — NFC, pectine, emicellulosa, ADF/aNDF e uNDF/aNDF, calcolati dai valori misurati."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono e modificano gli alimenti.",
-        "Addetto — vede la libreria; la modifica non fa parte del ruolo di carico."
+        "Addetto — nessun accesso; la pagina è nascosta e un URL diretto reindirizza alla Dashboard."
       ],
       "DATA": [
         "I valori sono salvati nella libreria dell'azienda e usati nei calcoli futuri; gli snapshot conservano i valori precedenti.",
-        "Esempio: insilato di mais con 65% di umidità e 8% di proteina sulla sostanza secca."
+        "Esempio: insilato di mais con 77% di umidità e 7% di proteina sulla sostanza secca.",
+        "I nutrienti mancanti restano mancanti quando un alimento viene modificato e salvato; non diventano zero. Uno zero misurato è mostrato come 0,00."
       ]
     },
     "RECIPES": {
@@ -461,7 +464,7 @@
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono, creano, duplicano, esportano ed eliminano ricette.",
-        "Addetto — nessuna gestione ricette."
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "Le ricette salvate dal formulatore compaiono qui per l'azienda attiva.",
@@ -497,7 +500,8 @@
         "Analisi nutrienti — valore, range obiettivo e stato per ogni nutriente."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — formulano, calcolano e salvano ricette e scenari."
+        "Titolare, amministratore e consulente — formulano, calcolano e salvano ricette e scenari.",
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "La libreria alimenti guida il calcolo; il salvataggio crea una ricetta o uno scenario nell'azienda attiva.",
@@ -528,7 +532,8 @@
         "Casella di selezione — segna la riga; nessuna esportazione nell'app."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — aprono, confrontano ed eliminano scenari."
+        "Titolare, amministratore e consulente — aprono, confrontano ed eliminano scenari.",
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "Gli scenari conservano la base del formulatore e la bozza delle modifiche; le modifiche successive alla ricetta non li riscrivono.",
@@ -592,7 +597,8 @@
         "Esporta CSV — vista filtrata corrente."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — vedono ed esportano; gli addetti non vedono il report."
+        "Titolare, amministratore e consulente — vedono ed esportano.",
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "Usa i carichi confermati; le bozze sono escluse. I rifiuti superiori al caricato sono esclusi come errori dati.",
@@ -627,8 +633,9 @@
         "Coda guasti — riprova, scarica in perdita, segna gestito o aknowledge."
       ],
       "ROLES": [
-        "Addetto, titolare, amministratore e consulente — registrano e confermano il carico.",
-        "Titolare e amministratore — riprovano e risolvono i guasti di scarico."
+        "Titolare, amministratore e consulente — registrano e confermano il carico.",
+        "Titolare e amministratore — riprovano e risolvono i guasti di scarico.",
+        "Addetto — nessun accesso. I nomi degli addetti sono registrati sui carichi da un operatore, non da un login."
       ],
       "DATA": [
         "Le quantità chiamate derivano dalla ricetta attiva; quelle confermate riducono le scorte e alimentano Precisione e IOFC.",
@@ -657,7 +664,7 @@
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — creano, modificano e assegnano la ricetta attiva.",
-        "Addetto — vede le informazioni del gruppo."
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "Numero capi e ricetta attiva guidano scorte, carico e IOFC.",
@@ -689,7 +696,7 @@
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono e registrano consegne e correzioni.",
-        "Addetto — nessuna gestione scorte."
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "L'uso giornaliero deriva dalle razioni attive dei gruppi; consegne e correzioni sono voci append-only.",
@@ -722,7 +729,7 @@
       "ROLES": [
         "Titolare e amministratore — vedono e modificano le deroghe.",
         "Consulente — legge gli obiettivi; nessuna modifica.",
-        "Addetto — nessun accesso alla gestione obiettivi."
+        "Addetto — nessun accesso."
       ],
       "DATA": [
         "Le deroghe valgono per i calcoli futuri; gli snapshot degli scenari conservano i valori di audit.",

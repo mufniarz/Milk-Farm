@@ -426,15 +426,18 @@
         "Moisture — water content as fed, percent.",
         "Protein, starch, aNDF — key nutrient values shown for quick comparison.",
         "Availability — whether the optimiser may use the feed.",
-        "Analysis dialog — measured and derived nutrient values; — means no data."
+        "Analysis dialog — read-only profile; — means no data, 0.00 means a measured zero.",
+        "Measured nutrients — protein, fat, starch, sugars, ash, aNDF, uNDF, ADF and ADL, all on a dry-matter basis.",
+        "Derived nutrients — NFC, pectins, hemicellulose, ADF/aNDF and uNDF/aNDF, calculated from measured values."
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view and edit feeds.",
-        "Feeder — view the library; editing is not part of the feeding role."
+        "Feeder — no access; the page is hidden and a direct URL redirects to Dashboard."
       ],
       "DATA": [
         "Feed values are saved to the active farm's library and used by future calculations; saved snapshots keep earlier values.",
-        "Example: maize silage at 65% moisture and 8% protein on a dry-matter basis."
+        "Example: maize silage at 77% moisture and 7% protein on a dry-matter basis.",
+        "Missing nutrients stay missing when an existing feed is edited and saved; they are not converted to zero. A measured zero is shown as 0.00."
       ]
     },
     "RECIPES": {
@@ -461,7 +464,7 @@
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view, create, duplicate, export and delete recipes.",
-        "Feeder — no recipe maintenance."
+        "Feeder — no access."
       ],
       "DATA": [
         "Recipes saved from the formulator appear here for the active farm.",
@@ -497,7 +500,8 @@
         "Nutrient analysis — value, target range and status for each nutrient."
       ],
       "ROLES": [
-        "Owner, farm admin and consultant — build, calculate and save recipes and scenarios."
+        "Owner, farm admin and consultant — build, calculate and save recipes and scenarios.",
+        "Feeder — no access."
       ],
       "DATA": [
         "Feed library values drive the calculation; saving creates a recipe or scenario in the active farm.",
@@ -528,7 +532,8 @@
         "Selection checkbox — marks a row only; no in-app export."
       ],
       "ROLES": [
-        "Owner, farm admin and consultant — open, compare and delete scenarios."
+        "Owner, farm admin and consultant — open, compare and delete scenarios.",
+        "Feeder — no access."
       ],
       "DATA": [
         "Scenarios store the builder base and the change draft; later recipe edits do not rewrite them.",
@@ -592,7 +597,8 @@
         "CSV export — current filtered view."
       ],
       "ROLES": [
-        "Owner, farm admin and consultant — view and export; feeders do not see this report."
+        "Owner, farm admin and consultant — view and export.",
+        "Feeder — no access."
       ],
       "DATA": [
         "Uses confirmed loads; drafts are excluded. Refusals above loaded quantity are excluded as data errors.",
@@ -627,8 +633,9 @@
         "Failure queue — retry, write off, mark handled or acknowledge."
       ],
       "ROLES": [
-        "Feeder, owner, farm admin and consultant — record and confirm the load.",
-        "Owner and farm admin — retry and resolve posting failures."
+        "Owner, farm admin and consultant — record and confirm the load.",
+        "Owner and farm admin — retry and resolve posting failures.",
+        "Feeder — no access. Feeder names are recorded on loads by an operator, not a login."
       ],
       "DATA": [
         "Called quantities come from the active recipe; confirmed quantities reduce inventory and feed Accuracy and IOFC.",
@@ -657,7 +664,7 @@
       ],
       "ROLES": [
         "Owner, farm admin and consultant — create, edit and assign the active recipe.",
-        "Feeder — view group information."
+        "Feeder — no access."
       ],
       "DATA": [
         "Head count and active recipe drive inventory use, loading and IOFC.",
@@ -689,7 +696,7 @@
       ],
       "ROLES": [
         "Owner, farm admin and consultant — view and record deliveries and corrections.",
-        "Feeder — no inventory maintenance."
+        "Feeder — no access."
       ],
       "DATA": [
         "Daily use is derived from groups' active rations; deliveries and corrections are append-only ledger entries.",
@@ -722,7 +729,7 @@
       "ROLES": [
         "Owner and farm admin — view and edit overrides.",
         "Consultant — read targets; no override writes.",
-        "Feeder — no access to target maintenance."
+        "Feeder — no access."
       ],
       "DATA": [
         "Overrides apply to future calculations; saved scenario snapshots keep their audit values.",
