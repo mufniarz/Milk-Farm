@@ -47,11 +47,11 @@ GROUP-001 dangling recipe reference; GROUP-002 no head-count edit; GROUP-003 no 
 | Cache-control headers | None (config) | Manually verified only |
 | Role guards (feeder Dashboard-only) | None in Karma | Manually verified; role audit documents intent |
 
-Add Karma tests for the frontend fixes before or during the fix cycle, especially BUILDER-001, SCENARIO-005, duplicate suffix and scenario load, which sit adjacent to SCENARIO-003/004 and LOADING-001 work.
+“Manual only” = verified once during the pass; no automated regression test. Prioritized additions for the fix cycle: **SCENARIO-005** and **scenario load base recalculation**, the two fixes adjacent to SCENARIO-003/004 work. The remaining four (BUILDER-001, UX-001, I18N-001, duplicate suffix) are stable but unprotected; add tests when touching those areas.
 
 ## Account access for the fix cycle
 
-The four staging accounts use the existing shared staging test credential, not a newly generated secret. Access is available to the operator through the existing credential store; passwords are not in the repo. No new accounts are required for the fix cycle unless that credential is rotated.
+The four staging accounts use the existing shared staging test credential, not a newly generated secret. Access is available to the operator through the existing credential store; passwords are not in the repo. No new accounts are required for the fix cycle unless that credential is rotated. Coupling risk: rotating the shared credential for unrelated reasons would break all four accounts simultaneously; keep it stable through the fix cycle or plan account recreation.
 
 ## Test farm
 
@@ -59,7 +59,7 @@ Left populated for the fix cycle: 9 feeds, 3 recipes, 3 core groups + 2 temporar
 
 ## Remaining deliverable
 
-The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Sync and regenerate both languages before release; Scenarios must have Variato/load-delta removed, auth guide sections remain absent.
+The PDF manuals have not been regenerated for all guide changes from this pass. They remain at the pre-test-pass edition. Planned timing: **sync now, before the fix cycle**, covering all 11 page house style/field changes; then a targeted update after fixes for changed behavior. Scope: 1–2 days writing/editing + EN/IT regeneration and text checks; remove Variato/load-delta from Scenarios and auth guide sections; also remove any “draft saved for later” implication in Loading.
 
 ## Recommendation
 
