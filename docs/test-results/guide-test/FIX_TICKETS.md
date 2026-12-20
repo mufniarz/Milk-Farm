@@ -155,3 +155,10 @@ Client-side recompute on Scenarios list load uses current feeds, recipe base lin
 **Comparison limitation:** divergence currently compares **cost only** with tolerance 0.0005, not the full nutrient/as-fed result; a composition change that leaves cost equal would be a false negative. Recorded limitation; consider full-result comparison in 003b.
 
 **Verification still owed on builder-base:** composition, overridden-target, missing-animalGroupId live cases; no new Karma tests for divergence (Karma 83).
+
+## SCENARIO-003 builder-base verification complete (20 Dec 2026)
+
+- Composition: soia protein 45.25→40 → all three Sì; reverted → all No. Divergence now compares full result (cost, DM, as-fed, nutrients) and target bounds, not cost only.
+- Target override: farm aNDF 30-34 → aNDF 34 stayed No (scenario wins); Mais +2kg and Soia +10% showed Sì (non-overridden target); reverted → all No.
+- Missing animalGroupId: removed from Soia → Variato `—`; restored.
+- Saved-recipe (SCENARIO-003b) remains open; Karma still lacks a divergence test.

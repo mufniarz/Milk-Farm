@@ -25,7 +25,7 @@ TARGET-001 (multi-override revert), BUILDER-001 (Calculate disabled), UX-001 (fe
 ## High severity status
 
 ### Open
-- **SCENARIO-003b** — saved-recipe divergence recomputation not implemented (builder-base part fixed 20 Dec 2026).
+- **SCENARIO-003b** — saved-recipe divergence recomputation not implemented (builder-base part fixed and verified 20 Dec 2026: price, composition, target, missing group).
 - **SECURITY-001** — feeder SDK rules broader than intended (separate security pass).
 
 ### Fixed during fix cycle
