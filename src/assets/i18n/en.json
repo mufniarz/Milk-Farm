@@ -183,7 +183,11 @@
     "NEAR_LIMIT": "Near limit",
     "OUT_OF_RANGE": "Out of range",
     "NUTRIENT_ANALYSIS_HINT": "Values are % of dry matter (% DM). Green = in range, amber = close to a limit, red = outside the target.",
-    "YOUR_RATION": "Your ration"
+    "YOUR_RATION": "Your ration",
+    "TARGETS_NOT_MET": "Targets not met",
+    "NUTRIENT_VALUES_UNIT": "Values in % of dry matter (% DM), not kg",
+    "SHOW_UNMET_TARGETS": "Show unmet targets",
+    "SCENARIO_HELP": "Optional: try a saved price, quantity or target change."
   },
   "COMMON": {
     "LOADING": "Loading...",

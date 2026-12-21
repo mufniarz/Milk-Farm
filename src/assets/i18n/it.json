@@ -183,7 +183,11 @@
     "NEAR_LIMIT": "Vicino al limite",
     "OUT_OF_RANGE": "Fuori range",
     "NUTRIENT_ANALYSIS_HINT": "I valori sono % sulla sostanza secca (% SS). Verde = in range, ambra = vicino a un limite, rosso = fuori obiettivo.",
-    "YOUR_RATION": "La tua razione"
+    "YOUR_RATION": "La tua razione",
+    "TARGETS_NOT_MET": "Obiettivi non raggiunti",
+    "NUTRIENT_VALUES_UNIT": "Valori in % sulla sostanza secca (% SS), non kg",
+    "SHOW_UNMET_TARGETS": "Mostra gli obiettivi non raggiunti",
+    "SCENARIO_HELP": "Facoltativo: prova una modifica di prezzo, quantità o obiettivo."
   },
   "COMMON": {
     "LOADING": "Caricamento...",

@@ -114,12 +114,12 @@ interface RecipeFeedEntry {
             </mat-card-header>
             <mat-card-content>
               <div class="config-row">
-                <mat-form-field appearance="outline" class="flex-1">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
                   <mat-label>{{ 'RECIPES.NAME' | translate }}</mat-label>
                   <input matInput [(ngModel)]="recipeName" id="recipe-name" />
                 </mat-form-field>
 
-                <mat-form-field appearance="outline" class="flex-1">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
                   <mat-label>{{
                     'RECIPES.ANIMAL_GROUP' | translate
                   }}</mat-label>
@@ -140,7 +140,7 @@ interface RecipeFeedEntry {
                   </mat-select>
                 </mat-form-field>
 
-                <mat-form-field appearance="outline" class="flex-1">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
                   <mat-label>{{ 'RECIPES.NUM_ANIMALS' | translate }}</mat-label>
                   <input
                     matInput
@@ -225,7 +225,7 @@ interface RecipeFeedEntry {
                       {{ 'RECIPES.QUANTITY_KG' | translate }}
                     </th>
                     <td mat-cell *matCellDef="let entry">
-                      <mat-form-field appearance="outline" class="qty-field">
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="qty-field">
                         <input
                           matInput
                           type="number"
@@ -254,7 +254,7 @@ interface RecipeFeedEntry {
             </mat-card-content>
 
             <mat-card-actions class="optimize-actions">
-              <mat-form-field appearance="outline" class="dm-constraint">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dm-constraint">
                 <mat-label>{{ 'RECIPES.TOTAL_DM_CONSTRAINT' | translate }}</mat-label>
                 <input
                   matInput
@@ -297,7 +297,7 @@ interface RecipeFeedEntry {
 
             @if (showAdvancedConstraints()) {
               <div class="advanced-constraints">
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'RECIPES.MIN_FORAGE_RATIO' | translate }}</mat-label>
                   <input
                     matInput
@@ -308,7 +308,7 @@ interface RecipeFeedEntry {
                     max="1"
                   />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'RECIPES.MAX_FORAGE_RATIO' | translate }}</mat-label>
                   <input
                     matInput
@@ -351,27 +351,52 @@ interface RecipeFeedEntry {
                 }
 
                 @if (optimizationWarnings().length) {
-                  @if (optimizationStatus() === 'infeasible') {
-                    <p class="optimization-hint">
-                      {{ 'RECIPES.UNREACHABLE_HINT' | translate }}
-                    </p>
-                  }
-                  <ul class="optimization-warnings">
-                    @for (warning of optimizationWarnings(); track warning.code) {
-                      <li>
-                        <strong>{{ warning.code }}</strong>
-                        {{ warning.value | number: '1.2-2' }} —
-                        {{ warningLabel(warning) | translate }}
-                        {{ warningLimitValue(warning) }}
-                        @if (warningReferenceValue(warning); as reference) {
-                          <span class="reference-floor">
-                            ({{ 'RECIPES.REFERENCE_SHORT' | translate }}
-                            {{ reference }})
-                          </span>
-                        }
-                      </li>
+                  <div class="missed-targets">
+                    <div class="missed-targets-head">
+                      <span class="missed-targets-title">
+                        <mat-icon>error_outline</mat-icon>
+                        {{ 'RECIPES.TARGETS_NOT_MET' | translate }}
+                        <strong>{{ optimizationWarnings().length }}</strong>
+                      </span>
+                      <span class="missed-targets-unit">{{ 'RECIPES.NUTRIENT_VALUES_UNIT' | translate }}</span>
+                    </div>
+                    @if (optimizationStatus() === 'infeasible') {
+                      <p class="optimization-hint">
+                        {{ 'RECIPES.UNREACHABLE_HINT' | translate }}
+                      </p>
                     }
-                  </ul>
+                    <details class="missed-targets-details">
+                      <summary>{{ 'RECIPES.SHOW_UNMET_TARGETS' | translate }}</summary>
+                      <div class="missed-targets-table">
+                        <div class="missed-targets-row missed-targets-header">
+                          <span>{{ 'RECIPES.NUTRIENT' | translate }}</span>
+                          <span>{{ 'RECIPES.YOUR_RATION' | translate }}</span>
+                          <span>{{ 'RECIPES.TARGET_RANGE' | translate }}</span>
+                          <span>{{ 'RECIPES.STATUS' | translate }}</span>
+                        </div>
+                        @for (warning of optimizationWarnings(); track warning.code) {
+                          <div
+                            class="missed-targets-row"
+                            [class.below_min]="warning.issue === 'below_min'"
+                            [class.above_max]="warning.issue === 'above_max'"
+                            [class.at_boundary]="warning.issue === 'at_boundary'"
+                          >
+                            <span class="missed-code">{{ warning.code }}</span>
+                            <span class="missed-value">{{ warning.value | number: '1.2-2' }}<small>% DM</small></span>
+                            <span class="missed-range">
+                              {{ warning.min !== null ? warning.min : '—' }}–{{ warning.max !== null ? warning.max : '—' }}
+                            </span>
+                            <span class="missed-issue">
+                              {{ warningLabel(warning) | translate }} {{ warningLimitValue(warning) }}
+                              @if (warningReferenceValue(warning); as reference) {
+                                <small>({{ 'RECIPES.REFERENCE_SHORT' | translate }} {{ reference }})</small>
+                              }
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    </details>
+                  </div>
                 }
 
                 <div class="results-summary">
@@ -567,76 +592,86 @@ interface RecipeFeedEntry {
               </mat-card-content>
             </mat-card>
 
-            <mat-card class="scenario-card">
-              <mat-card-title>{{ 'RECIPES.SCENARIO_CHANGES' | translate }}</mat-card-title>
-              <mat-card-content>
-                <div class="scenario-row">
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.FEED' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="scenarioFeedId">
-                      @for (entry of selectedFeeds(); track entry.feed.id) {
-                        <mat-option [value]="entry.feed.id">{{ entry.feed.name }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.NEW_PRICE' | translate }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="scenarioPrice" />
-                  </mat-form-field>
-                  <button mat-stroked-button (click)="addPriceChange()">
-                    {{ 'RECIPES.ADD_PRICE' | translate }}
-                  </button>
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.NEW_KG' | translate }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="scenarioKg" />
-                  </mat-form-field>
-                  <button mat-stroked-button (click)="addInclusionChange()">
-                    {{ 'RECIPES.ADD_INCLUSION' | translate }}
-                  </button>
+            <mat-accordion class="scenario-accordion">
+              <mat-expansion-panel class="scenario-panel">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>
+                    <mat-icon>tune</mat-icon>
+                    {{ 'RECIPES.SCENARIO_CHANGES' | translate }}
+                  </mat-panel-title>
+                  <mat-panel-description>{{ 'RECIPES.SCENARIO_HELP' | translate }}</mat-panel-description>
+                </mat-expansion-panel-header>
+                <div class="scenario-content">
+                  <p class="section-hint">{{ 'RECIPES.SCENARIO_HELP' | translate }}</p>
+                  <div class="scenario-grid">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.FEED' | translate }}</mat-label>
+                      <mat-select [(ngModel)]="scenarioFeedId">
+                        @for (entry of selectedFeeds(); track entry.feed.id) {
+                          <mat-option [value]="entry.feed.id">{{ entry.feed.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.NEW_PRICE' | translate }}</mat-label>
+                      <input matInput type="number" [(ngModel)]="scenarioPrice" />
+                    </mat-form-field>
+                    <button mat-stroked-button (click)="addPriceChange()">
+                      {{ 'RECIPES.ADD_PRICE' | translate }}
+                    </button>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.NEW_KG' | translate }}</mat-label>
+                      <input matInput type="number" [(ngModel)]="scenarioKg" />
+                    </mat-form-field>
+                    <button mat-stroked-button (click)="addInclusionChange()">
+                      {{ 'RECIPES.ADD_INCLUSION' | translate }}
+                    </button>
+                  </div>
+                  <div class="scenario-grid scenario-grid-target">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.NUTRIENT' | translate }}</mat-label>
+                      <mat-select [(ngModel)]="scenarioNutrient">
+                        @for (target of targets; track target.nutrientCode) {
+                          <mat-option [value]="target.nutrientCode">
+                            {{ target.nutrientCode }}
+                            @if (target.source === 'override') { ✓ }
+                            @else { — {{ 'RECIPES.NEEDS_FARM_OVERRIDE' | translate }} }
+                          </mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.MIN' | translate }}</mat-label>
+                      <input matInput type="number" [(ngModel)]="scenarioMin" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'RECIPES.MAX' | translate }}</mat-label>
+                      <input matInput type="number" [(ngModel)]="scenarioMax" />
+                    </mat-form-field>
+                    <button mat-stroked-button (click)="addOverrideChange()">
+                      {{ 'RECIPES.ADD_OVERRIDE' | translate }}
+                    </button>
+                    <button mat-button (click)="clearScenarioChanges()">
+                      {{ 'RECIPES.CLEAR_CHANGES' | translate }}
+                    </button>
+                  </div>
+                  <div class="scenario-actions">
+                    <button
+                      mat-stroked-button
+                      color="primary"
+                      (click)="saveScenario()"
+                      [disabled]="saving() || selectedFeeds().length === 0"
+                      id="save-scenario-btn"
+                    >
+                      <mat-icon>bookmark_add</mat-icon>
+                      {{ 'RECIPES.SAVE_SCENARIO' | translate }}
+                    </button>
+                  </div>
                 </div>
-                <div class="scenario-row">
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.NUTRIENT' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="scenarioNutrient">
-                      @for (target of targets; track target.nutrientCode) {
-                        <mat-option [value]="target.nutrientCode">
-                          {{ target.nutrientCode }}
-                          @if (target.source === 'override') { ✓ }
-                          @else { — {{ 'RECIPES.NEEDS_FARM_OVERRIDE' | translate }} }
-                        </mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.MIN' | translate }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="scenarioMin" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>{{ 'RECIPES.MAX' | translate }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="scenarioMax" />
-                  </mat-form-field>
-                  <button mat-stroked-button (click)="addOverrideChange()">
-                    {{ 'RECIPES.ADD_OVERRIDE' | translate }}
-                  </button>
-                  <button mat-button (click)="clearScenarioChanges()">
-                    {{ 'RECIPES.CLEAR_CHANGES' | translate }}
-                  </button>
-                </div>
-              </mat-card-content>
-            </mat-card>
+              </mat-expansion-panel>
+            </mat-accordion>
 
             <!-- Save Button -->
-            <button
-              mat-stroked-button
-              color="primary"
-              class="save-btn"
-              (click)="saveScenario()"
-              [disabled]="saving() || selectedFeeds().length === 0"
-              id="save-scenario-btn"
-            >
-              <mat-icon>bookmark_add</mat-icon>
-              {{ 'RECIPES.SAVE_SCENARIO' | translate }}
-            </button>
             <button
               mat-flat-button
               color="primary"
@@ -900,11 +935,179 @@ interface RecipeFeedEntry {
       letter-spacing: 0.3px;
     }
 
-    .optimization-warnings {
-      margin: 8px 0 0;
-      padding-left: 18px;
+    .missed-targets {
+      margin: 0 0 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(198, 40, 40, 0.04);
+      border: 1px solid rgba(198, 40, 40, 0.18);
+    }
+
+    .missed-targets-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .missed-targets-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #b71c1c;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .missed-targets-title mat-icon {
+      font-size: 19px;
+      width: 19px;
+      height: 19px;
+    }
+
+    .missed-targets-title strong {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(198, 40, 40, 0.12);
       font-size: 12px;
-      color: #b26a00;
+    }
+
+    .missed-targets-unit {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .missed-targets-details {
+      margin-top: 10px;
+    }
+
+    .missed-targets-details summary {
+      cursor: pointer;
+      color: #b71c1c;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 0;
+    }
+
+    .missed-targets-table {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .missed-targets-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 1.2fr) 105px 105px minmax(150px, 1.6fr);
+      gap: 12px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.65);
+      font-size: 13px;
+    }
+
+    .missed-targets-header {
+      padding: 0 10px 2px;
+      background: transparent;
+      color: rgba(0, 0, 0, 0.5);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .missed-code {
+      font-weight: 600;
+    }
+
+    .missed-value {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .missed-value small {
+      display: block;
+      font-weight: 400;
+      font-size: 10px;
+      color: rgba(0, 0, 0, 0.5);
+    }
+
+    .missed-range {
+      font-variant-numeric: tabular-nums;
+      color: rgba(0, 0, 0, 0.65);
+    }
+
+    .missed-targets-row.below_min .missed-issue,
+    .missed-targets-row.above_max .missed-issue {
+      color: #c62828;
+    }
+
+    .missed-targets-row.at_boundary .missed-issue {
+      color: #e65100;
+    }
+
+    .missed-issue small {
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .scenario-accordion {
+      display: block;
+      margin: 8px 0 20px;
+    }
+
+    .scenario-panel {
+      border-radius: 16px !important;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      box-shadow: none !important;
+    }
+
+    .scenario-panel mat-panel-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .scenario-panel mat-panel-description {
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .scenario-content {
+      padding: 0 16px 16px;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.2fr) 125px auto 125px auto;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 12px;
+    }
+
+    .scenario-grid-target {
+      grid-template-columns: minmax(170px, 1.2fr) 95px 95px auto auto;
+    }
+
+    .scenario-grid mat-form-field {
+      margin-bottom: 0;
+    }
+
+    .scenario-grid button {
+      margin-top: 6px;
+      height: 56px;
+    }
+
+    .scenario-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
     }
 
     .result-value {
@@ -1088,6 +1291,20 @@ interface RecipeFeedEntry {
     }
 
     @media (max-width: 720px) {
+      .missed-targets-row {
+        grid-template-columns: minmax(80px, 1fr) 80px;
+      }
+      .missed-targets-header {
+        display: none;
+      }
+      .scenario-grid,
+      .scenario-grid-target {
+        grid-template-columns: 1fr;
+      }
+      .scenario-grid button {
+        width: 100%;
+        margin-top: 0;
+      }
       .profile-layout {
         grid-template-columns: 1fr;
       }
@@ -1282,19 +1499,29 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
     const c = this.chart;
     if (!c) return;
 
+    // Colour each radar point by its target status (green/amber/red).
+    const statusColors = this.targets.map((target) => {
+      const status = this.getNutrientStatus(target);
+      return status === 'good' ? '#2e7d32' : status === 'warning' ? '#e65100' : '#c62828';
+    });
+
     this.ngZone.runOutsideAngular(() => {
       c.chart!.data.labels = labels;
-      c.chart!.data.datasets = [
-        {
-          label: this.translate.instant('RECIPES.CURRENT_RATION'),
-          data: values,
-          backgroundColor: 'rgba(78, 204, 163, 0.2)',
-          borderColor: '#4ecca3',
-          borderWidth: 2,
-          pointBackgroundColor: '#4ecca3',
-          pointRadius: 4,
+      const dataset: any = {
+        label: this.translate.instant('RECIPES.CURRENT_RATION'),
+        data: values,
+        backgroundColor: 'rgba(78, 204, 163, 0.15)',
+        borderColor: '#4ecca3',
+        borderWidth: 2,
+        pointBackgroundColor: statusColors,
+        pointBorderColor: statusColors,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        segment: {
+          borderColor: (ctx: any) => statusColors[ctx.p1DataIndex] ?? '#4ecca3',
         },
-      ];
+      };
+      c.chart!.data.datasets = [dataset];
       (c.chart!.options as any).scales.r.min = 0;
       (c.chart!.options as any).scales.r.max = Math.ceil(maxRange * 1.1);
       c.chart!.update();
