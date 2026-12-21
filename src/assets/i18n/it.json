@@ -126,7 +126,7 @@
     "MIN": "Min",
     "MAX": "Max",
     "STATUS": "Stato",
-    "TARGET_RANGE": "Range Obiettivo",
+    "TARGET_RANGE": "Intervallo obiettivo",
     "FEED_NAME": "Alimento",
     "KG_AS_FED": "kg TQ",
     "KG_DM": "kg SS",
@@ -174,7 +174,16 @@
     "DM_HINT": "Lascia vuoto per usare la SS della razione corrente.",
     "COPY_SUFFIX": " (copia)",
     "DELETE_BLOCKED_ACTIVE": "Questa ricetta è la razione attiva per: {{groups}}. Riassegnala o rimuovila prima di eliminarla.",
-    "NEEDS_FARM_OVERRIDE": "serve deroga aziendale"
+    "NEEDS_FARM_OVERRIDE": "serve deroga aziendale",
+    "BUILDER_SUBTITLE": "Scegli gli alimenti, imposta le quantità e controlla il profilo nutrizionale della razione.",
+    "CHOSEN_FEEDS": "Alimenti scelti",
+    "NO_CHOSEN_FEEDS": "Nessun alimento selezionato. Spunta gli alimenti in tabella per vederli qui.",
+    "NUTRIENT_PROFILE_HINT": "Tutti i valori sono percentuali sulla sostanza secca (% SS), non chilogrammi. Verde = in range; ambra = vicino a un limite.",
+    "IN_RANGE": "In range",
+    "NEAR_LIMIT": "Vicino al limite",
+    "OUT_OF_RANGE": "Fuori range",
+    "NUTRIENT_ANALYSIS_HINT": "I valori sono % sulla sostanza secca (% SS). Verde = in range, ambra = vicino a un limite, rosso = fuori obiettivo.",
+    "YOUR_RATION": "La tua razione"
   },
   "COMMON": {
     "LOADING": "Caricamento...",

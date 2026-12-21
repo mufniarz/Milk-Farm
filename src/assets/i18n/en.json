@@ -126,7 +126,7 @@
     "MIN": "Min",
     "MAX": "Max",
     "STATUS": "Status",
-    "TARGET_RANGE": "Target Range",
+    "TARGET_RANGE": "Target range",
     "FEED_NAME": "Feed",
     "KG_AS_FED": "kg AF",
     "KG_DM": "kg DM",
@@ -174,7 +174,16 @@
     "DM_HINT": "Leave blank to use the current ration DM.",
     "COPY_SUFFIX": " (copy)",
     "DELETE_BLOCKED_ACTIVE": "This recipe is the active ration for: {{groups}}. Reassign or clear before deleting.",
-    "NEEDS_FARM_OVERRIDE": "needs farm override"
+    "NEEDS_FARM_OVERRIDE": "needs farm override",
+    "BUILDER_SUBTITLE": "Choose feeds, set quantities and check the ration nutrient profile.",
+    "CHOSEN_FEEDS": "Chosen feeds",
+    "NO_CHOSEN_FEEDS": "No feeds selected yet. Tick feeds in the table to see them here.",
+    "NUTRIENT_PROFILE_HINT": "All values are percentages of dry matter (% DM), not kilograms. Green is in range; amber is near a limit.",
+    "IN_RANGE": "In range",
+    "NEAR_LIMIT": "Near limit",
+    "OUT_OF_RANGE": "Out of range",
+    "NUTRIENT_ANALYSIS_HINT": "Values are % of dry matter (% DM). Green = in range, amber = close to a limit, red = outside the target.",
+    "YOUR_RATION": "Your ration"
   },
   "COMMON": {
     "LOADING": "Loading...",

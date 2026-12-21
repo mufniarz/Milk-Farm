@@ -97,6 +97,7 @@ interface RecipeFeedEntry {
     <div class="recipe-builder">
       <div class="page-header">
         <h1 class="page-title">{{ 'RECIPES.BUILDER_TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'RECIPES.BUILDER_SUBTITLE' | translate }}</p>
       </div>
 
       <mf-page-guide page="recipe-builder" />
@@ -152,7 +153,25 @@ interface RecipeFeedEntry {
                 </mat-form-field>
               </div>
 
-
+              <div class="chosen-feeds">
+                <div class="chosen-feeds-title">
+                  {{ 'RECIPES.CHOSEN_FEEDS' | translate }}
+                  <span class="chosen-feeds-count">{{ chosenFeeds().length }}</span>
+                </div>
+                @if (chosenFeeds().length === 0) {
+                  <p class="chosen-feeds-empty">{{ 'RECIPES.NO_CHOSEN_FEEDS' | translate }}</p>
+                } @else {
+                  <div class="chosen-feeds-list">
+                    @for (entry of chosenFeeds(); track entry.feed.id) {
+                      <div class="chosen-feed">
+                        <span class="chosen-feed-name">{{ entry.feed.name }}</span>
+                        <span class="chosen-feed-kg">{{ entry.kgAsFed | number: '1.2-2' }} kg</span>
+                        <span class="chosen-feed-cost">€{{ entry.kgAsFed * entry.feed.pricePerKg | number: '1.2-2' }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
             </mat-card-content>
           </mat-card>
 
@@ -429,7 +448,7 @@ interface RecipeFeedEntry {
               </mat-card-content>
             </mat-card>
 
-            <!-- Radar Chart: Nutrient Profile -->
+            <!-- Nutrient Profile -->
             <mat-card appearance="outlined" class="panel-card chart-card">
               <mat-card-header>
                 <mat-card-title>
@@ -438,13 +457,33 @@ interface RecipeFeedEntry {
                 </mat-card-title>
               </mat-card-header>
               <mat-card-content>
-                <div class="chart-container">
-                  <canvas
-                    baseChart
-                    [type]="'radar'"
-                    [data]="radarChartData"
-                    [options]="radarChartOptions"
-                  ></canvas>
+                <p class="section-hint">{{ 'RECIPES.NUTRIENT_PROFILE_HINT' | translate }}</p>
+                <div class="profile-layout">
+                  <div class="chart-container">
+                    <canvas
+                      baseChart
+                      [type]="'radar'"
+                      [data]="radarChartData"
+                      [options]="radarChartOptions"
+                    ></canvas>
+                  </div>
+                  <div class="profile-legend">
+                    <div class="profile-legend-item good">
+                      <mat-icon>check_circle</mat-icon>
+                      <span>{{ 'RECIPES.IN_RANGE' | translate }}</span>
+                      <strong>{{ nutrientStatusCount('good') }}</strong>
+                    </div>
+                    <div class="profile-legend-item warning">
+                      <mat-icon>warning</mat-icon>
+                      <span>{{ 'RECIPES.NEAR_LIMIT' | translate }}</span>
+                      <strong>{{ nutrientStatusCount('warning') }}</strong>
+                    </div>
+                    <div class="profile-legend-item danger">
+                      <mat-icon>error</mat-icon>
+                      <span>{{ 'RECIPES.OUT_OF_RANGE' | translate }}</span>
+                      <strong>{{ nutrientStatusCount('danger') }}</strong>
+                    </div>
+                  </div>
                 </div>
               </mat-card-content>
             </mat-card>
@@ -458,6 +497,13 @@ interface RecipeFeedEntry {
                 </mat-card-title>
               </mat-card-header>
               <mat-card-content>
+                <p class="section-hint">{{ 'RECIPES.NUTRIENT_ANALYSIS_HINT' | translate }}</p>
+                <div class="nutrient-table-head">
+                  <span>{{ 'RECIPES.NUTRIENT' | translate }}</span>
+                  <span>{{ 'RECIPES.YOUR_RATION' | translate }}</span>
+                  <span>{{ 'RECIPES.TARGET_RANGE' | translate }}</span>
+                  <span></span>
+                </div>
                 <div class="nutrient-bars">
                   @for (target of targets; track target.nutrientCode) {
                     @if (
@@ -481,6 +527,7 @@ interface RecipeFeedEntry {
                               rationResult()!.nutrients[target.nutrientCode]
                                 | number: '1.2-2'
                             }}
+                            <small class="unit">% DM</small>
                           </span>
                         </div>
                         <div class="nutrient-bar-container">
@@ -497,6 +544,7 @@ interface RecipeFeedEntry {
                             {{
                               target.maxValue !== null ? target.maxValue : '—'
                             }}
+                            <span class="unit">% DM</span>
                           </div>
                         </div>
                         <mat-icon
@@ -634,6 +682,11 @@ interface RecipeFeedEntry {
     .page-title {
       font-size: 28px;
       font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .page-subtitle {
+      color: rgba(0, 0, 0, 0.55);
       margin: 0;
     }
 
@@ -660,6 +713,73 @@ interface RecipeFeedEntry {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .chosen-feeds {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .chosen-feeds-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .chosen-feeds-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(46, 125, 50, 0.12);
+      color: #2e7d32;
+      font-size: 12px;
+    }
+
+    .chosen-feeds-empty {
+      margin: 0;
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 13px;
+    }
+
+    .chosen-feeds-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chosen-feed {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 90px 80px;
+      gap: 12px;
+      align-items: baseline;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(46, 125, 50, 0.05);
+      font-size: 13px;
+    }
+
+    .chosen-feed-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chosen-feed-kg,
+    .chosen-feed-cost {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chosen-feed-cost {
+      color: rgba(0, 0, 0, 0.6);
     }
 
     .flex-1 {
@@ -797,18 +917,74 @@ interface RecipeFeedEntry {
       color: #4ecca3;
     }
 
-    /* Radar chart */
+    .section-hint {
+      margin: 0 0 12px;
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Radar chart and status split */
     .chart-card mat-card-content {
       padding: 16px !important;
+    }
+
+    .profile-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      gap: 16px;
+      align-items: center;
     }
 
     .chart-container {
       display: flex;
       justify-content: center;
       padding: 8px 0;
+      min-height: 220px;
     }
 
-    /* Nutrient traffic-light bars */
+    .profile-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .profile-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .profile-legend-item mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .profile-legend-item span {
+      flex: 1;
+    }
+
+    .profile-legend-item.good mat-icon { color: #2e7d32; }
+    .profile-legend-item.warning mat-icon { color: #e65100; }
+    .profile-legend-item.danger mat-icon { color: #c62828; }
+
+    /* Nutrient traffic-light rows */
+    .nutrient-table-head {
+      display: grid;
+      grid-template-columns: 130px 110px minmax(0, 1fr) 24px;
+      gap: 12px;
+      padding: 0 0 6px;
+      color: rgba(0, 0, 0, 0.5);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
     .nutrient-bars {
       display: flex;
       flex-direction: column;
@@ -816,16 +992,23 @@ interface RecipeFeedEntry {
     }
 
     .nutrient-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 130px 110px minmax(0, 1fr) 24px;
       align-items: center;
       gap: 12px;
     }
 
     .nutrient-label {
-      width: 120px;
       display: flex;
       flex-direction: column;
       font-size: 13px;
+      min-width: 0;
+    }
+
+    .unit {
+      font-weight: 400;
+      font-size: 11px;
+      color: rgba(0, 0, 0, 0.5);
     }
 
     .nutrient-code {
@@ -847,7 +1030,7 @@ interface RecipeFeedEntry {
     }
 
     .nutrient-bar-container {
-      flex: 1;
+      min-width: 0;
     }
 
     .target-range-label {
@@ -901,6 +1084,19 @@ interface RecipeFeedEntry {
     @media (max-width: 960px) {
       .builder-grid {
         grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .profile-layout {
+        grid-template-columns: 1fr;
+      }
+      .nutrient-table-head {
+        display: none;
+      }
+      .nutrient-row {
+        grid-template-columns: 90px 80px minmax(0, 1fr) 24px;
+        gap: 8px;
       }
     }
   `,
@@ -971,6 +1167,10 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
 
   selectedFeeds = computed(() =>
     this.feedEntries().filter((e) => e.selected && e.kgAsFed > 0),
+  );
+
+  chosenFeeds = computed(() =>
+    this.feedEntries().filter((e) => e.selected),
   );
 
   /**
@@ -1423,6 +1623,16 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
     const max =
       target.maxValue ?? (target.minValue ? target.minValue * 2 : 100);
     return Math.min((value / max) * 100, 100);
+  }
+
+  nutrientStatusCount(status: 'good' | 'warning' | 'danger'): number {
+    const result = this.rationResult();
+    if (!result) return 0;
+    return this.targets.filter(
+      (target) =>
+        result.nutrients[target.nutrientCode] !== undefined &&
+        this.getNutrientStatus(target) === status,
+    ).length;
   }
 
   getNutrientStatus(target: NutrientTarget): 'good' | 'warning' | 'danger' {
