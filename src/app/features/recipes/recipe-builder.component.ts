@@ -1079,19 +1079,19 @@ interface RecipeFeedEntry {
     }
 
     .scenario-content {
-      padding: 0 16px 16px;
+      padding: 4px 18px 18px;
     }
 
     .scenario-grid {
       display: grid;
-      grid-template-columns: minmax(170px, 1.2fr) 125px auto 125px auto;
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 16px 14px;
       align-items: start;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
     }
 
     .scenario-grid-target {
-      grid-template-columns: minmax(170px, 1.2fr) 95px 95px auto auto;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
     }
 
     .scenario-grid mat-form-field {
@@ -1179,7 +1179,7 @@ interface RecipeFeedEntry {
     .nutrient-table-head {
       display: grid;
       width: 100%;
-      grid-template-columns: minmax(140px, 1.1fr) 140px minmax(180px, 2fr) 28px;
+      grid-template-columns: minmax(140px, 1fr) minmax(200px, 1.6fr) minmax(180px, 2fr) 28px;
       gap: 16px;
       padding: 0 0 6px;
       color: rgba(0, 0, 0, 0.5);
@@ -1198,7 +1198,7 @@ interface RecipeFeedEntry {
     .nutrient-row {
       display: grid;
       width: 100%;
-      grid-template-columns: minmax(140px, 1.1fr) 140px minmax(180px, 2fr) 28px;
+      grid-template-columns: minmax(140px, 1fr) minmax(200px, 1.6fr) minmax(180px, 2fr) 28px;
       align-items: center;
       gap: 16px;
     }
