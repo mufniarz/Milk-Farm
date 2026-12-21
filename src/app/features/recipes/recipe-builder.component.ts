@@ -1178,8 +1178,9 @@ interface RecipeFeedEntry {
     /* Nutrient traffic-light rows */
     .nutrient-table-head {
       display: grid;
-      grid-template-columns: 130px 110px minmax(0, 1fr) 24px;
-      gap: 12px;
+      width: 100%;
+      grid-template-columns: minmax(140px, 1.1fr) 140px minmax(180px, 2fr) 28px;
+      gap: 16px;
       padding: 0 0 6px;
       color: rgba(0, 0, 0, 0.5);
       font-size: 11px;
@@ -1191,13 +1192,15 @@ interface RecipeFeedEntry {
       display: flex;
       flex-direction: column;
       gap: 14px;
+      width: 100%;
     }
 
     .nutrient-row {
       display: grid;
-      grid-template-columns: 130px 110px minmax(0, 1fr) 24px;
+      width: 100%;
+      grid-template-columns: minmax(140px, 1.1fr) 140px minmax(180px, 2fr) 28px;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
     }
 
     .nutrient-label {
