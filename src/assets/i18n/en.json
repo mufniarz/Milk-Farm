@@ -90,7 +90,15 @@
     "ANDF": "aNDF",
     "UNAVAILABLE": "Unavailable",
     "ANALYZE": "Analyze",
-    "VIEW_ANALYSIS": "View analysis"
+    "VIEW_ANALYSIS": "View analysis",
+    "COLUMNS": "Columns",
+    "COLUMNS_HELP": "Choose visible columns, then use the arrows to arrange them. Your choice is saved in this browser.",
+    "RESET_COLUMNS": "Reset columns",
+    "VISIBLE_COLUMNS": "Visible columns",
+    "HIDDEN_COLUMNS": "Add columns",
+    "ALL_COLUMNS_SHOWN": "All columns are visible.",
+    "MOVE_UP": "Move up",
+    "MOVE_DOWN": "Move down"
   },
   "RECIPES": {
     "TITLE": "Recipes",

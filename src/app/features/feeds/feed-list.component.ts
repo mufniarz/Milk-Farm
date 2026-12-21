@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -20,6 +21,12 @@ import { Feed } from '../../core/models/feed.model';
 import { FeedImportResult, parseFeedRows } from '../../core/utils/feed-import';
 import { FeedFormComponent } from './feed-form.component';
 import { FeedAnalysisComponent } from './feed-analysis.component';
+import {
+  MEASURED_FEED_NUTRIENTS,
+  FeedNutrientField,
+  buildFeedNutrientRows,
+  feedNutrientLabel,
+} from '../../core/utils/feed-nutrients';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
 @Component({
@@ -36,6 +43,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
+    MatCheckboxModule,
     MatChipsModule,
     MatDialogModule,
     MatSnackBarModule,
@@ -100,7 +108,54 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
             }}</mat-option>
           </mat-select>
         </mat-form-field>
+
+        <button mat-stroked-button type="button" (click)="columnPanelOpen = !columnPanelOpen">
+          <mat-icon>view_column</mat-icon>
+          {{ 'FEEDS.COLUMNS' | translate }}
+        </button>
       </div>
+
+      @if (columnPanelOpen) {
+        <div class="column-panel">
+          <div class="column-panel-head">
+            <div>
+              <strong>{{ 'FEEDS.COLUMNS' | translate }}</strong>
+              <p>{{ 'FEEDS.COLUMNS_HELP' | translate }}</p>
+            </div>
+            <button mat-button type="button" (click)="resetColumns()">{{ 'FEEDS.RESET_COLUMNS' | translate }}</button>
+          </div>
+          <div class="column-panel-grid">
+            <div>
+              <div class="column-list-title">{{ 'FEEDS.VISIBLE_COLUMNS' | translate }}</div>
+              @for (column of displayedColumns; track column; let i = $index) {
+                <div class="column-list-row">
+                  <mat-checkbox [checked]="true" (change)="toggleColumn(column, $event.checked)">
+                    {{ columnLabel(column) }}
+                  </mat-checkbox>
+                  <button mat-icon-button type="button" [disabled]="i === 0" (click)="moveColumn(i, -1)" [matTooltip]="'FEEDS.MOVE_UP' | translate">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" [disabled]="i === displayedColumns.length - 1" (click)="moveColumn(i, 1)" [matTooltip]="'FEEDS.MOVE_DOWN' | translate">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+            <div>
+              <div class="column-list-title">{{ 'FEEDS.HIDDEN_COLUMNS' | translate }}</div>
+              @if (hiddenColumns().length === 0) {
+                <p class="column-empty">{{ 'FEEDS.ALL_COLUMNS_SHOWN' | translate }}</p>
+              } @else {
+                @for (column of hiddenColumns(); track column) {
+                  <mat-checkbox [checked]="false" (change)="toggleColumn(column, $event.checked)">
+                    {{ columnLabel(column) }}
+                  </mat-checkbox>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      }
 
       @if (loading()) {
         <div class="loading-container">
@@ -145,35 +200,17 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
               </td>
             </ng-container>
 
-            <!-- Protein Column -->
-            <ng-container matColumnDef="proteina">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                {{ 'FEEDS.PROTEIN' | translate }}
-              </th>
-              <td mat-cell *matCellDef="let feed">
-                {{ feed.nutrients?.['proteina'] ?? '—' }}
-              </td>
-            </ng-container>
-
-            <!-- Starch Column -->
-            <ng-container matColumnDef="amido">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                {{ 'FEEDS.STARCH' | translate }}
-              </th>
-              <td mat-cell *matCellDef="let feed">
-                {{ feed.nutrients?.['amido'] ?? '—' }}
-              </td>
-            </ng-container>
-
-            <!-- aNDF Column -->
-            <ng-container matColumnDef="aNDF">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                {{ 'FEEDS.ANDF' | translate }}
-              </th>
-              <td mat-cell *matCellDef="let feed">
-                {{ feed.nutrients?.['aNDF'] ?? '—' }}
-              </td>
-            </ng-container>
+            @for (column of nutrientColumns; track column.code) {
+              <ng-container [matColumnDef]="column.code">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                  {{ columnLabel(column.code) }}
+                </th>
+                <td mat-cell *matCellDef="let feed">
+                  @let value = nutrientValue(feed, column.code);
+                  {{ value === null ? '—' : (value | number: '1.2-2') }}
+                </td>
+              </ng-container>
+            }
 
             <!-- Price Column -->
             <ng-container matColumnDef="pricePerKg">
@@ -304,6 +341,66 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
       min-width: 160px;
     }
 
+    .column-panel {
+      margin: -4px 0 16px;
+      padding: 16px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      background: #fafafa;
+    }
+
+    .column-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .column-panel-head p {
+      margin: 4px 0 0;
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+    }
+
+    .column-panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .column-list-title {
+      margin-bottom: 6px;
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .column-list-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-height: 40px;
+    }
+
+    .column-list-row mat-checkbox {
+      flex: 1;
+    }
+
+    .column-empty {
+      margin: 4px 0;
+      color: rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .column-panel-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .table-container {
       border-radius: 12px;
       overflow-x: auto;
@@ -373,17 +470,41 @@ export class FeedListComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
-  displayedColumns = [
+  nutrientColumns: FeedNutrientField[] = [
+    ...MEASURED_FEED_NUTRIENTS,
+    { code: 'NFC', labelIt: 'NFC', labelEn: 'NFC', unit: '% SS' },
+    { code: 'pectine', labelIt: 'Pectine', labelEn: 'Pectins', unit: '% SS' },
+    { code: 'emicellulosa', labelIt: 'Emicellulosa', labelEn: 'Hemicellulose', unit: '% SS' },
+    { code: 'ADF_aNDF', labelIt: 'ADF/aNDFom', labelEn: 'ADF/aNDFom', unit: '%' },
+    { code: 'uNDF_aNDF', labelIt: 'uNDFom/aNDFom', labelEn: 'uNDFom/aNDFom', unit: '%' },
+  ];
+
+  private readonly displayableColumns: string[] = [
     'name',
     'category',
+    'moisturePct',
+    ...this.nutrientColumns.map((column) => column.code),
+    'isAvailable',
+    'pricePerKg',
+    'actions',
+  ];
+
+  private readonly defaultColumns: string[] = [
+    'name',
+    'category',
+    'moisturePct',
     'proteina',
     'amido',
     'aNDF',
-    'pricePerKg',
-    'moisturePct',
+    'ee',
     'isAvailable',
+    'pricePerKg',
     'actions',
   ];
+
+  private readonly columnStorageKey = 'mf.feedList.columns.v1';
+  displayedColumns: string[] = [...this.defaultColumns];
+  columnPanelOpen = false;
 
   feeds = signal<Feed[]>([]);
   filteredFeeds = signal<Feed[]>([]);
@@ -393,6 +514,7 @@ export class FeedListComponent implements OnInit {
   categoryFilter = 'all';
 
   ngOnInit(): void {
+    this.restoreColumns();
     this.feedService.getFeeds().subscribe((feeds) => {
       this.feeds.set(feeds);
       this.applyFilter();
@@ -415,6 +537,77 @@ export class FeedListComponent implements OnInit {
     this.filteredFeeds.set(result);
   }
 
+  hiddenColumns(): string[] {
+    return this.displayableColumns.filter(
+      (column) => !this.displayedColumns.includes(column),
+    );
+  }
+
+  columnLabel(code: string): string {
+    const keys: Record<string, string> = {
+      name: 'FEEDS.NAME',
+      category: 'FEEDS.CATEGORY',
+      moisturePct: 'FEEDS.MOISTURE',
+      pricePerKg: 'FEEDS.PRICE_PER_KG',
+      isAvailable: 'FEEDS.AVAILABLE',
+      actions: 'COMMON.ACTIONS',
+    };
+    if (keys[code]) return this.translate.instant(keys[code]);
+    const field = this.nutrientColumns.find((column) => column.code === code);
+    return field
+      ? feedNutrientLabel(field, this.translate.currentLang() || 'en')
+      : code;
+  }
+
+  nutrientValue(feed: Feed, code: string): number | null {
+    return buildFeedNutrientRows(feed).find((row) => row.code === code)?.value ?? null;
+  }
+
+  toggleColumn(code: string, checked: boolean): void {
+    if (checked) {
+      if (!this.displayedColumns.includes(code)) this.displayedColumns = [...this.displayedColumns, code];
+    } else if (this.displayedColumns.length > 1) {
+      this.displayedColumns = this.displayedColumns.filter((column) => column !== code);
+    }
+    this.saveColumns();
+  }
+
+  moveColumn(index: number, direction: -1 | 1): void {
+    const target = index + direction;
+    if (target < 0 || target >= this.displayedColumns.length) return;
+    const columns = [...this.displayedColumns];
+    [columns[index], columns[target]] = [columns[target], columns[index]];
+    this.displayedColumns = columns;
+    this.saveColumns();
+  }
+
+  resetColumns(): void {
+    this.displayedColumns = [...this.defaultColumns];
+    this.saveColumns();
+  }
+
+  private restoreColumns(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.columnStorageKey) || 'null');
+      if (Array.isArray(saved)) {
+        const valid = saved.filter((column: unknown): column is string =>
+          typeof column === 'string' && this.displayableColumns.includes(column),
+        );
+        if (valid.length) this.displayedColumns = valid;
+      }
+    } catch {
+      // ignore malformed stored preferences
+    }
+  }
+
+  private saveColumns(): void {
+    try {
+      localStorage.setItem(this.columnStorageKey, JSON.stringify(this.displayedColumns));
+    } catch {
+      // preferences are optional
+    }
+  }
+
   sortData(sort: Sort): void {
     const data = [...this.filteredFeeds()];
     if (!sort.active || sort.direction === '') {
@@ -425,14 +618,12 @@ export class FeedListComponent implements OnInit {
     data.sort((a, b) => {
       const isAsc = sort.direction === 'asc';
       const key = sort.active;
-      const nutrientKey = ['proteina', 'amido', 'aNDF'].includes(key)
-        ? key
-        : null;
-      const valA = nutrientKey
-        ? (a.nutrients?.[nutrientKey] ?? -Infinity)
+      const isNutrient = this.nutrientColumns.some((column) => column.code === key);
+      const valA = isNutrient
+        ? (this.nutrientValue(a, key) ?? -Infinity)
         : (a[key as keyof Feed] as any);
-      const valB = nutrientKey
-        ? (b.nutrients?.[nutrientKey] ?? -Infinity)
+      const valB = isNutrient
+        ? (this.nutrientValue(b, key) ?? -Infinity)
         : (b[key as keyof Feed] as any);
       return (valA < valB ? -1 : valA > valB ? 1 : 0) * (isAsc ? 1 : -1);
     });
