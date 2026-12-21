@@ -602,7 +602,6 @@ interface RecipeFeedEntry {
                   <mat-panel-description>{{ 'RECIPES.SCENARIO_HELP' | translate }}</mat-panel-description>
                 </mat-expansion-panel-header>
                 <div class="scenario-content">
-                  <p class="section-hint">{{ 'RECIPES.SCENARIO_HELP' | translate }}</p>
                   <div class="scenario-grid">
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>{{ 'RECIPES.FEED' | translate }}</mat-label>
