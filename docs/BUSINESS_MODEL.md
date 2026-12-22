@@ -136,6 +136,8 @@ Open pricing questions raised in review — resolve in Phase 0:
 
 The old care plan becomes a support tier, not a separate retainer.
 
+**Support SLA caveat:** these response times assume business-hours coverage by one owner-operator. Four-hour Enterprise response and one-day Professional response may not be sustainable at weekends/holidays or as volume grows. Treat the tier times as aspirational service levels, not guaranteed contracts, and revisit before publishing them.
+
 ### 3.4 Trial — proposal
 
 - **14 days**, with Professional-level features so the user sees the ceiling.
@@ -151,8 +153,6 @@ Additional Phase 0/1 points:
 
 - **Minimal onboarding must ship in Phase 1**, even though the full wizard is Phase 5: sample data plus a dismissible three-step checklist (import feeds → set targets → calculate first recipe). Without it, trial churn may measure onboarding failure rather than market fit.
 - **Trial extensions:** no self-serve extension by default; an exception is manual and logged. Whether to offer a one-off extension is still a decision.
-- **Public page rewrite is a Phase 0 deliverable**: the current dairy page describes Path A (fixed quote, dedicated Firebase, accounts provisioned per farm) and would confuse trial visitors.
-- **Privacy/terms are Phase 1 deliverables**: privacy policy, trial terms, retention/deletion of dormant trials, GDPR-compliant analytics consent if analytics are added.
 
 **Proposed retention ladder** (needs confirmation; do not treat as implemented):
 
@@ -170,6 +170,7 @@ The exact dates and whether deletion is automatic are a product/legal decision. 
 **Trial email content is a Phase 0/early Phase 1 deliverable**, not only a schedule. The six emails (days 1, 3, 7, 13, 14 and 21) each need subject, body, CTA and transactional/marketing classification. Some CTA candidates: complete first feed import, calculate first own-data recipe, reply with questions, upgrade. No copy or owner exists yet.
 - **Public page rewrite is a Phase 0 deliverable**: the current dairy page describes Path A (fixed quote, dedicated Firebase, accounts provisioned per farm) and would confuse trial visitors. New page needs the three tiers, “Start free trial” CTA and “Contact sales” for Enterprise; owner is still unassigned.
 - **Privacy/terms are external legal work, not just implementation.** Budget roughly **€1,500–€5,000** and **2–4 weeks** of lawyer lead time for privacy policy, full terms of service, DPA template and retention policy. Start in Phase 0 so it is ready before Phase 1 ships. Analytics consent is technical implementation of that policy.
+- **Legal is a prerequisite for trial launch.** Minimum before public trial signup: privacy policy, trial terms of service and a deletion-request mechanism. If the lawyer is not ready by week 6, options are: delay launch; run an invitation-only trial while public terms are drafted; or launch a clearly flagged beta with provisional terms. **This is a Phase 0 decision; do not launch public trial signup without required privacy/terms.**
 - **Trial extension exception process:** not yet defined. At minimum, only an operator/Admin role can grant an extension; record who, when, how many days and why. Whether extensions are allowed at all remains open.
 
 ### 3.5 Target metrics — proposals to confirm
@@ -201,6 +202,8 @@ The repository does not record how many paying customers exist today, nor how ma
 
 **Enterprise visibility:** the public pricing page should include a “Contact sales” path for Enterprise; otherwise the dedicated offer exists only for people already in Nicola’s network.
 
+**Existing customer terms — proposal:** existing paying/dedicated customers keep their current Path A terms indefinitely unless they choose to move. Path B pricing applies to new signups. Alternative options are grandfathering into Professional at current pricing or migrating at a fixed transition date; recommendation is to leave existing customers unchanged.
+
 ---
 
 ## 4. Architecture and feature work required for Path B
@@ -226,7 +229,8 @@ The repository does not record how many paying customers exist today, nor how ma
 | Phase | Timeline | Deliverable | Exit criterion |
 |---|---|---|---|
 | **0 — Decision** | now | Confirm pricing, trial, metrics, trial feature set, existing-customer count | These proposals accepted or changed |
-| **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, **minimal onboarding checklist**, banner, expiry gating, analytics, email sequence, privacy/terms; `/register` becomes trial signup; public page rewritten | Can measure trial → paid conversion before billing exists |
+| **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, **minimal onboarding checklist**, banner, expiry gating, own-data first-calculation analytics; `/register` becomes trial signup; required privacy/terms ready | **Trial infrastructure live and measured** — signups flowing, first calculations tracked, trial state machine working. Trial launches end of week 6. |
+| **1.5 — Trial polish** | weeks 6–12 | Six-email sequence, remaining legal integration, public pricing page, extra analytics | Lands while trial measurement continues; does not block Phase 2 after gate |
 | **GATE** | measured at day **45–60** | **≥50 trial signups** in the cohort; trial→paid measured for 14-day trial + expiry | See gate outcome matrix below |
 | **2 — Billing** | after gate result; target weeks 12–16 | Stripe Checkout/Portal/webhooks, upgrade/downgrade, dunning, entitlement enforcement | A stranger can sign up, trial, pay and become paying without an operator |
 | **3 — Member management** | weeks 16–20 | Invitations, members list, roles, ownership transfer, farm deletion | A farm can self-manage its team |
@@ -245,9 +249,9 @@ The repository does not record how many paying customers exist today, nor how ma
 
 **Minimum viable Phase 1 (what must ship before the trial test):** trial state + banner + expiry gate, sample data, own-data first-calculation analytics, minimal onboarding checklist. **Phase 1.5 can follow without blocking trial launch:** six-email sequence, full legal pages if lawyer timeline slips (do not launch without required privacy/terms), public page rewrite, extra analytics. A 12-deliverable, four-week Phase 1 is optimistic for one developer; split it explicitly.
 
-**Timeline note:** the Phase 2 build window starts only after the gate closes. With Phase 1 shipping trial infrastructure around weeks 2–6 and a 14-day trial plus a 45–60-day measurement window, the gate is realistically at **weeks 12–16**. Downstream phases shifted accordingly; the original 4–6 month total should be re-estimated after Phase 0.
+**Timeline note:** Phase 1 build ends and the trial launches at **week 6**. The 14-day trial plus a 45–60-day measurement window puts the gate at **weeks 13–15**. Phase 2 begins only after that gate result. Calendar estimate: **Phases 0–3 to first paid customers ~5–6 months; full Path B including shared architecture and acquisition ~9–12 months.** Re-validate after Phase 0. Phase 1.5 work (below) lands in the weeks 6–12 gap without blocking the trial.
 
-**Referral program (not yet planned):** Phase 5 candidate — “refer a farm, get one month free” and `farm.referredBy` attribution. Optional, but the CAC assumption is referral-led.
+**Referral program (not yet planned):** Phase 5 candidate — “refer a farm, get one month free” and `farm.referredBy` attribution. Optional, but the CAC assumption is referral-led. Attribution/reward rules (who awards credit, whether it triggers on signup or conversion, shared referral links) need a separate design before implementation.
 
 **Phase 1 traffic requirement.** The gate needs at least **50 trial signups** in the measurement cohort. Rough Phase 0 estimate (to validate): Nicola's network 5–15, Google Ads 30–80 with €300–800 spend, organic search 0 in month one, referrals unreliable before there are customers. If traffic cannot reach 50, extend Phase 1 or invest in lead generation before interpreting conversion. Do not pass a gate on 5–10 friend-network signups.
 
@@ -272,6 +276,8 @@ The repository does not record how many paying customers exist today, nor how ma
 ---
 
 ## 7. Phase 0 — decisions before any code
+
+**Phase 0 owner and timeline:** assign one accountable person (product owner) to resolve these in a two-week session with a target date. Where a decision cannot be made, record it as deferred and proceed with the recommended default. The aim is to confirm the recommendations, not redesign the plan.
 
 These are blocking decisions, not implementation details:
 
