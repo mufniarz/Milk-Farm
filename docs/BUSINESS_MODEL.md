@@ -1,273 +1,239 @@
 # Milk Farm — business model and user management
 
 **Last reviewed:** 23 December 2026
-**Status:** descriptive analysis plus recommendations. Commercial direction is **not yet decided**; the only recorded product decisions are in ROLE_PERMISSIONS.md.
-**Scope:** how the product is sold, how accounts and farms are organised, and which parts of that model actually exist in the code today.
-
-This document separates three things that are easy to confuse:
-
-1. **the commercial offer** — what Milk Farm sells;
-2. **the access model** — who can do what inside a farm;
-3. **the current build** — what the application and Firestore rules implement.
+**Decision recorded:** **Path B — self-service SaaS** is confirmed by the product owner on 23 December 2026. The commercial offer, pricing, trial design, target metrics and roadmap below are **proposals for confirmation** unless a section explicitly says "recorded decision".
+**Implementation status:** the application still behaves as the Path A prototype described in sections 1–3. No Path B feature (trial state, billing, plans, invitations) has been coded yet.
 
 ---
 
-## 1. The commercial offer
+## 1. The decision in one page
 
-The only end-to-end description of the offer is the public sales page:
-[savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) (reviewed 22 Dec 2026).
+Milk Farm is now intended to be a **self-service, per-farm SaaS product** on a shared multi-tenant deployment.
 
-The page presents a services-led, own-cloud product: the customer gets the application on their own Firebase project and domain, with their data loaded. Two offers are shown:
+The recorded decision is:
 
-| Offer | What the customer gets | Commercial shape |
+- **Standard tier:** self-service signup and a shared multi-tenant Firebase project.
+- **Enterprise tier:** dedicated Firebase project/domain remains available as a manual premium option — the previous Path A handover model survives only there.
+- **Billing:** per-farm subscription, with a free trial as the entry point.
+- **Support:** bundled into the subscription tier; the Path A "care plan" retainer is no longer a separate product.
+- **Users:** a farm owner signs up; additional members are invited by the farm owner/admin in-app.
+- **Scale target:** 100+ farms without 100 Firebase projects.
+
+This replaces the earlier recommendation of a quote-led services business. The public page [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) (reviewed 22 Dec 2026) still describes the old Path A offer and must be rewritten before Path B is launched.
+
+---
+
+## 2. What is built today (the starting point)
+
+### 2.1 The current commercial offer — Path A
+
+The only end-to-end description of the offer is the public dairy page:
+
+| Offer | What is delivered | Commercial shape |
 |---|---|---|
-| **Farm** | Feed library imported, target ranges set, manual formulation and minimum-cost optimisation, pass/fail checks, Excel export in the existing layout, Italian + English interface, own Firebase project and domain, built/loaded/handed over. | **Fixed quote after a call.** Hosting and Firebase costs are paid by the customer directly. |
-| **Farm + care plan** | Everything in Farm plus ongoing: new feed analyses added, target ranges updated, small interface/export changes, bug fixes, two-business-day response. | **Monthly after handover**, month to month after an initial term. Larger changes are quoted separately. |
+| **Farm** | Feed library imported, targets set, manual formulation and optimisation, checks, Excel export, IT/EN, own Firebase project and domain. | Fixed quote after a call. Customer pays Firebase/hosting directly. |
+| **Farm + care plan** | The Farm plus new analyses, target updates, small changes, bug fixes, two-business-day response. | Monthly after handover; month-to-month after an initial term. |
+| Native store listing | App Store / Google Play submission. | Add-on, quoted per store submission. |
 
-Also stated on the page:
+The customer owns the project, domain and data; supplier access is scoped and removed at handover. **No prices, payments, plans or billing code exist in the repository.**
 
-- Native App Store / Google Play listing is an **add-on**, quoted per store submission; the web app already installs from the browser.
-- The customer **owns the Firebase project, domain and data**; the supplier gets scoped access to build/support and removes it at handover or on request.
-- There is **no public price list** and no mention of a free plan or trial.
+### 2.2 The access model (implemented)
 
-The page says accounts are **provisioned per farm**. That means the customer is a farm, not a user seat: there is no per-user, per-cow or per-month software licence described.
-
-> **What this means commercially:** revenue is a one-off implementation/setup quote plus an optional recurring care/support retainer — not self-service SaaS subscriptions. Invoicing and collection happen outside the app.
-
----
-
-## 2. The access model
-
-The authoritative permissions document is
-[ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md) (approved 20 December 2026). It describes intended access, not just the current implementation.
-
-### Objects in the system
+The authoritative permissions document is [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md) (approved 20 Dec 2026).
 
 | Object | Meaning |
 |---|---|
-| Firebase Auth user | A signed-in person. Email/password or Google sign-in. |
-| `users/{uid}` | The person's profile: name, email, language, and a legacy `farmId` fallback. |
-| `farms/{farmId}` | One customer farm. Holds the farm name and `ownerUid`. |
-| `farmMembers/{farmId}_{uid}` | The link between a user and a farm, with `role` and `status`. This is the authorization source for farm rules. |
-| Active farm | The farm currently selected in the client. All operational pages are scoped to it. |
+| Firebase Auth user | A signed-in person. Email/password or Google. |
+| `users/{uid}` | The person's profile. |
+| `farms/{farmId}` | One farm; includes the farm name and `ownerUid`. |
+| `farmMembers/{farmId}_{uid}` | The user↔farm link with `role` and `status`; the authorization source. |
+| Active farm | The farm currently selected by the client. |
 
-A user may hold several memberships. Consultants are the main expected multi-farm case. The client loads a user's active memberships, lets the user switch between them, and derives the active role from the selected membership. See [farm-context.service.ts](../src/app/core/services/farm-context.service.ts).
-
-### Roles
-
-| Role | In the product |
+| Role | Practical meaning |
 |---|---|
-| **Owner** | Full access to the operational pages. The farm document names this user. Billing, member management, ownership transfer and farm deletion are described as owner-level responsibilities, but are outside the 11-page surface and have no UI in this build. |
-| **Farm admin** | Same operational permissions as owner for the pages. |
-| **Consultant** | Editing access across feeds, recipes, formulation, scenarios, groups, inventory, loading and IOFC. Cannot edit target overrides, post skipped inventory loads, retry failures or save the default milk price. Invited to multiple farms by design. |
-| **Feeder-role account** | Restricted Dashboard summary only. It has no operational-page access. |
-| **Feeder name** | **Not a user login.** A feeder is a name recorded on a load by an owner, farm admin or consultant. |
+| **Owner** | Full operational access. Billing, member management, ownership transfer and farm deletion are owner-level but have no UI in this build. |
+| **Farm admin** | Same operational permissions as owner across the tested pages. |
+| **Consultant** | Edits nearly everything: feeds, recipes, builder, scenarios, groups, inventory, loading, IOFC. Cannot edit target overrides, post skipped loads, retry failures or save the default milk price. Can belong to several farms. |
+| **Feeder-role account** | Restricted Dashboard summary only; no operational access. |
+| **Feeder name** | **Not a login.** A name recorded on a load by an operator. |
 
-The complete page-by-page matrix — including the few actions consultants cannot perform — is in [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md). Do not duplicate or invent a second matrix here.
+Membership is the security boundary; every farm-scoped read/write in [firestore.rules](../firestore.rules) resolves the caller's membership for that farm. A complete page-by-page matrix is in [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md).
 
-### How a user gets access today
+### 2.3 How users get access today
 
-There are two distinct paths:
+**Self-service owner signup already exists.** `/register` and first Google login create a Firebase user, a new farm, an `owner` membership and a user profile — see [auth.service.ts](../src/app/core/services/auth.service.ts). Any reachable visitor can create a farm. There is no plan, trial, invite or payment.
 
-**A. Self-service owner signup — exists in the app**
+**Everything else is manual.** The data model has `farmMembers.status: invited | active | revoked` and `invitedBy`, but there is no invitation code or member-management UI. Firestore rules permit only a user's own `owner` membership to be created; membership `update`/`delete` are denied to clients. Adding an admin/consultant/feeder-role member is currently an operator/Admin SDK task.
 
-`/register` and the first Google sign-in create, in sequence:
+**Multi-farm** is supported client-side: a user can hold memberships in several farms and switch active farm. See [farm-context.service.ts](../src/app/core/services/farm-context.service.ts).
 
-1. a Firebase Auth user;
-2. a new farm with a random id;
-3. an `owner` membership for that user;
-4. a `users/{uid}` profile.
+### 2.4 What is missing for Path B
 
-The code is in [auth.service.ts](../src/app/core/services/auth.service.ts), under `register()` and `loginWithGoogle()`. The registration order (farm before owner membership) is covered by rules tests.
-
-This means **any reachable visitor can create a new farm and become its owner**. The current build does not ask for a payment, plan, invite or approval.
-
-**B. Provisioning a customer farm or an additional member — manual**
-
-There is no in-app invitation flow. The data model has `farmMembers.status: 'invited' | 'active' | 'revoked'` and `invitedBy`, but no code writes or accepts an invitation. Firestore rules allow a user to create only **their own `owner` membership**; `update` and `delete` of membership documents are denied to clients. Creating a farm admin, consultant or feeder-role membership is therefore an operator/Admin SDK task at present.
-
-This is the practical meaning of the sales page's "accounts are provisioned per farm": the customer's team memberships are set up by the supplier, not by an in-app team administrator.
-
-### What the app does enforce
-
-- Every farm-scoped read/write in [firestore.rules](../firestore.rules) resolves the caller's membership for the relevant farm.
-- A feed, recipe, group, inventory record, target override, feeding or report belongs to one `farmId`; cross-farm access is denied.
-- The UI hides or redirects based on the active role.
-- In the tested build, a feeder-role account can read its own `farmMembers` document and sees a restricted Dashboard; operational collections are denied at the rules level.
-- Membership is the security boundary: `farmMembers` is consulted rather than trusting a client-supplied farm id.
-
-### What is not built yet
-
-- **No member-management UI**: no list of a farm's members, no add/invite, accept/reject, change role, revoke or remove.
-- **No ownership transfer or farm-deletion UI.**
-- **No billing settings or plan view.**
-- **No invitation email / link / token flow**, despite the `invited` status field.
-- **No self-service "join a farm" flow.** A second account cannot request access from inside the app.
-- **No paid-plan gate** on registration or features.
+- No plan/trial/subscription field on a farm, no entitlement checks, no paywall.
+- No payment provider, checkout, customer portal, invoicing, dunning or tax handling.
+- No invitation or member management UI.
+- No farm-deletion or ownership-transfer flow.
+- No self-service onboarding wizard or sample-data seeding.
+- New signups still use a per-customer Firebase project by default; there is no shared multi-tenant deploy.
+- No product analytics for signup → first value → trial → paid.
 
 ---
 
-## 3. How the money works in the repository
+## 3. Path B target model (proposed)
 
-**There is no payment or billing implementation in the project.** A search for Stripe/Paddle/checkout/subscription/plan/entitlement in the application and functions returns nothing relevant. There are no plan fields on a farm or user and no paywall.
+### 3.1 Users and provisioning
 
-The commercial model is therefore currently:
+- **Owner:** signs up through the trial; becomes the farm owner.
+- **Admin / consultant / feeder-role account:** invited by an owner/admin with an email + role.
+- **Invitation flow:** create invitation doc with `{farmId, email, role, invitedBy, expiresAt, status: 'pending'}` → email link → invitee signs in or registers → membership becomes active → member appears in the farm's member list.
+- **Consultants** are invited separately by each farm; multi-farm access remains.
+- **Ownership transfer:** owner initiates to another member, with email confirmation.
+- **Farm deletion:** owner-initiated, typed-name confirmation, soft-delete window with restore, then hard delete.
+- No supplier/Admin-SDK provisioning except exceptions (billing dispute, compromised account).
 
-- **Sales:** a call, a scoped quote and a handover agreement.
-- **Delivery:** a configured application on the customer's own Firebase project and domain.
-- **Recurring revenue:** optional monthly care-plan work, invoiced outside the app.
-- **Upsells:** larger changes quoted separately; native app-store submissions quoted separately.
-- **Infrastructure:** the customer pays Google/Firebase directly.
+### 3.2 Plan and trial state (proposed fields)
 
-That is a **productised services business**: you are paid for configuration, customisation, hosting handover, support and ongoing improvements. The software is the vehicle, not a metered subscription.
+```ts
+farm.plan = 'trial' | 'starter' | 'professional' | 'enterprise'
+farm.trialStartedAt
+farm.trialEndsAt
+farm.trialFeatures = ['starter' … or the trial feature set]
+farm.stripeCustomerId
+farm.stripeSubscriptionId
+```
+
+The existing farm document may not have a `plan`. Existing farms should be mapped to an explicit tier during migration rather than silently losing access.
+
+### 3.3 Pricing — proposal, not yet approved
+
+Per farm, per month. Annual = ten monthly payments.
+
+| Tier | Monthly | Annual (10×) | Proposed limits | Included |
+|---|---:|---:|---|---|
+| **Starter** | €39 | €390 | ≤100 cows, 1 farm, 3 users | Feeds, recipes, formulation, targets, core reports |
+| **Professional** | €89 | €890 | ≤500 cows, 3 farms, 10 users | Everything in Starter + scenarios, accuracy, IOFC, advanced targets, exports, priority support |
+| **Enterprise** | €199 | €1,990 | Unlimited | Everything + dedicated Firebase project, multi-farm views, priority support, custom onboarding |
+
+These amounts and limits are the product owner's proposal. They have not been validated with customers or recorded as final. Growth should be handled by soft limits with a warning/grace period and then an upgrade; avoid per-cow enforcement.
+
+**Support is bundled:**
+
+- Starter: email, five-business-day response, help centre.
+- Professional: email, one-business-day response, help centre/in-app guides.
+- Enterprise: email + phone, four-hour response, dedicated contact.
+
+The old care plan becomes a support tier, not a separate retainer.
+
+### 3.4 Trial — proposal
+
+- **14 days**, with Professional-level features so the user sees the ceiling.
+- Seed **8–10 example feeds, one example recipe, one group and a sample target set**; mark them `sample: true`. First login must show a working farm, not an empty state.
+- Show a visible "14 days remaining" banner.
+- On expiry: **do not delete data**. Gate paid features and show upgrade CTA; allow a 30-day read-only grace period; after 90 days dormant but still preserved.
+- Require email verification before a paid upgrade.
+- Rate-limit signups by IP/email domain as an abuse guard.
+- Trial communication days 1, 3, 7, 13, 14 and 21; measure signup → first formulation → first target set → conversion.
+- `/register` remains public and becomes **Start free trial**. The old recommendation to close it is withdrawn because trial plan state, sample data and feature gates replace the need for a closed door.
+
+### 3.5 Target metrics — proposals to confirm
+
+| Metric | Year 1 | Year 2 | Note |
+|---|---:|---:|---|
+| Paying farms | 15 | 60 | planning target |
+| Trial → paid conversion | 20–25% | 30% | validate in Phase 1 before billing build |
+| Average subscription/farm/month | €80 | €110 | blended ARPU |
+| Annual churn | 25% | 15% | Year 1 likely worse; measure reality |
+| MRR at end | €1,200 | €6,600 | 15×80; 60×110 |
+| Support hours/paying farm/month | 0.5h | 0.3h | support must get cheaper per customer |
+| Setup fee | €0 | €0 | self-serve; Enterprise may be quoted |
+| Onboarding to first value | <30 min | <15 min | sample data + guided setup |
+| CAC | €50 | €30 | referral-led assumption |
+| Trial length | 14 days | 14 days | |
+
+**LTV warning:** `ARPU × 12 / annual churn` at €80/month and 25% churn gives **€3,840 gross-revenue LTV** (less gross margin), not €500. Reconcile the LTV target before using it in decisions. For a true SaaS measure, use gross-margin LTV and net revenue retention.
+
+The most important metric is **subscription retention** — the share of paying farms that are still paying after 12–24 months. If farms churn in six months, the price or the value is wrong.
+
+### 3.6 Existing customers — an unresolved input
+
+The repository does not record how many paying customers exist today, nor how many sit on dedicated Firebase projects. The roadmap below assumes new customers use shared multi-tenant and existing dedicated customers stay on Enterprise until they choose to migrate. Confirm the actual number before Phase 4.
 
 ---
 
-## 4. The gaps between the story and the build
+## 4. Architecture and feature work required for Path B
 
-| Question | Current reality | Risk / decision |
+| Workstream | What is required | Indicative effort |
+|---|---|---:|
+| Trial state + gating | Add plan/trial fields; enforce in UI, Cloud Functions **and** Firestore rules; trial banner; no data deletion | Phase 1 |
+| Sample data | Seeded feeds, recipe, group, targets on signup, clearly marked as examples | Phase 1 |
+| Analytics | Signup → first action → first formulation → trial → paid funnel; active days | Phase 1 |
+| Billing | Stripe products/prices, Checkout, Customer Portal, webhooks → plan state; dunning/tax handled by Stripe | 2–3 weeks |
+| Member management | Members list, invite, change role, revoke, pending invitations | 1–2 weeks |
+| Invitations | Invitation docs, email link, accept page, expiry/resend | with member management |
+| Shared deploy | All new farms in one Firebase project; existing dedicated farms stay Enterprise or migrate | Phase 4 |
+| Onboarding | Guided wizard: feeds → targets → first recipe → group → IOFC | Phase 5 |
+| Data protection | Export, deletion audit, GDPR processes; supplier access scope after handover | continuous |
+
+**Plan enforcement must be server-side as well as UI** — hiding a feature in Angular is not a paywall. Firestore rules and callable functions must check tier entitlements. Billing state should be driven only by verified Stripe webhooks.
+
+---
+
+## 5. Phased roadmap — proposal
+
+| Phase | Timeline | Deliverable | Exit criterion |
+|---|---|---|---|
+| **0 — Decision** | now | Confirm pricing, trial, metrics, trial feature set, existing-customer count | These proposals accepted or changed |
+| **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, banner, expiry gating, analytics, email sequence; `/register` becomes trial signup | Can measure trial → paid conversion before billing exists |
+| **GATE** | after 30 days of trials | 50–100 trial signups or equivalent | If >10% trial-to-paid, proceed; if <5%, reassess trial/value |
+| **2 — Billing** | weeks 6–10 | Stripe Checkout/Portal/webhooks, upgrade/downgrade, dunning, entitlement enforcement | A stranger can sign up, trial, pay and become paying without an operator |
+| **3 — Member management** | weeks 10–14 | Invitations, members list, roles, ownership transfer, farm deletion | A farm can self-manage its team |
+| **4 — Shared multi-tenant** | weeks 14–20 | New signups on shared deployment; migration path for dedicated customers | No new per-customer Firebase project |
+| **5 — Onboarding + acquisition** | weeks 20–30 | Onboarding wizard, public pricing page, help centre, case studies, optional paid acquisition | Growth does not depend on founder-led calls |
+
+Path B is an estimated **4–6 months of product work**. It should be gated: do not build Stripe before Phase 1 data shows the trial motion works.
+
+---
+
+## 6. Current reality vs Path B direction
+
+| Item | Current reality | Path B direction |
 |---|---|---|
-| Who can sign up? | Anyone reaching `/register` can create a farm and become owner. | If sales are quote-led, either turn off open signup, make it an invited/demo path, or explicitly treat it as a free trial. |
-| How do extra users join? | Operator creates memberships with Admin SDK. No invite flow. | A farm cannot safely self-serve its team; handbook currently describes a provisioning process rather than an in-app feature. |
-| Can a customer manage roles? | No. `farmMembers` update/delete are denied from the client. | Owner/admin need an admin surface, or this must remain a supplier-managed service. |
-| Is there a paid plan? | No plan, tax, payment, invoice or entitlement record anywhere in the app. | Revenue is offline. If recurring billing is expected in-app, that is new scope. |
-| What is the unit of sale? | A **farm** on its own Firebase project, not a user seat or a herd-size licence. | Keep that language consistent in sales, onboarding and pricing; do not describe it as per-user SaaS. |
-| Who owns the data and infrastructure? | The customer owns the Firebase project, domain and records; supplier access is scoped and removable. | This is a trust/sales advantage, but requires a clean handover and access-removal procedure. |
-| Is the product multi-tenant? | A user can belong to multiple farms and switch between them. | Useful for consultants, but there is no cross-farm reporting or consolidated billing. |
+| Public signup | Any visitor can create an owner farm at `/register`. | Keep open — becomes **trial signup**. Create farm in `trial` state with sample data and visible countdown. |
+| Extra users/roles | Admin SDK/operator provisioning only. | Build invitation flow + member list UI (Phase 3). |
+| Billing / plan | No billing, plan, entitlement or paywall. | Stripe integration (Phase 2); plan state on farm. |
+| Support | Path A care plan retainer. | Bundled support tiers; no separate retainer. |
+| Per-customer Firebase | Each farm has its own project in the Path A model. | New signups on shared multi-tenant (Phase 4); dedicated Firebase becomes Enterprise. |
+| Member management | No UI; roles seeded by operator. | Self-service member list and invitations. |
+| Ownership / farm deletion | No UI. | Build in Phase 3. |
+| Onboarding | Empty new farm on first login. | Sample data + guided wizard. |
+| App moat | Generic app and optimiser can be copied. | Compete on relationship, data, encoded knowledge; SaaS scale is added distribution, not a technical moat. |
 
 ---
 
-## 5. Suggested clarification for customers
+## 7. Decisions still needed
 
-If the question is "how does Milk Farm work commercially?", the clearest one-paragraph answer is:
+1. Confirm the **pricing tiers and limits** in §3.3 (or change them).
+2. Confirm the **14-day trial, sample data and expiry behaviour** in §3.4.
+3. Confirm the **target metrics** in §3.5 and correct the LTV figure.
+4. Confirm the **trial feature set** (the proposal is Professional-level during trial).
+5. Confirm **how many paying/dedicated customers exist today** and whether they migrate in Phase 4 or remain Enterprise.
+6. Choose the email provider for invitations and trial sequences (Stripe email for billing is separate).
+7. Confirm the privacy/GDPR handling for trial signups and data retention.
 
-> Milk Farm is set up as a service for one dairy farm at a time. The farm's data and application live in the farm's own Firebase project and domain. We import your feed library and target ranges, configure the optimiser and exports, and hand over the working system. After handover you can optionally keep a monthly care plan for new feed analyses, target updates, small changes and bug fixes. You pay Firebase/hosting costs directly. There is no per-seat subscription; users within a farm are given roles by the farm's administrator / during provisioning.
-
-That text is a proposed customer-facing summary; the public page is still the authoritative sales copy.
+Until these are answered, code work beyond Phase 1 trial infrastructure is speculative.
 
 ---
 
-## 6. Source map
+## 8. Sources
 
 | Topic | Where it lives |
 |---|---|
-| Approved roles, page permissions and the feeder-as-name definition | [docs/ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md) |
+| Approved roles, page permissions and feeder-as-name definition | [docs/ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md) |
 | Registration, first Google login, owner membership creation | [src/app/core/services/auth.service.ts](../src/app/core/services/auth.service.ts) |
-| Active farm, membership loading, farm switching, role helpers | [src/app/core/services/farm-context.service.ts](../src/app/core/services/farm-context.service.ts) |
-| Membership and tenant security rules | [firestore.rules](../firestore.rules) (search `match /farmMembers`, `match /farms`) |
-| Farm/user/membership models | [src/app/core/models/user.model.ts](../src/app/core/models/user.model.ts), [src/app/core/models/group.model.ts](../src/app/core/models/group.model.ts) |
+| Active farm, membership loading, farm switching | [src/app/core/services/farm-context.service.ts](../src/app/core/services/farm-context.service.ts) |
+| Membership and tenant rules | [firestore.rules](../firestore.rules) — search `match /farmMembers`, `match /farms` |
+| User/farm models | [src/app/core/models/user.model.ts](../src/app/core/models/user.model.ts), [src/app/core/models/group.model.ts](../src/app/core/models/group.model.ts) |
 | Login/register/reset routes | [src/app/app.routes.ts](../src/app/app.routes.ts) |
-| Commercial offer (external) | [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) |
+| Current public commercial offer (Path A) | [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) |
 
-
----
-
-## 7. Which business are we in? — the decision
-
-Two coherent businesses fit the current material. They imply different product work, pricing and sales.
-
-### Path A — services-led, high-touch (recommended fit)
-
-- A small number of farms, sold through a call and a fixed quote.
-- The customer gets the app on their own Firebase project and domain, with their data imported.
-- Optional monthly maintenance/support retainer for feed analyses, target updates, small changes and bug fixes.
-- No self-service signup; accounts are provisioned during onboarding.
-- Invoicing outside the app; no plan entitlements in software.
-- Success is measured by paying farms, margin per farm, renewal rate and referral flow — not by signups.
-
-On the evidence in this repository and the public offer, **Path A is the coherent option**: the sales page is quote-led, the deliverable is a handover, the customer owns the infrastructure, and there is no billing or plan code. This is a recommendation to confirm, not a decision already made.
-
-### Path B — self-service vertical SaaS
-
-- Many farms on a shared multi-tenant deployment.
-- In-app subscription, plans, entitlements, trials, payment and dunning.
-- Self-service signup and a working member/invite management surface.
-- The per-customer Firebase deployment would be replaced (or hidden behind a single control plane).
-- Support would need to be productised and measured against recurring revenue.
-
-Path B is a different product and company. The current build has some self-service DNA (public `/register`, multi-farm memberships) but none of the billing, entitlement, invitation or shared-deployment plumbing. **It would be misleading to describe the current app as SaaS.**
-
-### The current state sits between the two
-
-The app is more capable than a handover prototype (multi-farm memberships, roles, tenant rules), but the commercial motion is services. That mismatch is the main thing to resolve before adding features.
-
-### No-regret decision while the model is unresolved: close public signup
-
-`/register` (and first-time Google login) creates a new farm and an owner membership for any reachable visitor. In a quote-led model that produces orphan farms, confuses the funnel and gives strangers an owner account in your Firebase project.
-
-**Recommended immediate guard:** make `/register` unreachable in the deployed app (route guard or environment flag) and route "request access" to the sales contact. Invited/provisioned customers can sign in through Login; if an owner account still needs creating, the operator creates it. This is a small frontend change and can be reversed if Path B is chosen. It is not implemented in this document change.
-
----
-
-## 8. What success looks like (to agree)
-
-Numbers below are placeholders, not facts. Fill them in with the owner; otherwise the model is only descriptive.
-
-| Metric | Target (to agree) | Why it matters |
-|---|---|---|
-| Paying farms at end of period | ____ | Unit of sale is a farm. |
-| Setup fee — average | €____ | Covers configuration and handover. |
-| Care/support plan — monthly price | €____ | Recurring revenue. |
-| Share of farms on a care plan | ____% | Retention and recurring mix. |
-| Care-plan renewal rate | ____% | The main leading indicator of value after handover. |
-| Onboarding time to handover | ____ days | Delivery cost per farm. |
-| Support hours per farm per month | ____ h | Whether the care plan has margin. |
-| Cost per farm per month (Firebase, domain, ops) | €____ | Customer-paid directly in the current model, but still a constraint. |
-| Referrals / inbound per quarter | ____ | Sales repeatability. |
-
-A useful target statement would read: *"By [date], [N] paying farms, [M] on the care plan, average setup €[X], average monthly care €[Y], renewal [Z]%."* Until those fields exist, the commercial model remains a proposal rather than a plan.
-
-### Questions the repository cannot answer
-
-These are the missing business numbers, not missing code:
-
-- How many Italian dairy farms are realistic buyers, and how many can be reached through the current advisor relationship?
-- What is the average setup fee, care-plan fee and onboarding time?
-- Are care plans renewing? What is the average customer lifetime?
-- How did the current farms arrive — referral, Nicola's network, outreach? What is call-to-signed conversion?
-- How often do customers use the app after six months, and what do they stop using?
-
----
-
-## 9. Pricing structure (as described, not as built)
-
-The public page gives a structure but no amounts:
-
-| Component | What it buys | Timing | Where charged |
-|---|---|---|---|
-| **Farm setup** | Feed library import, targets, configuration, deploy on the customer's Firebase/domain, handover | Fixed quote after a call | Off-app: quote / invoice |
-| **Care plan** | New feed analyses, target updates, small UI/export changes, bug fixes, two-business-day response | Monthly after handover; month-to-month after initial term | Off-app: recurring invoice |
-| **Larger changes** | Scope beyond the care plan | Quoted before work | Off-app |
-| **Native store listing** | App Store / Google Play submission | Per store submission, quoted | Off-app |
-| **Firebase & hosting** | Infrastructure | Ongoing | Customer pays Google directly |
-
-There is no price list in the repository and no product tier/paywall. If pricing is private, keep it private in sales material — but this table is the structure the document/manual should use consistently.
-
-**Terminology note:** the public page calls it a "care plan". In substance it is a **maintenance and support retainer** — the work is consumed hours rather than a software licence. Calling it a support contract makes the economics clearer internally; sell it under the public name if that is the chosen brand.
-
----
-
-## 10. Current reality vs recommended direction
-
-| Item | Current reality | Direction |
-|---|---|---|
-| Public signup | Any visitor can create an owner farm at `/register`. | **Change now:** disable until the model is chosen; route to contact sales. |
-| Extra users/roles | Admin SDK/operator provisioning only; no invite UI. | Accept as a supplier-managed service in Path A (document the SLA), build invites only if moving toward Path B. |
-| Billing/plan enforcement | No billing, plan, entitlement or paywall in the app. | Accept for Path A — invoice offline and track metrics manually; build only for Path B. |
-| Care plan | Monthly maintenance/support work. | Price as a support retainer and track hours and renewals; do not present it as scalable recurring software revenue. |
-| Per-customer Firebase project | Each farm gets its own project, hosting and domain. | Keep for Path A, but standardise the deploy/upgrade path and measure ops cost per farm; this is the main scale ceiling. |
-| Member management | No UI; roles are seeded by operator. | Low priority for a small quote-led business; document what the supplier does during onboarding. |
-| Ownership / farm deletion | No UI; outline in role matrix. | Low priority; supplier can handle on request. |
-| App moat | Generic web app and optimiser can be copied. | Compete on relationship, encoded targets/data and service; do not pitch the app alone as defensible. |
-
-## 11. Decision record needed
-
-Before building more user or billing features, the owner should confirm:
-
-1. **Path A or Path B?** (recommendation: Path A on current evidence.)
-2. **Should `/register` be disabled now?** (recommendation: yes, pending the model decision.)
-3. **What are the target numbers in section 8?**
-4. **Is the care plan a maintenance retainer at a price that covers support hours?**
-5. **Who provisions a customer's users and owns their access changes?**
-
-Until these are answered, code work on invites, billing or plan gates is speculative.
+There is no billing/plan/invitation code in the repository and no recorded customer-count data. When those exist, link them here and update the status line.
