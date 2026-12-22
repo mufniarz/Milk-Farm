@@ -1,5 +1,7 @@
 # MilkFarm
 
+**Product and access overview:** see [docs/BUSINESS_MODEL.md](docs/BUSINESS_MODEL.md) for how milk farms, users, roles and the commercial offer are meant to work.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.27.
 
 ## Development server
