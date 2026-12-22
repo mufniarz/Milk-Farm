@@ -154,6 +154,24 @@ Additional Phase 0/1 points:
 - **Public page rewrite is a Phase 0 deliverable**: the current dairy page describes Path A (fixed quote, dedicated Firebase, accounts provisioned per farm) and would confuse trial visitors.
 - **Privacy/terms are Phase 1 deliverables**: privacy policy, trial terms, retention/deletion of dormant trials, GDPR-compliant analytics consent if analytics are added.
 
+**Proposed retention ladder** (needs confirmation; do not treat as implemented):
+
+| Day | State | User can do |
+|---|---|---|
+| 0–14 | Trial | Full trial features |
+| 14–44 | Read-only grace | View existing data, no new content; upgrade CTA |
+| 44–90 | Dormant | Log in and see preserved data; upgrade CTA prominent |
+| 90–180 | Abandoned | Email at day 90; data still preserved |
+| 180–365 | Deep archive | Email at day 180; data preserved |
+| 365+ | Deletion warning | “Data will be deleted in 30 days” email; delete unless user logs in |
+
+The exact dates and whether deletion is automatic are a product/legal decision. What is already stated is **no deletion at trial expiry and no forced deletion at day 90**.
+
+**Trial email content is a Phase 0/early Phase 1 deliverable**, not only a schedule. The six emails (days 1, 3, 7, 13, 14 and 21) each need subject, body, CTA and transactional/marketing classification. Some CTA candidates: complete first feed import, calculate first own-data recipe, reply with questions, upgrade. No copy or owner exists yet.
+- **Public page rewrite is a Phase 0 deliverable**: the current dairy page describes Path A (fixed quote, dedicated Firebase, accounts provisioned per farm) and would confuse trial visitors. New page needs the three tiers, “Start free trial” CTA and “Contact sales” for Enterprise; owner is still unassigned.
+- **Privacy/terms are external legal work, not just implementation.** Budget roughly **€1,500–€5,000** and **2–4 weeks** of lawyer lead time for privacy policy, full terms of service, DPA template and retention policy. Start in Phase 0 so it is ready before Phase 1 ships. Analytics consent is technical implementation of that policy.
+- **Trial extension exception process:** not yet defined. At minimum, only an operator/Admin role can grant an extension; record who, when, how many days and why. Whether extensions are allowed at all remains open.
+
 ### 3.5 Target metrics — proposals to confirm
 
 | Metric | Year 1 | Year 2 | Note |
@@ -165,7 +183,7 @@ Additional Phase 0/1 points:
 | MRR at end | €1,200 | €6,600 | 15×80; 60×110 |
 | Support hours/paying farm/month — steady state | 0.5h | 0.3h | support must get cheaper per customer |
 | Setup fee | €0 | €0 | self-serve; Enterprise may be quoted |
-| Onboarding to first value | <30 min | <15 min | **first value = user calculates at least one recipe** |
+| Onboarding to first value | <30 min | <15 min | **first value = user calculates a recipe using feeds they imported or created (not sample data)** |
 | CAC | €50 | €30 | referral-led assumption |
 | Trial length | 14 days | 14 days | |
 
@@ -173,7 +191,7 @@ Additional Phase 0/1 points:
 
 **LTV warning:** `ARPU × 12 / annual churn` at €80/month and 25% churn gives **€3,840 gross-revenue LTV** (less gross margin), not €500. Reconcile the LTV target before using it in decisions. For a true SaaS measure, use gross-margin LTV and net revenue retention. Typical vertical SaaS has 30–50% annual churn in Year 1; the 25% → 15% targets are ambitious and assume retention work is done, not automatic.
 
-**First-value definition:** the metric is **“calculated at least one recipe”**. Track (a) time from signup to first calculation and (b) the share of trials that ever calculate a recipe. A signup with only sample data is not first value. Everything after calculation is compounding value.
+**First-value definition:** the metric is **“calculated at least one recipe using the user’s own feeds”** — feeds they imported or created, not the seeded sample ingredients. A sample-data calculation is a tutorial step and is tracked separately. Track (a) time from signup to first own-data calculation and (b) the share of trials that ever calculate an own-data recipe. A signup with only sample data is not first value.
 
 The most important metric is **subscription retention** — the share of paying farms that are still paying after 12–24 months. If farms churn in six months, the price or the value is wrong.
 
@@ -209,13 +227,27 @@ The repository does not record how many paying customers exist today, nor how ma
 |---|---|---|---|
 | **0 — Decision** | now | Confirm pricing, trial, metrics, trial feature set, existing-customer count | These proposals accepted or changed |
 | **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, **minimal onboarding checklist**, banner, expiry gating, analytics, email sequence, privacy/terms; `/register` becomes trial signup; public page rewritten | Can measure trial → paid conversion before billing exists |
-| **GATE** | measured at day **45–60** | **≥50 trial signups** in the cohort; trial→paid measured for 14-day trial + expiry | If >10% trial-to-paid, proceed; if <5%, reassess trial/value. Extend or buy traffic if the sample is too small |
-| **2 — Billing** | weeks 6–10 | Stripe Checkout/Portal/webhooks, upgrade/downgrade, dunning, entitlement enforcement | A stranger can sign up, trial, pay and become paying without an operator |
-| **3 — Member management** | weeks 10–14 | Invitations, members list, roles, ownership transfer, farm deletion | A farm can self-manage its team |
-| **4 — Shared multi-tenant** | weeks 14–20 | New signups on shared deployment; migration path for dedicated customers | No new per-customer Firebase project |
-| **5 — Onboarding + acquisition** | weeks 20–30 | Onboarding wizard, public pricing page, help centre, case studies, optional paid acquisition | Growth does not depend on founder-led calls |
+| **GATE** | measured at day **45–60** | **≥50 trial signups** in the cohort; trial→paid measured for 14-day trial + expiry | See gate outcome matrix below |
+| **2 — Billing** | after gate result; target weeks 12–16 | Stripe Checkout/Portal/webhooks, upgrade/downgrade, dunning, entitlement enforcement | A stranger can sign up, trial, pay and become paying without an operator |
+| **3 — Member management** | weeks 16–20 | Invitations, members list, roles, ownership transfer, farm deletion | A farm can self-manage its team |
+| **4 — Shared multi-tenant** | weeks 20–26 | New signups on shared deployment; migration path for dedicated customers | No new per-customer Firebase project |
+| **5 — Onboarding + acquisition** | weeks 26–36 | Onboarding wizard, public pricing page, help centre, case studies, optional paid acquisition | Growth does not depend on founder-led calls |
 
-Path B is an estimated **4–6 months of product work**. It should be gated: do not build Stripe before Phase 1 data shows the trial motion works.
+**Gate outcome matrix** (prespecified; adjust thresholds in Phase 0):
+
+| Gate outcome | Interpretation | Action |
+|---|---|---|
+| ≥10% trial→paid | Trial motion works | Proceed to Phase 2 |
+| 5–10% | Marginal | Diagnose trial length, onboarding friction and pricing; iterate trial before billing |
+| 3–5% with high trial quality (users completing own-data onboarding) | Value is real, trial friction high | Fix onboarding; retest |
+| 3–5% with low trial quality (users bounce at signup) | Market may not self-serve | Reassess — Path B as lead-gen for Enterprise / Path A |
+| Fewer than 50 signups | Insufficient data | Extend Phase 1 or invest in traffic before reading conversion |
+
+**Minimum viable Phase 1 (what must ship before the trial test):** trial state + banner + expiry gate, sample data, own-data first-calculation analytics, minimal onboarding checklist. **Phase 1.5 can follow without blocking trial launch:** six-email sequence, full legal pages if lawyer timeline slips (do not launch without required privacy/terms), public page rewrite, extra analytics. A 12-deliverable, four-week Phase 1 is optimistic for one developer; split it explicitly.
+
+**Timeline note:** the Phase 2 build window starts only after the gate closes. With Phase 1 shipping trial infrastructure around weeks 2–6 and a 14-day trial plus a 45–60-day measurement window, the gate is realistically at **weeks 12–16**. Downstream phases shifted accordingly; the original 4–6 month total should be re-estimated after Phase 0.
+
+**Referral program (not yet planned):** Phase 5 candidate — “refer a farm, get one month free” and `farm.referredBy` attribution. Optional, but the CAC assumption is referral-led.
 
 **Phase 1 traffic requirement.** The gate needs at least **50 trial signups** in the measurement cohort. Rough Phase 0 estimate (to validate): Nicola's network 5–15, Google Ads 30–80 with €300–800 spend, organic search 0 in month one, referrals unreliable before there are customers. If traffic cannot reach 50, extend Phase 1 or invest in lead generation before interpreting conversion. Do not pass a gate on 5–10 friend-network signups.
 
@@ -250,6 +282,9 @@ These are blocking decisions, not implementation details:
 5. **Phase 1 traffic plan** — where 50+ trial signups come from; budget, channels and responsible owner. Without this the gate is statistically meaningless.
 6. **Minimal onboarding in Phase 1** — confirm the checklist ships with trial infrastructure rather than waiting for the Phase 5 wizard.
 7. **Trial measurement window** — confirm day 45–60 evaluation and the ≥50-signup requirement.
+8. **Public pricing page rewrite** — new page with three tiers, “Start free trial”, “Contact sales” for Enterprise; assign an owner and deadline before trial launch.
+9. **Trial retention ladder and email copy** — confirm the proposed day 14/44/90/180/365 states, the deletion policy, and draft the six trial emails.
+10. **Minimal Phase 1 scope** — confirm what ships before the gate versus Phase 1.5.
 
 Can be decided during Phase 1 rather than blocking: email provider for invitations/trial emails, Enterprise contact-sales path (a pricing page link is enough), exact GDPR/retention wording.
 
