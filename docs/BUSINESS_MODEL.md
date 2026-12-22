@@ -19,7 +19,13 @@ The recorded decision is:
 - **Users:** a farm owner signs up; additional members are invited by the farm owner/admin in-app.
 - **Scale target:** 100+ farms without 100 Firebase projects.
 
-This replaces the earlier recommendation of a quote-led services business. The public page [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) (reviewed 22 Dec 2026) still describes the old Path A offer and must be rewritten before Path B is launched.
+This replaces the earlier recommendation of a quote-led services business. The public page [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) (reviewed 22 Dec 2026) still describes the old Path A offer (quote, dedicated Firebase, provisioned accounts) and is a **Phase 0 deliverable** to rewrite before trial launch.
+
+---
+
+## 1.1 The Path B bet
+
+The central bet is that **Italian dairy farm owners will self-serve at enough volume to make a SaaS model work**. That is not established. Farmers are time-poor and often expect an adviser to handle software. If enough of them prefer a call, Path B becomes a lead-generation funnel for the Enterprise dedicated deployment, not a self-service business. The Phase 1 gate exists to test this: it is a market experiment, not only an implementation milestone. A gate based on 5–10 trials from one network would be statistically meaningless; see the traffic requirement in §5.
 
 ---
 
@@ -116,6 +122,12 @@ Per farm, per month. Annual = ten monthly payments.
 
 These amounts and limits are the product owner's proposal. They have not been validated with customers or recorded as final. Growth should be handled by soft limits with a warning/grace period and then an upgrade; avoid per-cow enforcement.
 
+Open pricing questions raised in review — resolve in Phase 0:
+
+- **IOFC is currently grouped with Professional.** IOFC is the headline value number for a farmer. Recommendation: include IOFC in **Starter** and keep scenarios/accuracy for Professional. Do not treat the current table as final.
+- **Consultants do not fit the farm-count limits:** Professional allows 3 farms, Enterprise is unlimited; a consultant with 5–10 farms falls between. Options: add a Consultant tier, let Professional have unlimited farms and differentiate by seats/support, or price multi-farm per farm. Undecided.
+- **Cow-count cliffs** at 100/500 create a jump. Consider removing cow limits and differentiating by features/seats, or base + per-cow overage. Soft limits only reduce the abruptness.
+
 **Support is bundled:**
 
 - Starter: email, five-business-day response, help centre.
@@ -135,6 +147,13 @@ The old care plan becomes a support tier, not a separate retainer.
 - Trial communication days 1, 3, 7, 13, 14 and 21; measure signup → first formulation → first target set → conversion.
 - `/register` remains public and becomes **Start free trial**. The old recommendation to close it is withdrawn because trial plan state, sample data and feature gates replace the need for a closed door.
 
+Additional Phase 0/1 points:
+
+- **Minimal onboarding must ship in Phase 1**, even though the full wizard is Phase 5: sample data plus a dismissible three-step checklist (import feeds → set targets → calculate first recipe). Without it, trial churn may measure onboarding failure rather than market fit.
+- **Trial extensions:** no self-serve extension by default; an exception is manual and logged. Whether to offer a one-off extension is still a decision.
+- **Public page rewrite is a Phase 0 deliverable**: the current dairy page describes Path A (fixed quote, dedicated Firebase, accounts provisioned per farm) and would confuse trial visitors.
+- **Privacy/terms are Phase 1 deliverables**: privacy policy, trial terms, retention/deletion of dormant trials, GDPR-compliant analytics consent if analytics are added.
+
 ### 3.5 Target metrics — proposals to confirm
 
 | Metric | Year 1 | Year 2 | Note |
@@ -144,19 +163,25 @@ The old care plan becomes a support tier, not a separate retainer.
 | Average subscription/farm/month | €80 | €110 | blended ARPU |
 | Annual churn | 25% | 15% | Year 1 likely worse; measure reality |
 | MRR at end | €1,200 | €6,600 | 15×80; 60×110 |
-| Support hours/paying farm/month | 0.5h | 0.3h | support must get cheaper per customer |
+| Support hours/paying farm/month — steady state | 0.5h | 0.3h | support must get cheaper per customer |
 | Setup fee | €0 | €0 | self-serve; Enterprise may be quoted |
-| Onboarding to first value | <30 min | <15 min | sample data + guided setup |
+| Onboarding to first value | <30 min | <15 min | **first value = user calculates at least one recipe** |
 | CAC | €50 | €30 | referral-led assumption |
 | Trial length | 14 days | 14 days | |
 
-**LTV warning:** `ARPU × 12 / annual churn` at €80/month and 25% churn gives **€3,840 gross-revenue LTV** (less gross margin), not €500. Reconcile the LTV target before using it in decisions. For a true SaaS measure, use gross-margin LTV and net revenue retention.
+**Support cost warning:** the first 3 months of a paying customer will realistically need up to **2 hours/month** of onboarding help. At a €50/hour internal cost that is €100/month against €80 ARPU — negative contribution for those months. Plan either a higher first-three-month price, a lower-touch setup, or accept the acquisition cost; 0.5h/month is a steady-state target, not a Year 1 average.
+
+**LTV warning:** `ARPU × 12 / annual churn` at €80/month and 25% churn gives **€3,840 gross-revenue LTV** (less gross margin), not €500. Reconcile the LTV target before using it in decisions. For a true SaaS measure, use gross-margin LTV and net revenue retention. Typical vertical SaaS has 30–50% annual churn in Year 1; the 25% → 15% targets are ambitious and assume retention work is done, not automatic.
+
+**First-value definition:** the metric is **“calculated at least one recipe”**. Track (a) time from signup to first calculation and (b) the share of trials that ever calculate a recipe. A signup with only sample data is not first value. Everything after calculation is compounding value.
 
 The most important metric is **subscription retention** — the share of paying farms that are still paying after 12–24 months. If farms churn in six months, the price or the value is wrong.
 
 ### 3.6 Existing customers — an unresolved input
 
-The repository does not record how many paying customers exist today, nor how many sit on dedicated Firebase projects. The roadmap below assumes new customers use shared multi-tenant and existing dedicated customers stay on Enterprise until they choose to migrate. Confirm the actual number before Phase 4.
+The repository does not record how many paying customers exist today, nor how many sit on dedicated Firebase projects. The roadmap assumes new customers use shared multi-tenant and existing dedicated customers stay on Enterprise until they choose to migrate. **This is a Phase 0 blocker:** confirm the count. With <5 dedicated customers, migration can be one-off scripts; with >5–10 it is a project with data export, auth migration, domain switch and decommission steps. If the count is unknown, no Phase 4 estimate is credible.
+
+**Enterprise visibility:** the public pricing page should include a “Contact sales” path for Enterprise; otherwise the dedicated offer exists only for people already in Nicola’s network.
 
 ---
 
@@ -171,8 +196,8 @@ The repository does not record how many paying customers exist today, nor how ma
 | Member management | Members list, invite, change role, revoke, pending invitations | 1–2 weeks |
 | Invitations | Invitation docs, email link, accept page, expiry/resend | with member management |
 | Shared deploy | All new farms in one Firebase project; existing dedicated farms stay Enterprise or migrate | Phase 4 |
-| Onboarding | Guided wizard: feeds → targets → first recipe → group → IOFC | Phase 5 |
-| Data protection | Export, deletion audit, GDPR processes; supplier access scope after handover | continuous |
+| Onboarding | Phase 1: sample data + dismissible checklist (feeds → targets → first recipe). Phase 5: full guided wizard → group → IOFC | Phase 1 / Phase 5 |
+| Data protection | Phase 1: privacy policy, terms, trial retention/deletion, analytics consent; continuous export/deletion audit and supplier access scope | Phase 1 + continuous |
 
 **Plan enforcement must be server-side as well as UI** — hiding a feature in Angular is not a paywall. Firestore rules and callable functions must check tier entitlements. Billing state should be driven only by verified Stripe webhooks.
 
@@ -183,14 +208,18 @@ The repository does not record how many paying customers exist today, nor how ma
 | Phase | Timeline | Deliverable | Exit criterion |
 |---|---|---|---|
 | **0 — Decision** | now | Confirm pricing, trial, metrics, trial feature set, existing-customer count | These proposals accepted or changed |
-| **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, banner, expiry gating, analytics, email sequence; `/register` becomes trial signup | Can measure trial → paid conversion before billing exists |
-| **GATE** | after 30 days of trials | 50–100 trial signups or equivalent | If >10% trial-to-paid, proceed; if <5%, reassess trial/value |
+| **1 — Trial infrastructure** | weeks 2–6 | Plan/trial state, sample data, **minimal onboarding checklist**, banner, expiry gating, analytics, email sequence, privacy/terms; `/register` becomes trial signup; public page rewritten | Can measure trial → paid conversion before billing exists |
+| **GATE** | measured at day **45–60** | **≥50 trial signups** in the cohort; trial→paid measured for 14-day trial + expiry | If >10% trial-to-paid, proceed; if <5%, reassess trial/value. Extend or buy traffic if the sample is too small |
 | **2 — Billing** | weeks 6–10 | Stripe Checkout/Portal/webhooks, upgrade/downgrade, dunning, entitlement enforcement | A stranger can sign up, trial, pay and become paying without an operator |
 | **3 — Member management** | weeks 10–14 | Invitations, members list, roles, ownership transfer, farm deletion | A farm can self-manage its team |
 | **4 — Shared multi-tenant** | weeks 14–20 | New signups on shared deployment; migration path for dedicated customers | No new per-customer Firebase project |
 | **5 — Onboarding + acquisition** | weeks 20–30 | Onboarding wizard, public pricing page, help centre, case studies, optional paid acquisition | Growth does not depend on founder-led calls |
 
 Path B is an estimated **4–6 months of product work**. It should be gated: do not build Stripe before Phase 1 data shows the trial motion works.
+
+**Phase 1 traffic requirement.** The gate needs at least **50 trial signups** in the measurement cohort. Rough Phase 0 estimate (to validate): Nicola's network 5–15, Google Ads 30–80 with €300–800 spend, organic search 0 in month one, referrals unreliable before there are customers. If traffic cannot reach 50, extend Phase 1 or invest in lead generation before interpreting conversion. Do not pass a gate on 5–10 friend-network signups.
+
+**Measurement window.** With a 14-day trial, a 30-day window does not allow the trial cohort to expire and convert. Run Phase 1 for 45–60 days and evaluate the cohort at **day 45–60** (14 days signup + 14-day trial + post-expiry conversion window). State the evaluation date in advance.
 
 ---
 
@@ -205,23 +234,26 @@ Path B is an estimated **4–6 months of product work**. It should be gated: do 
 | Per-customer Firebase | Each farm has its own project in the Path A model. | New signups on shared multi-tenant (Phase 4); dedicated Firebase becomes Enterprise. |
 | Member management | No UI; roles seeded by operator. | Self-service member list and invitations. |
 | Ownership / farm deletion | No UI. | Build in Phase 3. |
-| Onboarding | Empty new farm on first login. | Sample data + guided wizard. |
+| Onboarding | Empty new farm on first login. | Sample data + Phase 1 checklist; full wizard later. |
 | App moat | Generic app and optimiser can be copied. | Compete on relationship, data, encoded knowledge; SaaS scale is added distribution, not a technical moat. |
 
 ---
 
-## 7. Decisions still needed
+## 7. Phase 0 — decisions before any code
 
-1. Confirm the **pricing tiers and limits** in §3.3 (or change them).
-2. Confirm the **14-day trial, sample data and expiry behaviour** in §3.4.
-3. Confirm the **target metrics** in §3.5 and correct the LTV figure.
-4. Confirm the **trial feature set** (the proposal is Professional-level during trial).
-5. Confirm **how many paying/dedicated customers exist today** and whether they migrate in Phase 4 or remain Enterprise.
-6. Choose the email provider for invitations and trial sequences (Stripe email for billing is separate).
-7. Confirm the privacy/GDPR handling for trial signups and data retention.
+These are blocking decisions, not implementation details:
 
-Until these are answered, code work beyond Phase 1 trial infrastructure is speculative.
+1. **Pricing and IOFC placement** — confirm tiers/limits and whether IOFC belongs in Starter (recommendation) or Professional.
+2. **Trial feature set** — propose Professional-level features during the 14-day trial.
+3. **First-value definition** — confirm “calculated at least one recipe” and the two metrics in §3.5.
+4. **Existing paying/dedicated customers** — hard count and decision to migrate in Phase 4 or keep as Enterprise indefinitely. The migration mechanics (data export, auth migration, domain switch, decommission) depend on that number.
+5. **Phase 1 traffic plan** — where 50+ trial signups come from; budget, channels and responsible owner. Without this the gate is statistically meaningless.
+6. **Minimal onboarding in Phase 1** — confirm the checklist ships with trial infrastructure rather than waiting for the Phase 5 wizard.
+7. **Trial measurement window** — confirm day 45–60 evaluation and the ≥50-signup requirement.
 
+Can be decided during Phase 1 rather than blocking: email provider for invitations/trial emails, Enterprise contact-sales path (a pricing page link is enough), exact GDPR/retention wording.
+
+Nothing in this document overrides the recorded Path B decision or the approved role matrix.
 ---
 
 ## 8. Sources
