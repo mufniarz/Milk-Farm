@@ -1,6 +1,6 @@
 """Phase 2A billing status. Reads plan/seat state without any Stripe call."""
 from firebase_admin import firestore
-from firebase_functions import https_fn, options
+from firebase_functions import https_fn, scheduler_fn, options
 
 # Seat limits per plan. None = unlimited / not applicable.
 SEAT_LIMITS = {
@@ -69,3 +69,38 @@ def get_billing_status(req: https_fn.CallableRequest):
         "contractStartAt": _millis(bd.get("contractStartAt")),
         "contractEndAt": _millis(bd.get("contractEndAt")),
     }
+
+
+def recompute_seat_hold(db, farm_id):
+    """Recompute seatLimitExceeded for a farm. Returns the computed state."""
+    farm = db.collection("farms").document(farm_id).get()
+    if not farm.exists:
+        return None
+    fd = farm.to_dict() or {}
+    plan = fd.get("plan")
+    seat_limit = SEAT_LIMITS.get(plan, None)
+    active_seats = sum(
+        1 for m in db.collection("farmMembers").where("farmId", "==", farm_id).stream()
+        if (m.to_dict() or {}).get("status") == "active"
+    )
+    exceeded = seat_limit is not None and active_seats > seat_limit
+    db.collection("farms").document(farm_id).update({"seatLimitExceeded": exceeded})
+    return {"seatLimit": seat_limit, "activeSeats": active_seats, "seatLimitExceeded": exceeded}
+
+
+@scheduler_fn.on_schedule(
+    schedule="every 24 hours",
+    timezone=scheduler_fn.Timezone("Etc/UTC"),
+    region="europe-west1",
+    memory=options.MemoryOption.MB_256,
+    timeout_sec=120,
+)
+def seat_hold_refresh(event):
+    """Nightly recompute of seatLimitExceeded for limited-seat plans."""
+    db = firestore.client()
+    changed = 0
+    for doc in db.collection("farms").where("plan", "in", ["starter", "professional"]).stream():
+        result = recompute_seat_hold(db, doc.id)
+        if result and result["seatLimitExceeded"]:
+            changed += 1
+    return {"seatHeld": changed}

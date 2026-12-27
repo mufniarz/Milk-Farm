@@ -60,3 +60,18 @@ def test_billing_status_denies_nonmember():
     DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": "someoneelse"})
     with pytest.raises(https_fn.HttpsError):
         GET(_req(uid, farm_id))
+
+def test_recompute_seat_hold_sets_flag():
+    from billing import recompute_seat_hold
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": uid, "plan": "starter", "planStatus": "active"})
+    for i in range(4):
+        DB.document(f"farmMembers/{farm_id}_m{i}").set(
+            {"farmId": farm_id, "uid": f"m{i}", "role": "feeder", "status": "active"}
+        )
+    result = recompute_seat_hold(DB, farm_id)
+    assert result["seatLimit"] == 3
+    assert result["activeSeats"] == 4
+    assert result["seatLimitExceeded"] is True
+    assert DB.document(f"farms/{farm_id}").get().to_dict()["seatLimitExceeded"] is True
