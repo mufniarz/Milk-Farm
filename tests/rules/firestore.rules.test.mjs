@@ -779,3 +779,19 @@ test('trial active can write feeds; grace and dormant are read-only', async () =
   await assertFails(feed('f-trial-grace', 'feed-trial-grace'));
   await assertFails(feed('f-trial-dormant', 'feed-trial-dormant'));
 });
+
+test('analytics events are member-created, allowlisted, and client-read-denied', async () => {
+  const db = dbFor('owner');
+  await assertSucceeds(setDoc(doc(db, 'analyticsEvents', 'ev-ok'), {
+    uid: 'owner', farmId: 'f1', type: 'feed_created', data: {},
+  }));
+  await assertFails(setDoc(doc(db, 'analyticsEvents', 'ev-bad'), {
+    uid: 'owner', farmId: 'f1', type: 'not_allowed', data: {},
+  }));
+  await assertFails(getDoc(doc(db, 'analyticsEvents', 'ev-ok')));
+
+  const other = dbFor('other');
+  await assertFails(setDoc(doc(other, 'analyticsEvents', 'ev-out'), {
+    uid: 'other', farmId: 'f1', type: 'feed_created', data: {},
+  }));
+});

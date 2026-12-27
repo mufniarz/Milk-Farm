@@ -26,6 +26,7 @@ initialize_app()
 
 from start_trial import start_trial  # noqa: E402
 from expiry_job import trial_expiry_job  # noqa: E402
+from analytics import record_trial_event, record_first_own_recipe_saved  # noqa: E402
 
 
 @https_fn.on_call(

@@ -267,5 +267,31 @@ service cloud.firestore {
         && request.resource.data.farmId == resource.data.farmId;
       allow delete: if false;
     }
+
+    // ─── Analytics events ──────────────────────────────────────────────
+    // Phase 1B measurement. A farm member may append an allowlisted event
+    // for their own farm. No client reads; the gate report reads these via
+    // the Admin SDK only. Events are append-only.
+    match /analyticsEvents/{eventId} {
+      allow read: if false;
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.farmId is string
+        && request.resource.data.type in [
+          'trial_started',
+          'feed_created',
+          'feed_imported',
+          'recipe_saved',
+          'group_created',
+          'targets_viewed',
+          'first_own_recipe_saved',
+          'trial_expired',
+          'trial_converted',
+          'checkout_started',
+          'subscription_active'
+        ]
+        && isMember(request.resource.data.farmId);
+      allow update, delete: if false;
+    }
   }
 }

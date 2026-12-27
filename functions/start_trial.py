@@ -1,5 +1,6 @@
 """Phase 1A: create a trial farm, or return the existing one idempotently."""
 import datetime
+import uuid
 from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
@@ -67,4 +68,15 @@ def start_trial(req: https_fn.CallableRequest):
     }, merge=True)
     seed_sample_data(batch, farm_id, db)
     batch.commit()
+
+    # Phase 1B measurement: record the trial start event (Admin write, bypasses rules).
+    db.collection("analyticsEvents").document(uuid.uuid4().hex).set({
+        "uid": uid,
+        "farmId": farm_id,
+        "type": "trial_started",
+        "ts": firestore.SERVER_TIMESTAMP,
+        "data": {"plan": "trial"},
+        "source": "server",
+    })
+
     return {"farmId": farm_id, "isNew": True, "trialEndsAt": int(trial_ends.timestamp() * 1000)}
