@@ -310,3 +310,24 @@ Nothing in this document overrides the recorded Path B decision or the approved 
 | Current public commercial offer (Path A) | [savvyworker.com/dairy.html](https://savvyworker.com/dairy.html) |
 
 There is no billing/plan/invitation code in the repository and no recorded customer-count data. When those exist, link them here and update the status line.
+
+---
+
+## 9. Recorded decisions after plan review (27 December 2026)
+
+These decisions are now locked for implementation:
+
+- **Billing:** each farm has its own subscription; the farm owner pays. A consultant is an invited member and counts as one seat. No consultant-paid tier or multi-farm bundle.
+- **Trial abuse:** one trial per user and a 90-day cooldown per hashed normalised email, plus per-IP throttling on `start_trial`. Residual new-identity abuse is accepted and manually reviewed weekly during the gate window. An operator-only audit script can clear either the email cooldown or `trialUsedAt` for a legitimate case.
+- **Trial extension:** no self-serve extension; operator may grant one 7-day extension per farm, audited.
+- **Cancellation:** subscription cancellation enters the same 30-day read-only grace → dormant preservation path as trial expiry, with cancellation-specific messaging and winback emails at +7/+30/+90 days.
+- **Retention:** data is preserved indefinitely; deletion only on a verified request or owner-initiated farm deletion. The earlier day-365 “data will be deleted” row is superseded; day 365 is a “your data is preserved” re-engagement email.
+- **Trial/cancel email schedule:** days 1, 3, 7, 13, 14, 21, 44, 90, 180 and 365 for trials; cancellation +7/+30/+90. Day 365 is not a deletion warning.
+- **Onboarding:** Phase 1 checklist remains the fallback; the full wizard is not gate-blocked and replaces the checklist when ready. Only acquisition is gate-held.
+- **Stripe:** test mode on staging/internal only; production checkout disabled until signed catalog + live price IDs. Never show real trial users a test-mode checkout.
+- **External dairy page:** rewrite or redirect to `/pricing` is a hard prerequisite for public trial launch; otherwise launch invitation-only.
+- **Referral program:** deferred entirely — no attribution field or half-feature in this build.
+- **Enterprise:** operator sets `plan:'enterprise'`, `planStatus:'active'`, `billing.manualBilling:true`, contract dates and grants after signed contract; no Stripe checkout UI.
+- **Phase 4:** shared-tenant audit and hardening is not gate-held; only external-deployment migration is gated.
+- **Timeline:** Phase 0 weeks 0–2, Phase 1 weeks 2–6. Legal engagement starts Phase 0 and is on the critical path; if late, slip public launch or go invitation-only.
+- **Existing farms:** 4 current farms were migrated to `legacy` on 27 Dec 2026; see [phase0/README.md](phase0/README.md).
