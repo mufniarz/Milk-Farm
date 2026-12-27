@@ -10,6 +10,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from './core/services/auth.service';
 import { FarmContextService } from './core/services/farm-context.service';
+import { TrialBannerComponent } from './core/components/trial-banner.component';
+import { TrialBannerComponent } from './core/components/trial-banner.component';
 
 @Component({
   selector: 'mf-root',
@@ -26,6 +28,8 @@ import { FarmContextService } from './core/services/farm-context.service';
     MatButtonModule,
     MatMenuModule,
     TranslatePipe,
+    TrialBannerComponent,
+    TrialBannerComponent,
   ],
   template: `
     @if (authService.isAuthenticated()) {
@@ -175,6 +179,7 @@ import { FarmContextService } from './core/services/farm-context.service';
           </mat-toolbar>
 
           <main class="main-content">
+            <mf-trial-banner />
             <router-outlet />
           </main>
         </mat-sidenav-content>

@@ -791,5 +791,19 @@
     "FIELDS_TITLE": "Campi",
     "ROLES_TITLE": "Chi può usarlo",
     "DATA_TITLE": "Dati"
+  },
+  "TRIAL_BANNER": {
+    "DAYS_LEFT": "Il trial termina tra {{ days }} giorni",
+    "ENDS_TODAY": "Il tuo trial termina oggi",
+    "GRACE": "Il trial è terminato — sola lettura per 30 giorni",
+    "DORMANT": "Il trial è terminato",
+    "UPGRADE": "Passa a pagamento"
+  },
+  "SETUP": {
+    "TITLE": "Completa la configurazione della tua azienda",
+    "BODY": "Il tuo account ha bisogno di un'azienda prima di continuare.",
+    "RETRY": "Riprova",
+    "FAILED": "Impossibile completare la configurazione. Riprova.",
+    "SUPPORT": "Ancora problemi? Contatta l'assistenza."
   }
 }

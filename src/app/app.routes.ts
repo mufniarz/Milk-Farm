@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, operatorGuard, trialSignupGuard } from './core/guards/auth.guard';
+import { authGuard, guestGuard, operatorGuard, setupGuard, trialSignupGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -28,6 +28,12 @@ export const routes: Routes = [
       import('./features/auth/reset-password.component').then(
         (m) => m.ResetPasswordComponent
       ),
+  },
+  {
+    path: 'setup',
+    canActivate: [authGuard, setupGuard],
+    loadComponent: () =>
+      import('./core/components/setup.component').then((m) => m.SetupComponent),
   },
   {
     path: 'dashboard',

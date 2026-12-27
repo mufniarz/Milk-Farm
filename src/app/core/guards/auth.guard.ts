@@ -88,3 +88,26 @@ export const trialSignupGuard: CanActivateFn = async () => {
     return router.createUrlTree(['/login']);
   }
 };
+
+/**
+ * Route to /setup only when the user is authenticated and has no active
+ * membership. Wait for memberships to finish loading before redirecting.
+ */
+export const setupGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  const farmContext = inject(FarmContextService);
+
+  const firebaseUser = await firstValueFrom(user(auth).pipe(take(1)));
+  if (!firebaseUser) {
+    return router.createUrlTree(['/login']);
+  }
+
+  const started = Date.now();
+  while (farmContext.loading() && Date.now() - started < 5000) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return farmContext.memberships().length === 0
+    ? true
+    : router.createUrlTree(['/dashboard']);
+};

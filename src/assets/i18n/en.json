@@ -791,5 +791,19 @@
     "FIELDS_TITLE": "Fields",
     "ROLES_TITLE": "Who can use it",
     "DATA_TITLE": "Data"
+  },
+  "TRIAL_BANNER": {
+    "DAYS_LEFT": "Trial ends in {{ days }} day(s)",
+    "ENDS_TODAY": "Your trial ends today",
+    "GRACE": "Your trial has ended — read-only for 30 days",
+    "DORMANT": "Your trial has ended",
+    "UPGRADE": "Upgrade"
+  },
+  "SETUP": {
+    "TITLE": "Finish setting up your farm",
+    "BODY": "Your account needs a farm before you can continue.",
+    "RETRY": "Retry",
+    "FAILED": "Could not finish setup. Please try again.",
+    "SUPPORT": "Still having trouble? Contact support."
   }
 }

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
 import { LoginComponent } from './login.component';
 import { RegisterComponent } from './register.component';
 import { ResetPasswordComponent } from './reset-password.component';
@@ -21,6 +22,7 @@ describe('Auth pages have no in-app Guide', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: AuthService, useValue: authStub },
+        { provide: FirebaseFirestorePort, useValue: { doc: () => ({}), getDoc: () => Promise.resolve({ exists: () => true, data: () => ({ phase1Trial: false }) }) } },
       ],
     });
   });

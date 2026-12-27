@@ -11,7 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
-import { Firestore, doc, getDoc } from '@angular/fire/firestore';
+import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
 
 @Component({
   selector: 'mf-login',
@@ -250,7 +250,7 @@ import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 })
 export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
-  private firestore = inject(Firestore, { optional: true });
+  private firestorePort = inject(FirebaseFirestorePort);
   signupEnabled = signal(false);
 
   email = '';
@@ -275,9 +275,8 @@ export class LoginComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    if (!this.firestore) return;
     try {
-      const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
+      const flags = await this.firestorePort.getDoc(this.firestorePort.doc('system/featureFlags'));
       this.signupEnabled.set(flags.data()?.['phase1Trial'] === true);
     } catch {
       this.signupEnabled.set(false);

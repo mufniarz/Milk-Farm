@@ -270,9 +270,9 @@ test('feed farmId is immutable on update', async () => {
   );
 });
 
-test('owner can create their own owner membership, but not for another farm', async () => {
+test('owner membership creation is server-only', async () => {
   const owner = dbFor('owner');
-  await assertSucceeds(
+  await assertFails(
     setDoc(doc(owner, 'farmMembers', 'f2_owner'), {
       farmId: 'f2',
       uid: 'owner',
@@ -491,26 +491,16 @@ test('the retry-scan heartbeat is authenticated-read and client-write-denied', a
 });
 
 
-test('registration creates the farm before the owner membership', async () => {
+test('registration farm and owner-membership creation is server-only', async () => {
   const owner = dbFor('owner');
-  // Membership first is denied: the farm must exist with ownerUid = uid.
   await assertFails(
-    setDoc(doc(owner, 'farmMembers', 'f3_owner'), {
-      farmId: 'f3',
-      uid: 'owner',
-      role: 'owner',
-      status: 'active',
-      invitedBy: null,
-    }),
-  );
-  await assertSucceeds(
     setDoc(doc(owner, 'farms', 'f3'), {
       id: 'f3',
       name: 'Farm 3',
       ownerUid: 'owner',
     }),
   );
-  await assertSucceeds(
+  await assertFails(
     setDoc(doc(owner, 'farmMembers', 'f3_owner'), {
       farmId: 'f3',
       uid: 'owner',
