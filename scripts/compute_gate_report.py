@@ -56,6 +56,11 @@ def main():
     report = {
         "cohort": {"start": args.start, "end": args.end},
         "total": len(trials),
+        "metrics": {
+            "serverReliable": ["trial_started", "trial_expired", "trial_converted", "subscription_active"],
+            "clientReported": ["feed_created", "feed_imported", "targets_viewed", "recipe_saved", "group_created"],
+            "firstValueSourceOfTruth": "farms/{farmId}.firstOwnRecipeSavedAt",
+        },
         "firstValue": 0,
         "expired": 0,
         "converted": 0,
@@ -86,6 +91,8 @@ def main():
         print(f"- expired: {report['expired']}")
         print(f"- converted: {report['converted']}")
         print(f"- conversion rate: {report['converted'] / report['total'] * 100:.1f}%" if report["total"] else "- conversion rate: n/a")
+        print(f"- first value source of truth: farms/{{farmId}}.firstOwnRecipeSavedAt")
+        print("- server-reliable: trial_started, trial_expired, trial_converted, subscription_active")
     else:
         print(json.dumps(report, indent=2))
 

@@ -269,7 +269,8 @@ service cloud.firestore {
     }
 
     // ─── Analytics events ──────────────────────────────────────────────
-    // Phase 1B measurement. A farm member may append an allowlisted event
+    // Phase 1B measurement. Keep the allowlist in sync with
+    // functions/analytics.py ALLOWED_EVENT_TYPES. A farm member may append an allowlisted event
     // for their own farm. No client reads; the gate report reads these via
     // the Admin SDK only. Events are append-only.
     match /analyticsEvents/{eventId} {

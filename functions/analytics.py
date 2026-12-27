@@ -9,6 +9,7 @@ import uuid
 from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
+# Keep this list in sync with the analyticsEvents allowlist in firestore.rules.
 ALLOWED_EVENT_TYPES = {
     "trial_started",
     "feed_created",

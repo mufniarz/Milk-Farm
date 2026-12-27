@@ -132,6 +132,7 @@ export class FeedService {
       }
 
       await batch.commit();
+      this.trialEvent.record('feed_imported', farmId, { count: feeds.length });
       return feeds.length;
     } finally {
       this.loading.set(false);

@@ -15,6 +15,7 @@ import { AnimalGroupId } from '../../core/models/recipe.model';
 import { EffectiveNutrientTarget } from '../../core/models/nutrient.model';
 import { TargetService } from '../../core/services/target.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
+import { TrialEventService } from '../../core/services/trial-event.service';
 import { isFibreBelowReference } from '../../core/utils/target-safety';
 
 interface TargetDraft {
@@ -299,6 +300,7 @@ export class TargetsComponent implements OnInit {
   private farmContext = inject(FarmContextService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
+  private trialEvent = inject(TrialEventService);
 
   animalGroupId: AnimalGroupId = 'lactating';
   targets: EffectiveNutrientTarget[] = [];
@@ -322,6 +324,10 @@ export class TargetsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
+    const farmId = this.farmContext.activeFarmId();
+    if (farmId) {
+      this.trialEvent.record('targets_viewed', farmId, { animalGroupId: this.animalGroupId });
+    }
   }
 
   async load(): Promise<void> {
