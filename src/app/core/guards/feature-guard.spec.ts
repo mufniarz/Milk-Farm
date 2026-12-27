@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { featureGuard } from './auth.guard';
 import { FarmContextService } from '../services/farm-context.service';
@@ -17,7 +17,7 @@ describe('featureGuard', () => {
     TestBed.overrideProvider(FarmContextService, { useValue: stubContext(true, true) });
     const router = { createUrlTree: jasmine.createSpy().and.returnValue('tree') };
     TestBed.overrideProvider(Router, { useValue: router });
-    const result = await TestBed.runInInjectionContext(() => featureGuard('scenarios')({} as any, {} as any));
+    const result = await TestBed.runInInjectionContext(() => featureGuard('scenarios')({} as any, {} as any) as Promise<any>);
     expect(result).toBe(true);
   });
 
@@ -25,8 +25,20 @@ describe('featureGuard', () => {
     TestBed.overrideProvider(FarmContextService, { useValue: stubContext(true, false) });
     const router = { createUrlTree: jasmine.createSpy().and.returnValue('tree') };
     TestBed.overrideProvider(Router, { useValue: router });
-    const result = await TestBed.runInInjectionContext(() => featureGuard('scenarios')({} as any, {} as any));
+    const result = await TestBed.runInInjectionContext(() => featureGuard('scenarios')({} as any, {} as any) as Promise<any>);
     expect(router.createUrlTree).toHaveBeenCalledWith(['/dashboard']);
-    expect(result as any).toBe('tree');
+    expect(result).toBe('tree');
   });
+
+  it('resolves to the dashboard redirect after the grant-load timeout instead of hanging', fakeAsync(() => {
+    TestBed.overrideProvider(FarmContextService, { useValue: stubContext(false, false) });
+    const router = { createUrlTree: jasmine.createSpy().and.returnValue('tree') };
+    TestBed.overrideProvider(Router, { useValue: router });
+    let result: unknown;
+    (TestBed.runInInjectionContext(() => featureGuard('scenarios')({} as any, {} as any) as Promise<any>)).then((r) => (result = r));
+    tick(15000);
+    flushMicrotasks();
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/dashboard']);
+    expect(result).toBe('tree');
+  }));
 });
