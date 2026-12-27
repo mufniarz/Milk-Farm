@@ -18,6 +18,7 @@ import {
   getDoc,
 } from '@angular/fire/firestore';
 import { Router } from '@angular/router';
+import { Functions, httpsCallable } from '@angular/fire/functions';
 import { UserProfile } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +26,7 @@ export class AuthService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
   private router = inject(Router);
+  private functions = inject(Functions);
 
   /** Current Firebase user (observable converted to signal) */
   private _currentUser = signal<User | null>(null);
@@ -103,6 +105,19 @@ export class AuthService {
     this._userProfile.set(profile);
 
     this.router.navigate(['/dashboard']);
+  }
+
+  /**
+   * Phase 1A trial signup. The server owns farm creation and sample data.
+   * The route guard is UX only; start_trial checks phase1Trial server-side.
+   */
+  async startTrial(marketingConsent: boolean): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
+    const callable = httpsCallable<{ marketingConsent: boolean }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
+      this.functions,
+      'start_trial',
+    );
+    const result = await callable({ marketingConsent });
+    return result.data;
   }
 
   /**
