@@ -13,6 +13,7 @@ import { Feed } from '../../core/models/feed.model';
 import { Recipe } from '../../core/models/recipe.model';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 import { OnboardingChecklistComponent } from '../../core/components/onboarding-checklist.component';
+import { BillingStatusComponent } from '../../core/components/billing-status.component';
 
 @Component({
   selector: 'mf-dashboard',
@@ -26,6 +27,7 @@ import { OnboardingChecklistComponent } from '../../core/components/onboarding-c
     TranslatePipe,
     PageGuideComponent,
     OnboardingChecklistComponent,
+    BillingStatusComponent,
   ],
   template: `
     <div class="dashboard">
@@ -36,6 +38,8 @@ import { OnboardingChecklistComponent } from '../../core/components/onboarding-c
       <mf-page-guide page="dashboard" />
 
       <mf-onboarding-checklist />
+
+      <mf-billing-status />
 
       <!-- Stats Cards -->
       @if (canOperate()) {

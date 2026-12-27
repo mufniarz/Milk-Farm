@@ -16,6 +16,16 @@ def _error(code, message):
     return https_fn.HttpsError(code=code, message=message)
 
 
+def _require_owner(uid, farm_id):
+    db = firestore.client()
+    member = db.collection("farmMembers").document(f"{farm_id}_{uid}").get()
+    if not member.exists or (member.to_dict() or {}).get("status") != "active":
+        raise _error(https_fn.FunctionsErrorCode.PERMISSION_DENIED, "No active membership on this farm.")
+    if (member.to_dict() or {}).get("role") != "owner":
+        raise _error(https_fn.FunctionsErrorCode.PERMISSION_DENIED, "Only the owner can start checkout.")
+    return db
+
+
 def _millis(value):
     if value is None:
         return None
@@ -104,3 +114,19 @@ def seat_hold_refresh(event):
         if result and result["seatLimitExceeded"]:
             changed += 1
     return {"seatHeld": changed}
+
+
+@https_fn.on_call(region="europe-west1", timeout_sec=30, memory=options.MemoryOption.MB_256)
+def create_checkout_session(req: https_fn.CallableRequest):
+    """2A stub. 2B replaces this with a real Stripe Checkout session."""
+    if req.auth is None:
+        raise _error(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Sign in required.")
+    uid = req.auth.uid
+    data = req.data or {}
+    farm_id = (data.get("farmId") or "").strip()
+    if not farm_id:
+        raise _error(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "farmId is required.")
+    _require_owner(uid, farm_id)
+    # Not wired to Stripe yet: report unavailable rather than error, so the
+    # upgrade UI can render its "unavailable until checkout complete" state.
+    return {"available": False, "url": None}
