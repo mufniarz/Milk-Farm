@@ -38,9 +38,10 @@ service cloud.firestore {
     // already read-only even if a scheduled job has not flipped planStatus yet.
     function isWriteableState(farmId) {
       let farm = get(/databases/$(database)/documents/farms/$(farmId)).data;
-      if (farm.plan == 'legacy') return true;
-      if (farm.planStatus == 'trial') return request.time < farm.trialEndsAt;
-      return farm.planStatus == 'active' || farm.planStatus == 'past_due';
+      return farm.plan == 'legacy'
+        || (farm.planStatus == 'trial' && request.time < farm.trialEndsAt)
+        || farm.planStatus == 'active'
+        || farm.planStatus == 'past_due';
     }
 
     // Public rollout flags are safe to read for the signup gate.
