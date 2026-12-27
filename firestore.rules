@@ -22,6 +22,10 @@ service cloud.firestore {
 
     // `all: true` is the legacy/enterprise sentinel. Check it BEFORE the
     // per-feature key so future features are included without a backfill.
+    // ENTITLEMENTS ONLY: hasFeature does not check trial/grace lifecycle.
+    // Phase 1 gated writes must additionally require isWriteableState(farmId)
+    // (trial in time, active/past_due, not grace/dormant). Do not rely on
+    // hasFeature alone once trial state exists.
     function hasFeature(farmId, feature) {
       let grants = get(/databases/$(database)/documents/farms/$(farmId)).data.featureGrants;
       return grants != null && (grants.all == true || grants[feature] == true);

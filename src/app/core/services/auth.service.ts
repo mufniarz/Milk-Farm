@@ -144,6 +144,13 @@ export class AuthService {
     const snapshot = await getDoc(userRef);
 
     if (!snapshot.exists()) {
+      // New Google user — creating a farm is the trial-signup path. Keep it
+      // closed until Phase 1; existing Google users still sign in normally.
+      const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
+      if (flags.data()?.['phase1Trial'] !== true) {
+        await signOut(this.auth);
+        throw new Error('Trial signup is not open yet.');
+      }
       // New Google user — create farm and profile
       const farmId = crypto.randomUUID();
       const farmRef = doc(this.firestore, 'farms', farmId);

@@ -683,3 +683,56 @@ test('a farm without the feeds grant cannot write feeds', async () => {
     }),
   );
 });
+
+async function addGrantFixture(farmId, featureGrants) {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'farms', farmId), {
+      name: farmId,
+      ownerUid: 'owner',
+      plan: 'starter',
+      planStatus: 'active',
+      ...(featureGrants === undefined ? {} : { featureGrants }),
+    });
+    await setDoc(doc(db, 'farmMembers', `${farmId}_owner`), {
+      farmId,
+      uid: 'owner',
+      role: 'owner',
+      status: 'active',
+      invitedBy: null,
+    });
+  });
+}
+
+test('hasFeature: all:true wins over a false per-feature key', async () => {
+  await addGrantFixture('f-all-wins', { all: true, feeds: false });
+  const db = dbFor('owner');
+  await assertSucceeds(
+    setDoc(doc(db, 'feeds', 'feed-all-wins'), {
+      farmId: 'f-all-wins', name: 'Allowed', category: 'forage',
+      pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
+    }),
+  );
+});
+
+test('hasFeature: empty grants deny a feed write', async () => {
+  await addGrantFixture('f-empty-grants', {});
+  const db = dbFor('owner');
+  await assertFails(
+    setDoc(doc(db, 'feeds', 'feed-empty'), {
+      farmId: 'f-empty-grants', name: 'Denied', category: 'forage',
+      pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
+    }),
+  );
+});
+
+test('hasFeature: missing featureGrants denies a feed write', async () => {
+  await addGrantFixture('f-missing-grants', undefined);
+  const db = dbFor('owner');
+  await assertFails(
+    setDoc(doc(db, 'feeds', 'feed-missing'), {
+      farmId: 'f-missing-grants', name: 'Denied', category: 'forage',
+      pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
+    }),
+  );
+});

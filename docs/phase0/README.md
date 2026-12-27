@@ -74,3 +74,12 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - New rules tests: legacy `all: true` feed write succeeds; a farm with `featureGrants: { all: false, feeds: false }` feed write is denied. Rules tests now 33/33.
 - Remaining feature-gated collections will use the same helper when their entitlement definitions are finalized; do not add a direct `grants[feature]` check.
 - Remaining phase-state fixtures (active trial, grace, dormant, active paid, enterprise manual, cancelled, seat over limit) are not added yet.
+
+## Google path and remaining farm-creation rules (27 Dec 2026)
+
+- `AuthService.loginWithGoogle` now checks `phase1Trial` before creating a first farm. Existing Google users still sign in; a new Google Auth user is signed out with “Trial signup is not open yet.”
+- Login page hides the “Register” link while the flag is false (it loads `system/featureFlags` on init).
+- **Farm creation rules are still client-allowed in `firestore.rules`** (ownerUid must equal the caller; owner self-membership create). This was intentionally deferred to the Phase 1 `start_trial` refactor: with `/register` and first-time Google farm creation both closed there is no UI path, but a direct Firestore API call could still create a plan-less farm. Phase 1 must change BOTH farm create and owner self-membership create to server-only, and update the registration/membership rules tests then. Do not treat the register route guard as the security boundary.
+- `hasFeature` comment warns that it checks entitlements, not lifecycle; Phase 1 gated writes must add `isWriteableState` (trial-in-time, active/past_due) and never rely on `hasFeature` alone.
+- `system/featureFlags` public rule is a path-specific match, not a wildcard over `/system/*`; `planCatalog` and `feedingRetryScan` stay authenticated-read.
+- Rules tests now 36/36: legacy allows all; all:true wins over feeds:false; empty grants and missing featureGrants deny.

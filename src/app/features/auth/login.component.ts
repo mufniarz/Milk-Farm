@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 
 @Component({
   selector: 'mf-login',
@@ -120,6 +121,7 @@ import { AuthService } from '../../core/services/auth.service';
             </button>
           </mat-card-content>
 
+          @if (signupEnabled()) {
           <mat-card-actions align="end">
             <span class="auth-link-text">
               {{ 'AUTH.NO_ACCOUNT' | translate }}
@@ -128,6 +130,7 @@ import { AuthService } from '../../core/services/auth.service';
               </a>
             </span>
           </mat-card-actions>
+          }
         </mat-card>
       </div>
     </div>
@@ -245,8 +248,10 @@ import { AuthService } from '../../core/services/auth.service';
     }
   `,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
+  private firestore = inject(Firestore);
+  signupEnabled = signal(false);
 
   email = '';
   password = '';
@@ -266,6 +271,15 @@ export class LoginComponent {
       this.error.set(e.message || 'Login failed');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
+      this.signupEnabled.set(flags.data()?.['phase1Trial'] === true);
+    } catch {
+      this.signupEnabled.set(false);
     }
   }
 
