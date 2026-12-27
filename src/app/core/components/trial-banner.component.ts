@@ -3,20 +3,20 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Firestore, doc, docData } from '@angular/fire/firestore';
 import { Subscription } from 'rxjs';
 import { FarmContextService } from '../services/farm-context.service';
 
-type BannerState =
-  | { kind: 'none' }
-  | { kind: 'trial'; daysLeft: number }
-  | { kind: 'grace' }
-  | { kind: 'dormant' };
+type BannerState = {
+  kind: 'none' | 'trial' | 'grace' | 'dormant';
+  daysLeft: number;
+};
 
 @Component({
   selector: 'mf-trial-banner',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, TranslatePipe],
   template: `
     @if (state().kind !== 'none') {
       <div class="trial-banner" [class]="state().kind">
@@ -61,19 +61,19 @@ export class TrialBannerComponent {
   private firestore = inject(Firestore);
   private farmContext = inject(FarmContextService);
   private sub?: Subscription;
-  readonly state = signal<BannerState>({ kind: 'none' });
+  readonly state = signal<BannerState>({ kind: 'none', daysLeft: 0 });
 
   constructor() {
     effect(() => {
       this.sub?.unsubscribe();
       const farmId = this.farmContext.activeFarmId();
       if (!farmId) {
-        this.state.set({ kind: 'none' });
+        this.state.set({ kind: 'none', daysLeft: 0 });
         return;
       }
       this.sub = docData(doc(this.firestore, `farms/${farmId}`)).subscribe({
         next: (data) => this.state.set(this.toState(data)),
-        error: () => this.state.set({ kind: 'none' }),
+        error: () => this.state.set({ kind: 'none', daysLeft: 0 }),
       });
     });
   }
@@ -86,8 +86,8 @@ export class TrialBannerComponent {
       const daysLeft = Number.isFinite(ms) ? Math.ceil((ms - Date.now()) / 86_400_000) : 0;
       return { kind: 'trial', daysLeft };
     }
-    if (status === 'grace') return { kind: 'grace' };
-    if (status === 'dormant') return { kind: 'dormant' };
-    return { kind: 'none' };
+    if (status === 'grace') return { kind: 'grace', daysLeft: 0 };
+    if (status === 'dormant') return { kind: 'dormant', daysLeft: 0 };
+    return { kind: 'none', daysLeft: 0 };
   }
 }

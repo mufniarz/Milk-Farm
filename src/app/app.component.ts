@@ -11,7 +11,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from './core/services/auth.service';
 import { FarmContextService } from './core/services/farm-context.service';
 import { TrialBannerComponent } from './core/components/trial-banner.component';
-import { TrialBannerComponent } from './core/components/trial-banner.component';
 
 @Component({
   selector: 'mf-root',
@@ -28,7 +27,6 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
     MatButtonModule,
     MatMenuModule,
     TranslatePipe,
-    TrialBannerComponent,
     TrialBannerComponent,
   ],
   template: `
