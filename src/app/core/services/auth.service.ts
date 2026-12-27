@@ -1,30 +1,17 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import {
-  Auth,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
-  signOut,
-  sendPasswordResetEmail,
-  user,
-  User,
-  updateProfile,
-} from '@angular/fire/auth';
-import {
-  Firestore,
-  doc,
-  setDoc,
-  getDoc,
-} from '@angular/fire/firestore';
+import { Auth, user, User } from '@angular/fire/auth';
+import { Firestore } from '@angular/fire/firestore';
 import { Router } from '@angular/router';
 import { Functions, httpsCallable } from '@angular/fire/functions';
 import { UserProfile } from '../models/user.model';
+import { FirebaseAuthPort, FirebaseFirestorePort } from './firebase-ports';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
+  private authPort = inject(FirebaseAuthPort);
+  private firestorePort = inject(FirebaseFirestorePort);
   private router = inject(Router);
   private functions = inject(Functions);
 
@@ -63,8 +50,8 @@ export class AuthService {
     farmName: string,
     marketingConsent = false,
   ): Promise<void> {
-    const credential = await createUserWithEmailAndPassword(this.auth, email, password);
-    await updateProfile(credential.user, { displayName });
+    const credential = await this.authPort.createUser(email, password);
+    await this.authPort.updateProfile(credential.user, { displayName });
     // Phase 1A: Auth only here. The server owns farm, membership, profile and
     // sample data. If this call fails the user lands on the retry screen.
     await this.startTrial(marketingConsent, farmName);
@@ -84,16 +71,12 @@ export class AuthService {
    * Sign in with email and password.
    */
   async loginWithEmail(email: string, password: string): Promise<void> {
-    const userCredential = await signInWithEmailAndPassword(
-      this.auth,
-      email,
-      password
-    );
+    const userCredential = await this.authPort.signInWithEmail(email, password);
     const firebaseUser = userCredential.user;
 
     // Sync real Firebase Auth info into Firestore profile
-    const userRef = doc(this.firestore, 'users', firebaseUser.uid);
-    await setDoc(
+    const userRef = this.firestorePort.doc('users/' + firebaseUser.uid);
+    await this.firestorePort.setDoc(
       userRef,
       {
         uid: firebaseUser.uid,
@@ -111,19 +94,18 @@ export class AuthService {
    * Sign in with Google OAuth.
    */
   async loginWithGoogle(): Promise<void> {
-    const provider = new GoogleAuthProvider();
-    const credential = await signInWithPopup(this.auth, provider);
+    const credential = await this.authPort.signInWithGoogle();
 
     // Check if user profile exists; if not, this is a new user
-    const userRef = doc(this.firestore, 'users', credential.user.uid);
-    const snapshot = await getDoc(userRef);
+    const userRef = this.firestorePort.doc('users/' + credential.user.uid);
+    const snapshot = await this.firestorePort.getDoc(userRef);
 
     if (!snapshot.exists()) {
       // New Google user: signup goes through the same server callable as the
       // email path, with marketing consent explicitly false (no checkbox here).
-      const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
+      const flags = await this.firestorePort.getDoc(this.firestorePort.doc('system/featureFlags'));
       if (flags.data()?.['phase1Trial'] !== true) {
-        await signOut(this.auth);
+        await this.authPort.signOut();
         throw new Error('Trial signup is not open yet.');
       }
       await this.startTrial(false);
@@ -137,14 +119,14 @@ export class AuthService {
    * Send a password reset email for the given address.
    */
   async sendPasswordResetEmail(email: string): Promise<void> {
-    await sendPasswordResetEmail(this.auth, email);
+    await this.authPort.sendPasswordReset(email);
   }
 
   /**
    * Sign out and redirect to login.
    */
   async logout(): Promise<void> {
-    await signOut(this.auth);
+    await this.authPort.signOut();
     this._userProfile.set(null);
     this.router.navigate(['/login']);
   }
@@ -153,8 +135,8 @@ export class AuthService {
    * Load user profile from Firestore.
    */
   private async loadUserProfile(uid: string): Promise<void> {
-    const userRef = doc(this.firestore, 'users', uid);
-    const snapshot = await getDoc(userRef);
+    const userRef = this.firestorePort.doc('users/' + uid);
+    const snapshot = await this.firestorePort.getDoc(userRef);
     if (snapshot.exists()) {
       this._userProfile.set(snapshot.data() as UserProfile);
     }
