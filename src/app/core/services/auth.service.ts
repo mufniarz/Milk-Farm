@@ -119,46 +119,15 @@ export class AuthService {
     const snapshot = await getDoc(userRef);
 
     if (!snapshot.exists()) {
-      // New Google user — creating a farm is the trial-signup path. Keep it
-      // closed until Phase 1; existing Google users still sign in normally.
+      // New Google user: signup goes through the same server callable as the
+      // email path, with marketing consent explicitly false (no checkbox here).
       const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
       if (flags.data()?.['phase1Trial'] !== true) {
         await signOut(this.auth);
         throw new Error('Trial signup is not open yet.');
       }
-      // New Google user — create farm and profile
-      const farmId = crypto.randomUUID();
-      const farmRef = doc(this.firestore, 'farms', farmId);
-      await setDoc(farmRef, {
-        id: farmId,
-        name: `${credential.user.displayName}'s Farm`,
-        ownerUid: credential.user.uid,
-        createdAt: new Date(),
-      });
-
-      await setDoc(
-        doc(this.firestore, 'farmMembers', `${farmId}_${credential.user.uid}`),
-        {
-          farmId,
-          uid: credential.user.uid,
-          role: 'owner',
-          status: 'active',
-          invitedBy: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      );
-
-      const profile: UserProfile = {
-        uid: credential.user.uid,
-        displayName: credential.user.displayName || 'User',
-        email: credential.user.email || '',
-        farmId,
-        language: 'it',
-        createdAt: new Date(),
-      };
-      await setDoc(userRef, profile);
-      this._userProfile.set(profile);
+      await this.startTrial(false);
+      await this.loadUserProfile(credential.user.uid);
     }
 
     this.router.navigate(['/dashboard']);
