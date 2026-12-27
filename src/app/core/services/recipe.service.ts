@@ -19,11 +19,13 @@ import { filter, switchMap, take } from 'rxjs/operators';
 import { Recipe, AnimalGroupId } from '../models/recipe.model';
 import { RecipeFeed } from '../models/feed.model';
 import { FarmContextService } from './farm-context.service';
+import { TrialEventService } from './trial-event.service';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
   private firestore = inject(Firestore);
   private farmContext = inject(FarmContextService);
+  private trialEvent = inject(TrialEventService);
 
   readonly loading = signal(false);
 
@@ -121,6 +123,8 @@ export class RecipeService {
       }
 
       await batch.commit();
+      this.trialEvent.record('recipe_saved', farmId, { recipeId: docRef.id });
+      this.trialEvent.firstOwnRecipeSaved(farmId, docRef.id);
       return docRef.id;
     } finally {
       this.loading.set(false);

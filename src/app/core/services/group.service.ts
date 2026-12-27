@@ -16,6 +16,7 @@ import { filter, switchMap } from 'rxjs/operators';
 import { HerdGroup } from '../models/group.model';
 import { AnimalGroupId } from '../models/recipe.model';
 import { FarmContextService } from './farm-context.service';
+import { TrialEventService } from './trial-event.service';
 
 /**
  * Herd groups at `/farms/{farmId}/groups`.
@@ -27,6 +28,7 @@ import { FarmContextService } from './farm-context.service';
 export class GroupService {
   private firestore = inject(Firestore);
   private farmContext = inject(FarmContextService);
+  private trialEvent = inject(TrialEventService);
 
   readonly loading = signal(false);
 
@@ -79,6 +81,7 @@ export class GroupService {
           updatedAt: new Date(),
         },
       );
+      this.trialEvent.record('group_created', farmId, { groupId: ref.id });
       return ref.id;
     } finally {
       this.loading.set(false);

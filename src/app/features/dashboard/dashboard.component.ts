@@ -12,6 +12,7 @@ import { FarmContextService } from '../../core/services/farm-context.service';
 import { Feed } from '../../core/models/feed.model';
 import { Recipe } from '../../core/models/recipe.model';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
+import { OnboardingChecklistComponent } from '../../core/components/onboarding-checklist.component';
 
 @Component({
   selector: 'mf-dashboard',
@@ -24,6 +25,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
     MatIconModule,
     TranslatePipe,
     PageGuideComponent,
+    OnboardingChecklistComponent,
   ],
   template: `
     <div class="dashboard">
@@ -32,6 +34,8 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
       </h1>
 
       <mf-page-guide page="dashboard" />
+
+      <mf-onboarding-checklist />
 
       <!-- Stats Cards -->
       @if (canOperate()) {

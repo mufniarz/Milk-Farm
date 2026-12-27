@@ -56,6 +56,18 @@ def _emit(db, farm_id, uid, event_type, data=None, event_id=None):
     return doc_ref.id
 
 
+def _update_onboarding_projection(db, farm_id, event_type):
+    field = {
+        "feed_created": "onboarding.feedsImportedAt",
+        "feed_imported": "onboarding.feedsImportedAt",
+        "targets_viewed": "onboarding.targetsViewedAt",
+    }.get(event_type)
+    if field:
+        db.collection("farms").document(farm_id).update(
+            {field: firestore.SERVER_TIMESTAMP}
+        )
+
+
 @https_fn.on_call(region="europe-west1", timeout_sec=60, memory=options.MemoryOption.MB_256)
 def record_trial_event(req: https_fn.CallableRequest):
     """Append a validated analytics event for the caller's farm."""
@@ -72,6 +84,7 @@ def record_trial_event(req: https_fn.CallableRequest):
 
     db, _ = _member_db(uid, farm_id)
     event_id = _emit(db, farm_id, uid, event_type, data.get("data"))
+    _update_onboarding_projection(db, farm_id, event_type)
     return {"eventId": event_id}
 
 

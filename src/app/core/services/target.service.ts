@@ -12,6 +12,7 @@ import {
   TargetOverrideEntry,
 } from '../models/nutrient.model';
 import { TARGET_RANGES } from '../data/initial-data';
+import { TrialEventService } from './trial-event.service';
 
 /** Input for the set_target_override callable. */
 export interface SetTargetOverrideInput {
@@ -42,6 +43,7 @@ export interface ClearTargetOverrideInput {
 export class TargetService {
   private firestore = inject(Firestore);
   private functions = inject(Functions);
+  private trialEvent = inject(TrialEventService);
 
   /**
    * Reference targets merged with the farm's overrides. If the override
@@ -85,6 +87,7 @@ export class TargetService {
       'set_target_override',
     );
     await callable(input);
+    this.trialEvent.record('targets_viewed', input.farmId, { animalGroupId: input.animalGroupId });
   }
 
   async clearOverride(input: ClearTargetOverrideInput): Promise<void> {

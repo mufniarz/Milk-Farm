@@ -17,11 +17,13 @@ import { Observable } from 'rxjs';
 import { filter, switchMap } from 'rxjs/operators';
 import { Feed } from '../models/feed.model';
 import { FarmContextService } from './farm-context.service';
+import { TrialEventService } from './trial-event.service';
 
 @Injectable({ providedIn: 'root' })
 export class FeedService {
   private firestore = inject(Firestore);
   private farmContext = inject(FarmContextService);
+  private trialEvent = inject(TrialEventService);
 
   /** Loading state */
   readonly loading = signal(false);
@@ -74,6 +76,7 @@ export class FeedService {
         farmId,
         updatedAt: new Date(),
       });
+      this.trialEvent.record('feed_created', farmId, { feedId: docRef.id });
       return docRef.id;
     } finally {
       this.loading.set(false);
