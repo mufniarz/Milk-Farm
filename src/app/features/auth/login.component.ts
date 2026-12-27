@@ -107,20 +107,18 @@ import { Firestore, doc, getDoc } from '@angular/fire/firestore';
               </a>
             </form>
 
-            @if (signupEnabled()) {
-              <mat-divider class="auth-divider"></mat-divider>
+            <mat-divider class="auth-divider"></mat-divider>
 
-              <button
-                mat-stroked-button
-                class="full-width google-btn"
-                (click)="loginWithGoogle()"
-                [disabled]="loading()"
-                id="login-google"
-              >
-                <mat-icon>login</mat-icon>
-                {{ 'AUTH.LOGIN_WITH_GOOGLE' | translate }}
-              </button>
-            }
+            <button
+              mat-stroked-button
+              class="full-width google-btn"
+              (click)="loginWithGoogle()"
+              [disabled]="loading()"
+              id="login-google"
+            >
+              <mat-icon>login</mat-icon>
+              {{ 'AUTH.LOGIN_WITH_GOOGLE' | translate }}
+            </button>
           </mat-card-content>
 
           @if (signupEnabled()) {
