@@ -6,7 +6,9 @@
  * only adds plan fields; it never removes data. It refuses to run against a
  * project other than the configured Milk Farm production project.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -26,8 +28,11 @@ if (sa.project_id !== PROJECT) {
 }
 if (getApps().length === 0) initializeApp({ credential: cert(sa), projectId: PROJECT });
 const db = getFirestore();
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
-const grants = () => Object.fromEntries(FEATURES.map((feature) => [feature, true]));
+// `all` is the sentinel used for legacy/enterprise: future features are
+// automatically included without another backfill migration.
+const grants = () => ({ all: true, ...Object.fromEntries(FEATURES.map((feature) => [feature, true])) });
 const summary = (farms) => ({
   total: farms.length,
   withPlan: farms.filter((f) => typeof f.plan === 'string' && f.plan.length > 0).length,
@@ -55,11 +60,17 @@ if (conflicting.length) {
   process.exit(1);
 }
 
+const backupDir = resolve(repoRoot, '.backups');
+mkdirSync(backupDir, { recursive: true });
+const backupPath = resolve(backupDir, `pre-plan-migration-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+writeFileSync(backupPath, JSON.stringify(before, null, 2));
+console.log('Backup written:', backupPath);
+
 let batch = db.batch();
 let pending = 0;
 let migrated = 0;
 for (const farm of before) {
-  if (farm.plan === 'legacy' && farm.planStatus === 'active' && farm.featureGrants) continue;
+  if (farm.plan === 'legacy' && farm.planStatus === 'active' && farm.featureGrants?.all === true) continue;
   const ref = db.doc(`farms/${farm.id}`);
   const grantsMap = grants();
   // Additive: never change ownerUid, name, or any existing farm field.

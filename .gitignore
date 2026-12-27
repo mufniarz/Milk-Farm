@@ -53,6 +53,9 @@ ui-debug.log
 venv/
 __pycache__/
 
+# Local private backups
+.backups/
+
 # System files
 .DS_Store
 Thumbs.db
