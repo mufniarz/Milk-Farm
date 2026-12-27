@@ -24,6 +24,9 @@ from retention import should_expire_failure
 
 initialize_app()
 
+from start_trial import start_trial  # noqa: E402
+from expiry_job import trial_expiry_job  # noqa: E402
+
 
 @https_fn.on_call(
     memory=options.MemoryOption.MB_256,
