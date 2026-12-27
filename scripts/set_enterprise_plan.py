@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--start", help="contract start (YYYY-MM-DD)", default=None)
     ap.add_argument("--end", help="contract end (YYYY-MM-DD)", default=None)
     ap.add_argument("--project", default="nicola-milk-farm")
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     cred = credentials.Certificate(
@@ -38,6 +39,11 @@ def main():
         sys.exit(1)
     data = farm.to_dict() or {}
     uid = data.get("ownerUid", "")
+    already_enterprise = data.get("plan") == "enterprise" and data.get("planStatus") == "active"
+
+    if args.dry_run:
+        print(f"[dry-run] would set {args.farm} -> enterprise (already_enterprise={already_enterprise})")
+        return
 
     start = datetime.datetime.fromisoformat(args.start) if args.start else None
     end = datetime.datetime.fromisoformat(args.end) if args.end else None
@@ -56,15 +62,16 @@ def main():
     db.collection("farms").document(args.farm).collection("billing").document("account").set(
         billing, merge=True
     )
-    for event_type in ("trial_converted", "subscription_active"):
-        db.collection("analyticsEvents").add({
-            "uid": uid,
-            "farmId": args.farm,
-            "type": event_type,
-            "ts": firestore.SERVER_TIMESTAMP,
-            "data": {"plan": "enterprise", "source": "manual"},
-            "source": "manual",
-        })
+    if not already_enterprise:
+        for event_type in ("trial_converted", "subscription_active"):
+            db.collection("analyticsEvents").add({
+                "uid": uid,
+                "farmId": args.farm,
+                "type": event_type,
+                "ts": firestore.SERVER_TIMESTAMP,
+                "data": {"plan": "enterprise", "source": "manual"},
+                "source": "manual",
+            })
     print(f"set {args.farm} -> enterprise (manual billing)")
 
 

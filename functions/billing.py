@@ -126,7 +126,9 @@ def create_checkout_session(req: https_fn.CallableRequest):
     farm_id = (data.get("farmId") or "").strip()
     if not farm_id:
         raise _error(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "farmId is required.")
-    _require_owner(uid, farm_id)
-    # Not wired to Stripe yet: report unavailable rather than error, so the
-    # upgrade UI can render its "unavailable until checkout complete" state.
+    db = _require_owner(uid, farm_id)
+    flags = db.document("system/featureFlags").get()
+    if (flags.to_dict() or {}).get("phase2Billing") is not True:
+        return {"available": False, "url": None}
+    # Phase 2B: create a real Stripe Checkout session here and return its URL.
     return {"available": False, "url": None}
