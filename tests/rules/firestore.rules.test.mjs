@@ -207,6 +207,8 @@ async function seedPlanFixtures(db) {
     await setDoc(doc(db, 'farmMembers', `${id}_owner`), { farmId: id, uid: 'owner', role: 'owner', status: 'active', invitedBy: null });
   }
   await setDoc(doc(db, 'farms', 'f-enterprise', 'billing', 'account'), { manualBilling: true, contractStartAt: new Date(now), contractEndAt: new Date(now + 365 * 24 * hour) });
+  await setDoc(doc(db, 'farms', 'f-starter', 'scenarios', 's1'), { farmId: 'f-starter', name: 'S' });
+  await setDoc(doc(db, 'farms', 'f-professional', 'scenarios', 's1'), { farmId: 'f-professional', name: 'S' });
   // Firestore rules use the real request.time (Date.now()). Do not mock time:
   // use relative margins (hours/days). State transitions belong in function tests.
 }
@@ -794,4 +796,10 @@ test('analytics events are member-created, allowlisted, and client-read-denied',
   await assertFails(setDoc(doc(other, 'analyticsEvents', 'ev-out'), {
     uid: 'other', farmId: 'f1', type: 'feed_created', data: {},
   }));
+});
+
+test('scenarios read is feature-gated: starter denied, professional allowed', async () => {
+  const owner = dbFor('owner');
+  await assertFails(getDoc(doc(owner, 'farms', 'f-starter', 'scenarios', 's1')));
+  await assertSucceeds(getDoc(doc(owner, 'farms', 'f-professional', 'scenarios', 's1')));
 });

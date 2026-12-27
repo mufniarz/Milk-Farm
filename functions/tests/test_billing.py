@@ -1,0 +1,62 @@
+"""Phase 2A get_billing_status tests against the Firestore emulator."""
+import os
+import uuid
+from types import SimpleNamespace
+
+import pytest
+
+if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
+    pytest.skip("Firestore emulator required", allow_module_level=True)
+
+import firebase_admin
+from firebase_admin import firestore
+from google.auth.credentials import AnonymousCredentials
+
+if not firebase_admin._apps:
+    firebase_admin.initialize_app(AnonymousCredentials(), {"projectId": "demo-milk-farm"})
+
+from firebase_functions import https_fn
+
+from billing import get_billing_status
+
+DB = firestore.client()
+
+
+def _unwrap(fn):
+    while hasattr(fn, "__wrapped__"):
+        fn = fn.__wrapped__
+    return fn
+
+
+GET = _unwrap(get_billing_status)
+
+
+def _req(uid, farm_id):
+    auth = None if uid is None else SimpleNamespace(uid=uid, token={})
+    return SimpleNamespace(auth=auth, data={"farmId": farm_id})
+
+
+def test_billing_status_returns_plan_and_seats():
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({
+        "name": farm_id, "ownerUid": uid, "plan": "starter", "planStatus": "active",
+        "featureGrants": {"feeds": True},
+    })
+    DB.document(f"farmMembers/{farm_id}_{uid}").set(
+        {"farmId": farm_id, "uid": uid, "role": "owner", "status": "active"}
+    )
+    result = GET(_req(uid, farm_id))
+    assert result["plan"] == "starter"
+    assert result["planStatus"] == "active"
+    assert result["seatLimit"] == 3
+    assert result["activeSeats"] == 1
+    assert result["manualBilling"] is False
+
+
+def test_billing_status_denies_nonmember():
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": "someoneelse"})
+    with pytest.raises(https_fn.HttpsError):
+        GET(_req(uid, farm_id))

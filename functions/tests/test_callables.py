@@ -85,7 +85,7 @@ def clean_emulator():
 
 def seed(member_uid="owner", member_role="owner"):
     DB.collection("farms").document("f1").set(
-        {"id": "f1", "name": "Farm 1", "ownerUid": "owner"}
+        {"id": "f1", "name": "Farm 1", "ownerUid": "owner", "featureGrants": {"all": True}}
     )
     DB.collection("farmMembers").document(f"f1_{member_uid}").set(
         {

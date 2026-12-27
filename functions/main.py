@@ -27,6 +27,7 @@ initialize_app()
 from start_trial import start_trial  # noqa: E402
 from expiry_job import trial_expiry_job  # noqa: E402
 from analytics import record_trial_event, record_first_own_recipe_saved  # noqa: E402
+from billing import get_billing_status  # noqa: E402
 
 
 @https_fn.on_call(
@@ -585,6 +586,17 @@ def _require_farm_role(farm_id, uid, allowed):
             message="Insufficient farm role.",
         )
     return db
+
+
+def _require_feature(db, farm_id, feature):
+    """Raise unless the farm's featureGrants include `feature` (or all:true)."""
+    farm = db.collection("farms").document(farm_id).get()
+    grants = (farm.to_dict() or {}).get("featureGrants") or {}
+    if grants.get("all") is not True and grants.get(feature) is not True:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            message="This feature is not available on the current plan.",
+        )
 
 
 def _require_string(data, key, min_length=1):
@@ -2385,6 +2397,7 @@ def save_scenario(req: https_fn.CallableRequest):
     farm_id = _require_string(data, "farmId")
     uid = req.auth.uid
     db = _require_farm_role(farm_id, uid, _SCENARIO_ROLES)
+    _require_feature(db, farm_id, 'scenarios')
     name = _require_string(data, "name").strip()
     if len(name) > _SCENARIO_MAX_NAME or "/" in name:
         raise https_fn.HttpsError(
@@ -2486,6 +2499,7 @@ def delete_scenario(req: https_fn.CallableRequest):
     farm_id = _require_string(data, "farmId")
     scenario_id = _require_string(data, "scenarioId")
     db = _require_farm_role(farm_id, req.auth.uid, _SCENARIO_DELETE_ROLES)
+    _require_feature(db, farm_id, 'scenarios')
     ref = (
         db.collection("farms")
         .document(farm_id)
