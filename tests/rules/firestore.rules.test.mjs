@@ -635,3 +635,51 @@ test('a feeder cannot write a scenario', async () => {
     updateDoc(doc(db, 'farms', 'f1', 'scenarios', 's1'), { name: 'Changed' }),
   );
 });
+
+
+test('legacy farm all-feature sentinel allows a gated feed write', async () => {
+  const db = dbFor('member');
+  await assertSucceeds(
+    setDoc(doc(db, 'feeds', 'feed-granted'), {
+      farmId: 'f1',
+      name: 'Granted feed',
+      category: 'forage',
+      pricePerKg: 0.1,
+      moisturePct: 70,
+      isAvailable: true,
+      nutrients: {},
+    }),
+  );
+});
+
+test('a farm without the feeds grant cannot write feeds', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'farms', 'f-no-grant'), {
+      name: 'No grant farm',
+      ownerUid: 'owner',
+      plan: 'starter',
+      planStatus: 'active',
+      featureGrants: { all: false, feeds: false },
+    });
+    await setDoc(doc(db, 'farmMembers', 'f-no-grant_owner'), {
+      farmId: 'f-no-grant',
+      uid: 'owner',
+      role: 'owner',
+      status: 'active',
+      invitedBy: null,
+    });
+  });
+  const db = dbFor('owner');
+  await assertFails(
+    setDoc(doc(db, 'feeds', 'feed-denied'), {
+      farmId: 'f-no-grant',
+      name: 'Denied feed',
+      category: 'forage',
+      pricePerKg: 0.1,
+      moisturePct: 70,
+      isAvailable: true,
+      nutrients: {},
+    }),
+  );
+});

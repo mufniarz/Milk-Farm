@@ -201,12 +201,15 @@ service cloud.firestore {
       allow read: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow create: if isAuthenticated()
-        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
+        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
+        && hasFeature(request.resource.data.farmId, 'feeds');
       allow delete: if isAuthenticated()
-        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
+        && hasFeature(resource.data.farmId, 'feeds');
       // farmId is immutable: an update may never move a feed to another farm.
       allow update: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
+        && hasFeature(resource.data.farmId, 'feeds')
         && request.resource.data.farmId == resource.data.farmId;
     }
 

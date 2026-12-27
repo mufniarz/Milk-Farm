@@ -66,3 +66,11 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 ## Register closed during the Phase 0→1 window
 
 `system/featureFlags.phase1Trial` is `false`. The `/register` route now runs `trialSignupGuard`, which reads that flag and redirects to `/login` when it is not `true`. This prevents a new farm being created without a plan in the gap before the start_trial/entitlement refactor. `system/featureFlags` is publicly readable for the gate; it contains no user data. The login page still carries its static register link until the Phase 1 UI replaces it; the route itself is closed.
+
+## `hasFeature` pilot and register gate (27 Dec 2026)
+
+- `/register` now requires `system/featureFlags.phase1Trial === true` through `trialSignupGuard`; the flag is currently false. `system/featureFlags` is public-read (non-sensitive) so the guard works before sign-in. The login page’s static register link remains for now; clicking it redirects to `/login`.
+- The `hasFeature(farmId, 'feeds')` check is now applied to feed create/update/delete as the first pilot feature gate. Existing legacy farms all have `all: true`; register is closed, so no new farm can lack grants.
+- New rules tests: legacy `all: true` feed write succeeds; a farm with `featureGrants: { all: false, feeds: false }` feed write is denied. Rules tests now 33/33.
+- Remaining feature-gated collections will use the same helper when their entitlement definitions are finalized; do not add a direct `grants[feature]` check.
+- Remaining phase-state fixtures (active trial, grace, dormant, active paid, enterprise manual, cancelled, seat over limit) are not added yet.
