@@ -11,6 +11,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RecipeService } from '../../core/services/recipe.service';
 import { ExportService } from '../../core/services/export.service';
+import { FarmContextService } from '../../core/services/farm-context.service';
 import { GroupService } from '../../core/services/group.service';
 import { firstValueFrom } from 'rxjs';
 import { Recipe } from '../../core/models/recipe.model';
@@ -121,6 +122,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
                     <mat-icon>content_copy</mat-icon>
                     {{ 'RECIPES.DUPLICATE' | translate }}
                   </button>
+                  @if (farmContext.hasFeature('exports')) {
                   <button
                     mat-menu-item
                     (click)="exportRecipe(recipe)"
@@ -134,6 +136,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
                       ) | translate
                     }}
                   </button>
+                  }
                   <button
                     mat-menu-item
                     (click)="deleteRecipe(recipe)"
@@ -272,6 +275,7 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
 export class RecipeListComponent implements OnInit {
   private recipeService = inject(RecipeService);
   private exportService = inject(ExportService);
+  readonly farmContext = inject(FarmContextService);
   private groupService = inject(GroupService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);

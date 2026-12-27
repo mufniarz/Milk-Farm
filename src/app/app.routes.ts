@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, operatorGuard, setupGuard, trialSignupGuard } from './core/guards/auth.guard';
+import { authGuard, featureGuard, guestGuard, operatorGuard, setupGuard, trialSignupGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -89,7 +89,7 @@ export const routes: Routes = [
   },
   {
     path: 'scenarios',
-    canActivate: [authGuard, operatorGuard],
+    canActivate: [authGuard, featureGuard('scenarios'), operatorGuard],
     loadComponent: () =>
       import('./features/scenarios/scenarios.component').then(
         (m) => m.ScenariosComponent
@@ -105,7 +105,7 @@ export const routes: Routes = [
   },
   {
     path: 'accuracy',
-    canActivate: [authGuard, operatorGuard],
+    canActivate: [authGuard, featureGuard('accuracy'), operatorGuard],
     loadComponent: () =>
       import('./features/accuracy/accuracy.component').then(
         (m) => m.AccuracyComponent

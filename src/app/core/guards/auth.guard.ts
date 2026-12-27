@@ -111,3 +111,24 @@ export const setupGuard: CanActivateFn = async () => {
     ? true
     : router.createUrlTree(['/dashboard']);
 };
+
+/**
+ * Guard a route by a tier-gated feature. Redirects to the dashboard when the
+ * active farm does not grant the feature. Waits for memberships and grants to
+ * load before deciding (a not-yet-loaded grant is not a denied grant).
+ */
+export const featureGuard = (feature: string): CanActivateFn => async () => {
+  const router = inject(Router);
+  const farmContext = inject(FarmContextService);
+  const started = Date.now();
+  const sleep = () => new Promise((resolve) => setTimeout(resolve, 25));
+  while (farmContext.loading() && Date.now() - started < 5000) {
+    await sleep();
+  }
+  while (!farmContext.grantsLoaded() && Date.now() - started < 5000) {
+    await sleep();
+  }
+  return farmContext.hasFeature(feature)
+    ? true
+    : router.createUrlTree(['/dashboard']);
+};

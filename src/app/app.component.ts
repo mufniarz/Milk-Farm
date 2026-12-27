@@ -67,6 +67,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon matListItemIcon>science</mat-icon>
               <span matListItemTitle>{{ 'NAV.RECIPES' | translate }}</span>
             </a>
+            @if (hasFeature('scenarios')) {
             <a
               mat-list-item
               routerLink="/scenarios"
@@ -75,6 +76,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon matListItemIcon>compare_arrows</mat-icon>
               <span matListItemTitle>{{ 'NAV.SCENARIOS' | translate }}</span>
             </a>
+            }
             <a
               mat-list-item
               routerLink="/iofc"
@@ -83,6 +85,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon matListItemIcon>trending_up</mat-icon>
               <span matListItemTitle>{{ 'NAV.IOFC' | translate }}</span>
             </a>
+            @if (hasFeature('accuracy')) {
             <a
               mat-list-item
               routerLink="/accuracy"
@@ -91,6 +94,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon matListItemIcon>insights</mat-icon>
               <span matListItemTitle>{{ 'NAV.ACCURACY' | translate }}</span>
             </a>
+            }
             <a
               mat-list-item
               routerLink="/loading"
@@ -314,6 +318,10 @@ export class AppComponent {
   authService = inject(AuthService);
   private farmContext = inject(FarmContextService);
   readonly canOperate = computed(() => this.farmContext.canOperate());
+
+  hasFeature(feature: string): boolean {
+    return this.farmContext.hasFeature(feature);
+  }
   readonly isMobile = signal(false);
 
   constructor() {

@@ -1,8 +1,10 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import {
   Firestore,
   collection,
   doc,
+  docData,
   getDoc,
   getDocs,
   query,
@@ -30,6 +32,9 @@ export class FarmContextService {
   private _memberships = signal<FarmMembership[]>([]);
   private _activeFarmId = signal<string>('');
   private _loading = signal(true);
+  private _featureGrants = signal<Record<string, boolean>>({});
+  private _grantsLoaded = signal(false);
+  private farmSub?: Subscription;
 
   private loadedForUid = '';
   private loadedProfileKey = '';
@@ -37,6 +42,8 @@ export class FarmContextService {
   readonly memberships = this._memberships.asReadonly();
   readonly activeFarmId = this._activeFarmId.asReadonly();
   readonly loading = this._loading.asReadonly();
+  readonly featureGrants = this._featureGrants.asReadonly();
+  readonly grantsLoaded = this._grantsLoaded.asReadonly();
 
   readonly activeRole = computed<FarmRole | null>(() => {
     const active = this._activeFarmId();
@@ -52,7 +59,33 @@ export class FarmContextService {
   /** Operational pages are limited to owner, farm admin and consultant. */
   readonly canOperate = computed(() => this.canWrite());
 
+  /** True when the active farm grants `feature` (or all:true). */
+  hasFeature(feature: string): boolean {
+    const g = this._featureGrants();
+    return g['all'] === true || g[feature] === true;
+  }
+
   constructor() {
+    effect(() => {
+      this.farmSub?.unsubscribe();
+      const farmId = this._activeFarmId();
+      if (!farmId) {
+        this._featureGrants.set({});
+        this._grantsLoaded.set(false);
+        return;
+      }
+      this.farmSub = docData(doc(this.firestore, `farms/${farmId}`)).subscribe({
+        next: (data: any) => {
+          this._featureGrants.set(data?.featureGrants || {});
+          this._grantsLoaded.set(true);
+        },
+        error: () => {
+          this._featureGrants.set({});
+          this._grantsLoaded.set(true);
+        },
+      });
+    });
+
     effect(() => {
       const user = this.auth.currentUser();
       const profile = this.auth.userProfile();
