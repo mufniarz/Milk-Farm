@@ -118,3 +118,14 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - **Phase split:** **1A** ships signup/trial shell (deterministic farmId, consent checkbox, trial state, sample data, countdown, expiry refresh, open register). **1B** ships measurement/retention (events, onboarding checklist, emails, conversion script, gate report, dormantSince).
 - **`canWrite(farmId, feature)`** added and composed from `isMember && hasFeature && isWriteableState` (currently 4 gets). `isWriteableState` is now used on feed writes: active trial allowed; grace and dormant denied. Rules tests 38/38.
 - A tighter two-get `canWrite` optimisation can follow once the lifecycle rule is exercised; correctness first.
+
+
+## Phase 1A implementation confirmations (27 Dec 2026)
+
+- **Trial-expiry transition job is in Phase 1A**, not 1B: scheduled every 6h; `planStatus: trial` with `trialEndsAt <= now` → `grace` (graceEndsAt = now + 30d); `grace` with `graceEndsAt <= now` → `dormant` and set `dormantSince`. `planStatus` never jumps while trial is still in time. Rule guard also denies late trial writes before the job runs.
+- **`start_trial` order:** check `phase1Trial` flag → check `trialUsedAt` → if `farm-${uid}` exists return it (idempotent) → else create. A prior trial cannot be restarted by deterministic-id gaps. `trialUsedAt` is set in the same server transaction/batch as the new farm. Legacy users have no `trialUsedAt` and may start their first trial.
+- **First value is store-once:** farm `firstOwnRecipeSavedAt` is set the first time a recipe with at least one non-sample user feed is saved. Activity events may still be appended per save for trace, but the checklist and gate use `firstOwnRecipeSavedAt != null`. Trial checklist step text/event uses this field; earlier `first_own_data_calculation` name is superseded.
+- **`start_trial` checks the server-side `phase1Trial` flag** before anything else; the route guard is UX only. Flag false makes the callable refuse new trials while existing trials continue.
+- **`marketingConsent` storage:** on the **user profile** (`users/{uid}.marketingConsent`), default `false`; the email scheduler checks `=== true` for post-trial milestones. `undefined` (legacy users) counts as no consent. The trial transactional days 1–14 do not require it.
+- **Email scheduler decoupled from transition job:** it dates milestones from `trialStartedAt` and sends unsent due milestones regardless of whether `planStatus` has already flipped to grace. Emails are not used to decide state.
+- **`sampleSeedVersion` is an integer.** `start_trial` retry skips only when `farm.sampleSeedVersion === CURRENT_SEED_VERSION`; future seed changes require an explicit migration, not retry-time re-seeding.

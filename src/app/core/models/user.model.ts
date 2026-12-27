@@ -16,6 +16,10 @@ export interface UserProfile {
   createdAt: Date;
   /** Last login timestamp */
   lastLoginAt?: Date;
+  /** Trial signup marker; prevents a second trial. */
+  trialUsedAt?: Date;
+  /** Explicit opt-in for post-trial email follow-ups. */
+  marketingConsent?: boolean;
 }
 
 /** Roles a user can hold on a farm. */
@@ -59,4 +63,17 @@ export interface Farm {
   createdAt: Date;
   /** Optional farm-level default for the IOFC milk price (€/kg). */
   milkPricePerKg?: number;
+  /** Subscription / trial plan. */
+  plan?: 'trial' | 'starter' | 'professional' | 'enterprise' | 'legacy';
+  /** Trial, paid, grace or dormant lifecycle. */
+  planStatus?: 'trial' | 'active' | 'past_due' | 'grace' | 'dormant';
+  trialStartedAt?: Date;
+  trialEndsAt?: Date;
+  graceEndsAt?: Date;
+  dormantSince?: Date;
+  featureGrants?: Record<string, boolean>;
+  sampleSeedVersion?: number;
+  seatLimitExceeded?: boolean;
+  /** Set once when the first recipe using the user's own feed is saved. */
+  firstOwnRecipeSavedAt?: Date;
 }
