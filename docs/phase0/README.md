@@ -83,3 +83,10 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - `hasFeature` comment warns that it checks entitlements, not lifecycle; Phase 1 gated writes must add `isWriteableState` (trial-in-time, active/past_due) and never rely on `hasFeature` alone.
 - `system/featureFlags` public rule is a path-specific match, not a wildcard over `/system/*`; `planCatalog` and `feedingRetryScan` stay authenticated-read.
 - Rules tests now 36/36: legacy allows all; all:true wins over feeds:false; empty grants and missing featureGrants deny.
+
+## Plan-state fixtures and time handling (27 Dec 2026)
+
+- Added fixtures in the rules-test setup: `f-trial-active`, `f-trial-grace`, `f-trial-dormant`, `f-starter`, `f-professional`, `f-cancelled`, `f-enterprise`, `f-seat-limit`, `f-preplan`; all have an owner membership.
+- Trial timestamps use relative margins (24h future / past) because Firestore rules evaluate real `request.time`; no time mocking is used. State transitions (trial→grace→dormant) belong in scheduled-function tests, not rules tests.
+- Test: pre-plan farm feed write is denied; Starter farm with the feeds grant is allowed. Rules tests 37/37.
+- **Phase 1 test migration note:** making farm/owner-membership creation server-only will break existing rules tests that seed via the client SDK. Seed those farms via `testEnv.withSecurityRulesDisabled()` (Admin test env), not client SDK; budget for this rewrite.

@@ -183,8 +183,33 @@ beforeEach(async () => {
       email: 'legacy@example.com',
       language: 'it',
     });
+    await seedPlanFixtures(db);
   });
 });
+
+async function seedPlanFixtures(db) {
+  const now = Date.now();
+  const hour = 60 * 60 * 1000;
+  const fixtures = [
+    { id: 'f-trial-active', plan: 'trial', planStatus: 'trial', trialEndsAt: Timestamp.fromMillis(now + 24 * hour), featureGrants: { all: true }, sampleSeedVersion: 1, onboarding: {} },
+    { id: 'f-trial-grace', plan: 'trial', planStatus: 'grace', trialEndsAt: Timestamp.fromMillis(now - hour), graceEndsAt: Timestamp.fromMillis(now + 24 * hour), featureGrants: { all: true } },
+    { id: 'f-trial-dormant', plan: 'trial', planStatus: 'dormant', trialEndsAt: Timestamp.fromMillis(now - 48 * hour), graceEndsAt: Timestamp.fromMillis(now - 24 * hour), featureGrants: { all: true } },
+    { id: 'f-starter', plan: 'starter', planStatus: 'active', featureGrants: { all: false, feeds: true, recipes: true, formulation: true, targets: true, groups: true, inventory: true, loading: true, iofc: true, scenarios: false, accuracy: false, exports: false, team: true }, seatLimit: 3 },
+    { id: 'f-professional', plan: 'professional', planStatus: 'active', featureGrants: { all: true }, seatLimit: 10 },
+    { id: 'f-cancelled', plan: 'starter', planStatus: 'grace', cancelledAt: Timestamp.fromMillis(now - hour), graceEndsAt: Timestamp.fromMillis(now + 24 * hour), featureGrants: { all: true } },
+    { id: 'f-enterprise', plan: 'enterprise', planStatus: 'active', featureGrants: { all: true }, seatLimit: null },
+    { id: 'f-seat-limit', plan: 'professional', planStatus: 'active', featureGrants: { all: true }, seatLimit: 10, seatLimitExceeded: true },
+    { id: 'f-preplan' },
+  ];
+  for (const fixture of fixtures) {
+    const { id, ...data } = fixture;
+    await setDoc(doc(db, 'farms', id), { name: id, ownerUid: 'owner', ...data });
+    await setDoc(doc(db, 'farmMembers', `${id}_owner`), { farmId: id, uid: 'owner', role: 'owner', status: 'active', invitedBy: null });
+  }
+  await setDoc(doc(db, 'farms', 'f-enterprise', 'billing', 'account'), { manualBilling: true, contractStartAt: new Date(now), contractEndAt: new Date(now + 365 * 24 * hour) });
+  // Firestore rules use the real request.time (Date.now()). Do not mock time:
+  // use relative margins (hours/days). State transitions belong in function tests.
+}
 
 function dbFor(uid) {
   return testEnv.authenticatedContext(uid).firestore();
@@ -732,6 +757,23 @@ test('hasFeature: missing featureGrants denies a feed write', async () => {
   await assertFails(
     setDoc(doc(db, 'feeds', 'feed-missing'), {
       farmId: 'f-missing-grants', name: 'Denied', category: 'forage',
+      pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
+    }),
+  );
+});
+
+
+test('pre-plan farm is denied feed write while a Starter farm with feeds grant is allowed', async () => {
+  const db = dbFor('owner');
+  await assertFails(
+    setDoc(doc(db, 'feeds', 'feed-preplan'), {
+      farmId: 'f-preplan', name: 'No plan', category: 'forage',
+      pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
+    }),
+  );
+  await assertSucceeds(
+    setDoc(doc(db, 'feeds', 'feed-starter'), {
+      farmId: 'f-starter', name: 'Starter feed', category: 'forage',
       pricePerKg: 0.1, moisturePct: 70, isAvailable: true, nutrients: {},
     }),
   );
