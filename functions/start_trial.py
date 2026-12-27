@@ -27,6 +27,15 @@ def start_trial(req: https_fn.CallableRequest):
     if not flags.exists or (flags.to_dict() or {}).get("phase1Trial") is not True:
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "Trial signup is not open yet.")
 
+    # Idempotency MUST run before the trialUsedAt check: a retry after the
+    # batch committed but the response dropped must return the existing trial.
+    farm_id = f"farm-{uid}"
+    farm_ref = db.document(f"farms/{farm_id}")
+    existing = farm_ref.get()
+    if existing.exists and (existing.to_dict() or {}).get("planStatus") == "trial":
+        ends = existing.to_dict()["trialEndsAt"]
+        return {"farmId": farm_id, "isNew": False, "trialEndsAt": int(ends.timestamp() * 1000)}
+
     user_ref = db.document(f"users/{uid}")
     user_doc = user_ref.get()
     if user_doc.exists and (user_doc.to_dict() or {}).get("trialUsedAt"):
@@ -35,13 +44,6 @@ def start_trial(req: https_fn.CallableRequest):
     email = (req.auth.token or {}).get("email") if getattr(req.auth, "token", None) else None
     if email and check_email_cooldown(email):
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "This email has recently used a trial.")
-
-    farm_id = f"farm-{uid}"
-    farm_ref = db.document(f"farms/{farm_id}")
-    existing = farm_ref.get()
-    if existing.exists and (existing.to_dict() or {}).get("planStatus") == "trial":
-        ends = existing.to_dict()["trialEndsAt"]
-        return {"farmId": farm_id, "isNew": False, "trialEndsAt": int(ends.timestamp() * 1000)}
 
     now = datetime.datetime.now(datetime.timezone.utc)
     trial_ends = now + datetime.timedelta(days=TRIAL_DAYS)
