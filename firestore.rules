@@ -31,6 +31,18 @@ service cloud.firestore {
       return grants != null && (grants.all == true || grants[feature] == true);
     }
 
+    // Lifecycle gate. hasFeature checks entitlement only; combine both on
+    // every feature-gated write from Phase 1 onward:
+    //   hasFeature(farmId, x) && isWriteableState(farmId)
+    // Grace and dormant are read-only. A trial whose trialEndsAt has passed is
+    // already read-only even if a scheduled job has not flipped planStatus yet.
+    function isWriteableState(farmId) {
+      let farm = get(/databases/$(database)/documents/farms/$(farmId)).data;
+      if (farm.plan == 'legacy') return true;
+      if (farm.planStatus == 'trial') return request.time < farm.trialEndsAt;
+      return farm.planStatus == 'active' || farm.planStatus == 'past_due';
+    }
+
     // Public rollout flags are safe to read for the signup gate.
     match /system/featureFlags {
       allow read: if true;

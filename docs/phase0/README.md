@@ -94,6 +94,16 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 
 ## Phase 1 scope additions from legal review (27 Dec 2026)
 
-- Add `abandonedAt` to the farm document, set when `planStatus` transitions to `dormant`. Phase 1 does **not** automatically delete; the timestamp preserves the option for a later cleanup if counsel requires 12–24 months.
+- Add `dormantSince` to the farm document, set when `planStatus` transitions to `dormant`. Phase 1 does **not** automatically delete; the timestamp preserves the option for a later cleanup if counsel requires 12–24 months.
 - Add a **post-trial email consent checkbox** to the new trial signup flow. Transactional emails during the trial (days 1–14) do not depend on it; post-trial emails (days 21, 44, 90, 180, 365) are gated by recorded consent. Add the field alongside `trialUsedAt` and the email-hash cooldown.
 - The customer-facing retention summarised in the Privacy Policy is the document users are pointed to; the internal Data Retention Policy is not published.
+
+
+## Phase 1/2 edge-case decisions (27 Dec 2026)
+
+- **Google new-user consent:** Google remains available as a signup method; a new Google-created trial has `marketingConsent: false` (no post-trial emails) because there is no checkbox step. Existing Google users sign in normally. An in-app opt-in can be added later; email signup uses the checkbox. This is the safe default (option c), not a hidden consent.
+- **Dormant timestamp field:** name is **`dormantSince`** (not `abandonedAt`); set when `planStatus` moves to `dormant`. No deletion job in Phase 1.
+- **Trial→paid downgrade warning:** the Phase 2 upgrade flow must warn before a Starter purchase that scenarios, accuracy and exports are not included, that data is preserved and read-only until an upgrade. Grants must be recomputed atomically with the plan change — never leave `all:true` from the trial on a Starter plan.
+- **Enterprise manual-billing location:** `manualBilling` lives on `farms/{farmId}/billing/account`, not on the farm doc. Rules check only `plan`/`planStatus`/`featureGrants` on the farm; the billing subcollection is server-only and `get_billing_status` exposes non-sensitive state. The Enterprise farm fixture seeds that subdocument.
+- **`isWriteableState` matrix:** trial active (`planStatus=='trial' && request.time < trialEndsAt`) writable per grants; `active` and `past_due` writable per grants; `grace`, `dormant` and cancelled (represented by `grace` + `cancelledAt`) read-only. Legacy is writable through `all:true`. The helper is now in `firestore.rules` as Phase 1 groundwork; gated writes must use `hasFeature && isWriteableState` from Phase 1 onward.
+- **Retention link:** Privacy Policy §6 now carries the customer-facing retention summary; no internal Data Retention Policy link remains in the customer-facing text.
