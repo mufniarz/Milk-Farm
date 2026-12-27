@@ -36,7 +36,8 @@
     "SEND_RESET_LINK": "Send Reset Link",
     "BACK_TO_LOGIN": "Back to Login",
     "RESET_EMAIL_SENT": "If an account exists with that email, you'll receive a password reset link shortly.",
-    "ENTER_EMAIL_FOR_RESET": "Enter your email address and we'll send you a link to reset your password."
+    "ENTER_EMAIL_FOR_RESET": "Enter your email address and we'll send you a link to reset your password.",
+    "MARKETING_CONSENT": "Send me occasional product updates and trial follow-ups. Optional."
   },
   "DASHBOARD": {
     "WELCOME": "Welcome",

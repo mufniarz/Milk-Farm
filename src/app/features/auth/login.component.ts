@@ -250,7 +250,7 @@ import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 })
 export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
-  private firestore = inject(Firestore);
+  private firestore = inject(Firestore, { optional: true });
   signupEnabled = signal(false);
 
   email = '';
@@ -275,6 +275,7 @@ export class LoginComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    if (!this.firestore) return;
     try {
       const flags = await getDoc(doc(this.firestore, 'system/featureFlags'));
       this.signupEnabled.set(flags.data()?.['phase1Trial'] === true);

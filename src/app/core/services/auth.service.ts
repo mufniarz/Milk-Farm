@@ -60,63 +60,23 @@ export class AuthService {
     email: string,
     password: string,
     displayName: string,
-    farmName: string
+    farmName: string,
+    marketingConsent = false,
   ): Promise<void> {
     const credential = await createUserWithEmailAndPassword(this.auth, email, password);
     await updateProfile(credential.user, { displayName });
-
-    // Create farm document
-    const farmId = crypto.randomUUID();
-    const farmRef = doc(this.firestore, 'farms', farmId);
-    await setDoc(farmRef, {
-      id: farmId,
-      name: farmName,
-      ownerUid: credential.user.uid,
-      createdAt: new Date(),
-    });
-
-    // Owner membership: the authorization source for every farm rule.
-    // If this write fails, the idempotent backfill repairs it and the
-    // legacy users.farmId fallback still lets the user in.
-    await setDoc(
-      doc(this.firestore, 'farmMembers', `${farmId}_${credential.user.uid}`),
-      {
-        farmId,
-        uid: credential.user.uid,
-        role: 'owner',
-        status: 'active',
-        invitedBy: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    );
-
-    // Create user profile
-    const userRef = doc(this.firestore, 'users', credential.user.uid);
-    const profile: UserProfile = {
-      uid: credential.user.uid,
-      displayName,
-      email,
-      farmId,
-      language: 'it',
-      createdAt: new Date(),
-    };
-    await setDoc(userRef, profile);
-    this._userProfile.set(profile);
-
+    // Phase 1A: Auth only here. The server owns farm, membership, profile and
+    // sample data. If this call fails the user lands on the retry screen.
+    await this.startTrial(marketingConsent, farmName);
     this.router.navigate(['/dashboard']);
   }
 
-  /**
-   * Phase 1A trial signup. The server owns farm creation and sample data.
-   * The route guard is UX only; start_trial checks phase1Trial server-side.
-   */
-  async startTrial(marketingConsent: boolean): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
-    const callable = httpsCallable<{ marketingConsent: boolean }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
+  async startTrial(marketingConsent: boolean, farmName?: string): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
+    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
       this.functions,
       'start_trial',
     );
-    const result = await callable({ marketingConsent });
+    const result = await callable({ marketingConsent, farmName });
     return result.data;
   }
 

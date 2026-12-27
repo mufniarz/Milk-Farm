@@ -126,6 +126,11 @@ import { AuthService } from '../../core/services/auth.service';
                 <mat-icon matPrefix>lock_outline</mat-icon>
               </mat-form-field>
 
+              <label class="consent-row">
+                <input type="checkbox" [(ngModel)]="marketingConsent" name="marketingConsent" id="marketing-consent" />
+                <span>{{ 'AUTH.MARKETING_CONSENT' | translate }}</span>
+              </label>
+
               <button
                 mat-flat-button
                 color="primary"
@@ -222,6 +227,14 @@ import { AuthService } from '../../core/services/auth.service';
       margin-top: 16px;
     }
 
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      margin: 4px 0 16px;
+      color: rgba(0, 0, 0, 0.65);
+    }
     .full-width {
       width: 100%;
     }
@@ -276,6 +289,7 @@ export class RegisterComponent {
 
   displayName = '';
   farmName = '';
+  marketingConsent = false;
   email = '';
   password = '';
   confirmPassword = '';
@@ -299,7 +313,8 @@ export class RegisterComponent {
         this.email,
         this.password,
         this.displayName,
-        this.farmName
+        this.farmName,
+        this.marketingConsent
       );
     } catch (e: any) {
       this.error.set(e.message || 'Registration failed');
