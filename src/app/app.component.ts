@@ -133,6 +133,12 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
                 <span matListItemTitle>{{ 'NAV.LOGOUT' | translate }}</span>
               </a>
             </mat-nav-list>
+            <div class="sidenav-legal">
+              <a routerLink="/privacy">Privacy</a>
+              <a routerLink="/terms">Terms</a>
+              <a routerLink="/dpa">DPA</a>
+              <a routerLink="/retention">Retention</a>
+            </div>
           </div>
         </mat-sidenav>
 
@@ -242,6 +248,9 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
       color: #ffffff !important;
     }
 
+    .sidenav-legal { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sidenav-legal a { color: rgba(255,255,255,0.7); font-size: 12px; text-decoration: none; }
+    .sidenav-legal a:hover { text-decoration: underline; }
     .sidenav-footer {
       margin-top: auto;
       border-top: 1px solid rgba(255, 255, 255, 0.1);

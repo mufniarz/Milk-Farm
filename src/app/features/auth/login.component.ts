@@ -132,6 +132,11 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
           </mat-card-actions>
           }
         </mat-card>
+        <div class="legal-links">
+          <a routerLink="/privacy">Privacy Policy</a>
+          <span>&middot;</span>
+          <a routerLink="/terms">Terms of Service</a>
+        </div>
       </div>
     </div>
   `,
@@ -145,6 +150,9 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
       padding: 16px;
     }
 
+    .legal-links { margin-top: 16px; text-align: center; font-size: 13px; color: rgba(255,255,255,0.7); }
+    .legal-links a { color: rgba(255,255,255,0.9); text-decoration: none; }
+    .legal-links a:hover { text-decoration: underline; }
     .auth-card-wrapper {
       width: 100%;
       max-width: 440px;

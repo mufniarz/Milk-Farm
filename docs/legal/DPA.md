@@ -1,15 +1,15 @@
-# Data Processing Agreement (working draft — not legal advice)
+# Data Processing Agreement
 
-This DPA forms part of the agreement between the Customer (controller) and [OPERATOR LEGAL NAME] (processor) for processing personal data in connection with the Service.
+This DPA forms part of the agreement between the Customer (controller) and Savvy Worker Inc. (processor) for processing personal data in connection with the Service.
 
 ## 1. Roles and scope
 1.1 The Customer is controller of the farm content it uploads, including personal data of staff, feeders or other individuals recorded there.
-1.2 We are processor for that farm content, processing only on the Customer’s documented instructions and only to provide the Service.
+1.2 We are processor for that farm content, processing only on the Customer's documented instructions and only to provide the Service.
 1.3 Subject matter, duration, nature, purpose and data types are in **Annex 1**.
-1.4 We are not responsible for the lawfulness of the Customer’s instructions or its own controller obligations.
+1.4 We are not responsible for the lawfulness of the Customer's instructions or its own controller obligations.
 
 ## 2. Instructions
-2.1 We process personal data only on the Customer’s instructions, including regarding transfers, unless required by law.
+2.1 We process personal data only on the Customer's instructions, including regarding transfers, unless required by law.
 2.2 If we believe an instruction infringes the GDPR, we inform the Customer without undue delay.
 
 ## 3. Confidentiality
@@ -36,7 +36,7 @@ This DPA forms part of the agreement between the Customer (controller) and [OPER
 7.3 We cooperate in investigating and mitigating the breach.
 
 ## 8. Return and deletion
-8.1 On termination, at the Customer’s choice, we return or delete farm content, subject to retention periods in the Retention Policy and legal obligations.
+8.1 On termination, at the Customer's choice, we return or delete farm content, subject to retention periods in the Retention Policy and legal obligations.
 8.2 Where deletion is required, we certify deletion on request.
 
 ## 9. Audits and assistance
@@ -44,12 +44,12 @@ This DPA forms part of the agreement between the Customer (controller) and [OPER
 9.2 We assist with data protection impact assessments and prior consultations, to the extent reasonably required.
 
 ## 10. International transfers
-10.1 Where personal data is transferred outside the EEA, we rely on an adequacy decision or the European Commission’s Standard Contractual Clauses (Commission Implementing Decision (EU) 2021/915, or the applicable controller-to-processor set), with supplementary measures where required.
+10.1 Where personal data is transferred outside the EEA, we rely on an adequacy decision or the European Commission's Standard Contractual Clauses (Commission Implementing Decision (EU) 2021/915, or the applicable controller-to-processor set), with supplementary measures where required.
 10.2 The Customer may request a copy of the relevant clauses and transfer impact assessment.
 
 ## 11. Liability
 11.1 Each party is liable for its own breaches of this DPA, in accordance with the agreement and applicable law.
-11.2 [LAWYER TO CONFIRM: allocation of liability between controller and processor under Article 82 GDPR, and whether the DPA should refer to the main agreement’s limitation of liability.]
+11.2 Nothing in this DPA limits liability that cannot be limited under the GDPR (including Article 82) or other applicable data-protection law.
 
 ## 12. Term
 12.1 This DPA remains in force for as long as we process farm content for the Customer, and thereafter for as long as required by applicable law.
@@ -68,12 +68,11 @@ This DPA forms part of the agreement between the Customer (controller) and [OPER
 
 ### Annex 2 — Sub-processors
 
-| Sub-processor | Service | Location | Notes |
+| Sub-processor | Service | Location | Transfer safeguard |
 |---|---|---|---|
-| Google Cloud / Firebase | Hosting, authentication, database, storage | [EU/US] | [SCCs / adequacy] |
-| Stripe | Payments and subscription management | [EU/US] | [SCCs / adequacy] |
-| Resend | Transactional email | [EU/US] | [SCCs / adequacy] |
-| [Analytics] | Usage analytics | [EU/US] | [consent / SCCs] |
+| Google Cloud / Firebase | Hosting, authentication, database, storage | EU/US | Standard Contractual Clauses |
+| Stripe | Payments and subscription management | US | Standard Contractual Clauses |
+| Resend | Transactional email | US | Standard Contractual Clauses |
 
 ### Annex 3 — Technical and organisational measures
 - Role-based access control and least-privilege administration

@@ -22,6 +22,26 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./core/legal/legal.component').then((m) => m.LegalComponent),
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./core/legal/legal.component').then((m) => m.LegalComponent),
+  },
+  {
+    path: 'dpa',
+    loadComponent: () =>
+      import('./core/legal/legal.component').then((m) => m.LegalComponent),
+  },
+  {
+    path: 'retention',
+    loadComponent: () =>
+      import('./core/legal/legal.component').then((m) => m.LegalComponent),
+  },
+  {
     path: 'reset-password',
     canActivate: [guestGuard],
     loadComponent: () =>
