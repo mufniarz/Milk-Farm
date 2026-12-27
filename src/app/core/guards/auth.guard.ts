@@ -122,10 +122,13 @@ export const featureGuard = (feature: string): CanActivateFn => async () => {
   const farmContext = inject(FarmContextService);
   const started = Date.now();
   const sleep = () => new Promise((resolve) => setTimeout(resolve, 25));
-  while (farmContext.loading() && Date.now() - started < 5000) {
+  // Tolerate slow farm-doc loads (mobile/3G). A not-yet-loaded grant must not
+  // be treated as a denied grant; on timeout we fall through to the check
+  // rather than silently denying, and the page itself can keep rendering.
+  while (farmContext.loading() && Date.now() - started < 15000) {
     await sleep();
   }
-  while (!farmContext.grantsLoaded() && Date.now() - started < 5000) {
+  while (!farmContext.grantsLoaded() && Date.now() - started < 15000) {
     await sleep();
   }
   return farmContext.hasFeature(feature)
