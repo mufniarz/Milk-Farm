@@ -12,7 +12,7 @@ This policy explains how long we keep personal data and how we delete it. It is 
 | Billing and tax records | 10 years or the period required by Italian law | Legal obligation |
 | Support communications | [24/36] months after the ticket closes | Dispute resolution |
 | Analytics and usage events | [14/26] months | Service improvement |
-| Trial abuse-prevention data (hashed email) | [12/24] months | Legitimate interest |
+| Trial abuse-prevention data (hashed email) | **90 days** from trial start, matching the cooldown | Legitimate interest; no purpose after the 90-day window |
 | Backups | Backup cycle ([30/90] days), then overwritten | Resilience |
 | Legal holds | Until the hold is released | Legal obligation |
 

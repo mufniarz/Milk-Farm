@@ -48,7 +48,7 @@ Some providers may process data outside the European Economic Area. Where they d
 
 ## 6. Retention
 
-We retain data for as long as your account is active and for the periods in our Data Retention Policy [LINK]. In summary: account and farm data while the account or farm exists and for a limited period after closure or dormancy as described there; billing and tax records for the period required by Italian tax and accounting law; trial data while the trial and any grace/dormant period lasts; backups for the backup cycle, after which they are overwritten. Where a legal obligation or legal claim requires longer retention, we keep the relevant data for that period.
+We retain data for as long as your account is active and for the periods summarised here. The internal retention schedule is available to authorised staff and on request; it is not a separate customer contract. account and farm data while the account or farm exists and for a limited period after closure or dormancy as described there; billing and tax records for the period required by Italian tax and accounting law; trial data while the trial and any grace/dormant period lasts; backups for the backup cycle, after which they are overwritten. Where a legal obligation or legal claim requires longer retention, we keep the relevant data for that period.
 
 ## 7. Security
 

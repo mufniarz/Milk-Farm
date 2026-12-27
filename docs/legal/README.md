@@ -29,3 +29,12 @@ Operator legal name, address, VAT number, privacy email, DPO (if any), hosting/e
 ## Out of scope / not created
 
 These drafts do not create a DPO, EU representative, cookie banner or transfer impact assessment; those are separate items. They also do not resolve the **conflict between indefinite dormant-data preservation and the legal review recommendation** — no product policy should be launched on that point until counsel advises.
+
+
+## Open items with implementation impact (27 Dec 2026)
+
+1. **Dormant retention.** Phase 1 will record `abandonedAt` when a farm enters `dormant`. **No automatic deletion** until counsel advises. If counsel requires a deletion point (12–24 months is the working assumption), a scheduled cleanup can use `abandonedAt` without a state-machine change. Until then the retention policy remains flagged and public launch must not treat indefinite preservation as settled.
+2. **Italian translations.** Privacy Policy, Terms and DPA must be translated after the English versions are signed; allow 3–5 business days plus review. If English is signed after week 4, public launch moves to week 8. An invitation-only week-6 launch can use approved English drafts with explicit “terms pending” notice.
+3. **Trial-abuse data.** `trialIdentityUses/{emailHash}` is kept **90 days**, matching the cooldown — not 12–24 months. Retention schedule corrected accordingly.
+4. **Post-trial email consent.** A consent checkbox on `/register` gates post-trial emails (days 21, 44, 90, 180, 365). Transactional trial emails (days 1–14) do not need consent. Phase 1 signup scope includes this checkbox; if unticked, no post-trial marketing email.
+5. **Customer-facing retention.** Fold retention periods into Privacy Policy §6 (and point Terms to the Privacy Policy) rather than publishing the internal Data Retention Policy. The internal policy remains the operational reference.

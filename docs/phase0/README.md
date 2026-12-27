@@ -90,3 +90,10 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - Trial timestamps use relative margins (24h future / past) because Firestore rules evaluate real `request.time`; no time mocking is used. State transitions (trial→grace→dormant) belong in scheduled-function tests, not rules tests.
 - Test: pre-plan farm feed write is denied; Starter farm with the feeds grant is allowed. Rules tests 37/37.
 - **Phase 1 test migration note:** making farm/owner-membership creation server-only will break existing rules tests that seed via the client SDK. Seed those farms via `testEnv.withSecurityRulesDisabled()` (Admin test env), not client SDK; budget for this rewrite.
+
+
+## Phase 1 scope additions from legal review (27 Dec 2026)
+
+- Add `abandonedAt` to the farm document, set when `planStatus` transitions to `dormant`. Phase 1 does **not** automatically delete; the timestamp preserves the option for a later cleanup if counsel requires 12–24 months.
+- Add a **post-trial email consent checkbox** to the new trial signup flow. Transactional emails during the trial (days 1–14) do not depend on it; post-trial emails (days 21, 44, 90, 180, 365) are gated by recorded consent. Add the field alongside `trialUsedAt` and the email-hash cooldown.
+- The customer-facing retention summarised in the Privacy Policy is the document users are pointed to; the internal Data Retention Policy is not published.
