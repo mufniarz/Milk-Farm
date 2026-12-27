@@ -1,0 +1,101 @@
+"""Phase 1A start_trial and expiry job tests against the Firestore emulator."""
+import os
+import uuid
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
+    pytest.skip("Firestore emulator required", allow_module_level=True)
+
+import firebase_admin
+from firebase_admin import firestore
+from google.auth.credentials import AnonymousCredentials
+
+if not firebase_admin._apps:
+    firebase_admin.initialize_app(AnonymousCredentials(), {"projectId": "demo-milk-farm"})
+
+from firebase_functions import https_fn
+
+from start_trial import start_trial
+from expiry_job import trial_expiry_job
+
+DB = firestore.client()
+
+
+def _unwrap(fn):
+    while hasattr(fn, "__wrapped__"):
+        fn = fn.__wrapped__
+    return fn
+
+
+START = _unwrap(start_trial)
+EXPIRY = _unwrap(trial_expiry_job)
+
+
+def _req(uid, data=None, email="trial@example.com", name="Trial User"):
+    auth = None if uid is None else SimpleNamespace(uid=uid, token={"email": email, "name": name})
+    return SimpleNamespace(auth=auth, data=data or {})
+
+
+def _call(uid, data=None, email="trial@example.com"):
+    return START(_req(uid, data, email))
+
+
+@pytest.fixture(autouse=True)
+def flag_on():
+    DB.document("system/featureFlags").set({"phase1Trial": True}, merge=True)
+
+
+@pytest.mark.parametrize("mode", ["unauth", "flagoff"])
+def test_trial_entry_rejections(mode):
+    uid = f"u-{uuid.uuid4().hex}"
+    if mode == "flagoff":
+        DB.document("system/featureFlags").set({"phase1Trial": False}, merge=True)
+    with pytest.raises(https_fn.HttpsError):
+        _call(None if mode == "unauth" else uid)
+
+
+def test_happy_path_then_idempotent_retry():
+    uid = f"u-{uuid.uuid4().hex}"
+    result = _call(uid, {"marketingConsent": True})
+    assert result["isNew"] is True
+    farm = DB.document(f"farms/farm-{uid}").get().to_dict()
+    assert farm["plan"] == "trial" and farm["planStatus"] == "trial"
+    assert farm["sampleSeedVersion"] == 1
+    assert DB.document(f"farmMembers/farm-{uid}_{uid}").get().exists
+    assert DB.document(f"users/{uid}").get().to_dict()["marketingConsent"] is True
+    assert DB.document(f"users/{uid}").get().to_dict()["trialUsedAt"]
+    # 8 feeds, 1 recipe, 8 recipe lines and 1 group.
+    assert len(DB.collection("feeds").where("farmId", "==", f"farm-{uid}").get()) == 8
+    recipe = DB.collection("recipes").where("farmId", "==", f"farm-{uid}").get()[0]
+    assert len(recipe.reference.collection("feeds").get()) == 8
+    assert len(DB.collection(f"farms/farm-{uid}/groups").get()) == 1
+    # Retry-after-commit: idempotent return, not trialUsedAt error.
+    retry = _call(uid, {"marketingConsent": True})
+    assert retry["isNew"] is False and retry["farmId"] == f"farm-{uid}"
+    assert len(DB.collection("feeds").where("farmId", "==", f"farm-{uid}").get()) == 8
+
+
+def test_trial_used_without_farm_is_already_exists():
+    uid = f"u-{uuid.uuid4().hex}"
+    DB.document(f"users/{uid}").set({"trialUsedAt": datetime.now(timezone.utc)})
+    with pytest.raises(https_fn.HttpsError):
+        _call(uid)
+
+
+def test_expiry_trial_to_grace_and_grace_to_dormant():
+    now = datetime.now(timezone.utc)
+    trial_id = f"exp-{uuid.uuid4().hex}"
+    grace_id = f"exp-{uuid.uuid4().hex}"
+    future_id = f"exp-{uuid.uuid4().hex}"
+    DB.document(f"farms/{trial_id}").set({"planStatus": "trial", "trialEndsAt": now - timedelta(hours=1)})
+    DB.document(f"farms/{grace_id}").set({"planStatus": "grace", "graceEndsAt": now - timedelta(hours=1)})
+    DB.document(f"farms/{future_id}").set({"planStatus": "trial", "trialEndsAt": now + timedelta(days=1)})
+    EXPIRY(None)
+    trial_doc = DB.document(f"farms/{trial_id}").get().to_dict()
+    assert trial_doc["planStatus"] == "grace" and trial_doc["graceEndsAt"] > now
+    assert DB.document(f"farms/{grace_id}").get().to_dict()["planStatus"] == "dormant"
+    assert DB.document(f"farms/{grace_id}").get().to_dict().get("dormantSince")
+    assert DB.document(f"farms/{future_id}").get().to_dict()["planStatus"] == "trial"
