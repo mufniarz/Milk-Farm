@@ -129,3 +129,23 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - **`marketingConsent` storage:** on the **user profile** (`users/{uid}.marketingConsent`), default `false`; the email scheduler checks `=== true` for post-trial milestones. `undefined` (legacy users) counts as no consent. The trial transactional days 1–14 do not require it.
 - **Email scheduler decoupled from transition job:** it dates milestones from `trialStartedAt` and sends unsent due milestones regardless of whether `planStatus` has already flipped to grace. Emails are not used to decide state.
 - **`sampleSeedVersion` is an integer.** `start_trial` retry skips only when `farm.sampleSeedVersion === CURRENT_SEED_VERSION`; future seed changes require an explicit migration, not retry-time re-seeding.
+
+## Public-launch readiness (external actions, 27 Dec 2026)
+
+These are not code tasks; they gate the `phase1Trial` flip or materially affect the launch funnel:
+
+1. **EU representative (GDPR Art. 27)** — appoint and publish name/address/email in the Privacy Policy.
+2. **Full operator address + Illinois filing number** — fill the `[to be provided]` fields in Privacy Policy and Terms.
+3. **Italian translation review** — a legal translator must review the first-pass Italian Privacy Policy and Terms.
+4. **Trial email sequence** — 10 emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365) plus cancel/invite emails. Blocked on a Resend account, verified sender and approved copy. Without it the trial works in-app but has no inbox nudge, weakening the funnel.
+
+## Phase 2 kickoff — gate-placement audit (do before writing billing code)
+
+For each tier-gated feature, decide where the gate lives before writing code:
+
+- Direct Firestore client write → gate in rules via `hasFeature`.
+- Callable write → gate in the callable (rules cannot).
+- Read/list/dashboard → gate in UI (+ rules if a read rule exists).
+- Compute path (calculation, optimisation) → gate in the callable.
+
+Concrete mapping to complete: `scenarios` (callable-written — rules are a no-op), `accuracy` (compute/UI), `exports` (generator/callable), `iofc` (Starter, not Professional).
