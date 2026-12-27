@@ -149,3 +149,17 @@ For each tier-gated feature, decide where the gate lives before writing code:
 - Compute path (calculation, optimisation) → gate in the callable.
 
 Concrete mapping to complete: `scenarios` (callable-written — rules are a no-op), `accuracy` (compute/UI), `exports` (generator/callable), `iofc` (Starter, not Professional).
+
+## Phase 2A — gate-placement audit (27 Dec 2026)
+
+Verified against the code (not assumed). Rule gates only work for direct client Firestore writes; callable/compute/UI paths gate elsewhere.
+
+| Feature | Read path | Write path | Compute path | Gate belongs in |
+|---|---|---|---|---|
+| `scenarios` | client reads `farms/{farmId}/scenarios` | `save_scenario` / `delete_scenario` callables | client-side divergence | **callable (write) + rules read `hasFeature` + UI hide** |
+| `accuracy` | client reads `feedings`/`loadings` (shared with Loading) | none | client-side aggregate | **UI only** (no server gate possible — underlying data is shared) |
+| `exports` | client reads recipe/iofc data (already readable) | none | `export_recipe` callable (formatting only) | **UI only** (hide button/route) — data is already client-side |
+| `ioFC` | client reads `milkRecords` | client `setDoc` milkRecords | client-side compute | **Starter — no gate** |
+| `advancedTargets` | — | — | — | not tier-differentiated — **no gate** |
+
+Consequence: `scenarios` is the only feature where a server-side gate is meaningful; `accuracy` and `exports` are client-computed/formatting over already-readable data, so they can only be UI-gated. Adding `hasFeature` to the `scenarios` rules read is the single rules change for 2A.
