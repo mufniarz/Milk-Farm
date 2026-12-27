@@ -778,3 +778,14 @@ test('pre-plan farm is denied feed write while a Starter farm with feeds grant i
     }),
   );
 });
+
+test('trial active can write feeds; grace and dormant are read-only', async () => {
+  const db = dbFor('owner');
+  const feed = (farmId, id) => setDoc(doc(db, 'feeds', id), {
+    farmId, name: id, category: 'forage', pricePerKg: 0.1,
+    moisturePct: 70, isAvailable: true, nutrients: {},
+  });
+  await assertSucceeds(feed('f-trial-active', 'feed-trial-active'));
+  await assertFails(feed('f-trial-grace', 'feed-trial-grace'));
+  await assertFails(feed('f-trial-dormant', 'feed-trial-dormant'));
+});

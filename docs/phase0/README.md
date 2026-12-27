@@ -107,3 +107,14 @@ Single source for rules/fixtures before Phase 1 rules deploy:
 - **Enterprise manual-billing location:** `manualBilling` lives on `farms/{farmId}/billing/account`, not on the farm doc. Rules check only `plan`/`planStatus`/`featureGrants` on the farm; the billing subcollection is server-only and `get_billing_status` exposes non-sensitive state. The Enterprise farm fixture seeds that subdocument.
 - **`isWriteableState` matrix:** trial active (`planStatus=='trial' && request.time < trialEndsAt`) writable per grants; `active` and `past_due` writable per grants; `grace`, `dormant` and cancelled (represented by `grace` + `cancelledAt`) read-only. Legacy is writable through `all:true`. The helper is now in `firestore.rules` as Phase 1 groundwork; gated writes must use `hasFeature && isWriteableState` from Phase 1 onward.
 - **Retention link:** Privacy Policy §6 now carries the customer-facing retention summary; no internal Data Retention Policy link remains in the customer-facing text.
+
+## Phase 1A/1B scope decisions (27 Dec 2026)
+
+- **Consent checkbox:** ships **unchecked** and does not block registration; `marketingConsent` is `true|false` and stored with the signup. Post-trial emails (day 21+) require exactly `true`. Google-created trials get `marketingConsent:false`.
+- **Trial farm id:** deterministic `farm-${uid}`. `start_trial` is idempotent by that document id (and returns the existing farm if retry); no random-id ownerUid query needed.
+- **First value is on Save Recipe, not Calculate:** event `first_own_recipe_saved` when a saved recipe uses at least one non-sample feed created/imported by the user. Calculate-only exploration does not count.
+- **Checklist completion is event-based:** Import feeds = `feed_created`/`feed_imported` for a non-sample feed; Set targets = `targets_viewed` (reviewed, even with reference targets); First recipe = `first_own_recipe_saved`.
+- **Trial emails are a scheduled poll function (every 6h):** due milestones derive from `trialStartedAt`; per-farm `trialEmailSent` map prevents duplicates across retries. Post-trial milestones require marketingConsent === true; invite emails use the same mail provider.
+- **Phase split:** **1A** ships signup/trial shell (deterministic farmId, consent checkbox, trial state, sample data, countdown, expiry refresh, open register). **1B** ships measurement/retention (events, onboarding checklist, emails, conversion script, gate report, dormantSince).
+- **`canWrite(farmId, feature)`** added and composed from `isMember && hasFeature && isWriteableState` (currently 4 gets). `isWriteableState` is now used on feed writes: active trial allowed; grace and dormant denied. Rules tests 38/38.
+- A tighter two-get `canWrite` optimisation can follow once the lifecycle rule is exercised; correctness first.

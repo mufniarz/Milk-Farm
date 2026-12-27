@@ -44,6 +44,12 @@ service cloud.firestore {
         || farm.planStatus == 'past_due';
     }
 
+    // Combined lifecycle + entitlement gate for member-wide writes. For
+    // role-specific writes add hasRole(farmId, roles) alongside this helper.
+    function canWrite(farmId, feature) {
+      return isMember(farmId) && hasFeature(farmId, feature) && isWriteableState(farmId);
+    }
+
     // Public rollout flags are safe to read for the signup gate.
     match /system/featureFlags {
       allow read: if true;
@@ -219,14 +225,17 @@ service cloud.firestore {
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow create: if isAuthenticated()
         && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
-        && hasFeature(request.resource.data.farmId, 'feeds');
+        && hasFeature(request.resource.data.farmId, 'feeds')
+        && isWriteableState(request.resource.data.farmId);
       allow delete: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
-        && hasFeature(resource.data.farmId, 'feeds');
+        && hasFeature(resource.data.farmId, 'feeds')
+        && isWriteableState(resource.data.farmId);
       // farmId is immutable: an update may never move a feed to another farm.
       allow update: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
         && hasFeature(resource.data.farmId, 'feeds')
+        && isWriteableState(resource.data.farmId)
         && request.resource.data.farmId == resource.data.farmId;
     }
 
