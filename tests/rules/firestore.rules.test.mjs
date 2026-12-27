@@ -53,11 +53,17 @@ beforeEach(async () => {
       id: 'f1',
       name: 'Farm 1',
       ownerUid: 'owner',
+      plan: 'legacy',
+      planStatus: 'active',
+      featureGrants: { all: true },
     });
     await setDoc(doc(db, 'farms', 'f2'), {
       id: 'f2',
       name: 'Farm 2',
       ownerUid: 'owner',
+      plan: 'legacy',
+      planStatus: 'active',
+      featureGrants: { all: true },
     });
     await setDoc(doc(db, 'farmMembers', 'f1_owner'), {
       farmId: 'f1',

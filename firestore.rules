@@ -20,6 +20,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/farmMembers/$(farmId + '_' + request.auth.uid)).data.role in roles;
     }
 
+    // `all: true` is the legacy/enterprise sentinel. Check it BEFORE the
+    // per-feature key so future features are included without a backfill.
+    function hasFeature(farmId, feature) {
+      let grants = get(/databases/$(database)/documents/farms/$(farmId)).data.featureGrants;
+      return grants != null && (grants.all == true || grants[feature] == true);
+    }
+
     // ─── System health (heartbeat; server-written, authenticated read) ──
     match /system/{docId} {
       allow read: if isAuthenticated();
