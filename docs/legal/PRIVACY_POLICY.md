@@ -2,7 +2,9 @@
 
 **Last updated:** 27 December 2026
 
-Savvy Worker Inc., Harwood Heights, Illinois, USA ("we", "us") is the data controller for the personal data described in this policy. Contact: marcin.ufniarz@savvyworker.com.
+*For users in Italy, the Italian version of this policy prevails.*
+
+Savvy Worker Inc., Harwood Heights, Illinois, USA ("we", "us") is the data controller for the personal data described in this policy. Full registered address and Illinois filing number: [to be provided]. Contact: marcin.ufniarz@savvyworker.com.
 
 We provide a web application for dairy ration formulation and feeding management (the "Service"). This policy explains what personal data we process, why, for how long, and what rights you have.
 
@@ -79,5 +81,9 @@ The Service is intended for business users and is not directed at children. We d
 ## 11. Changes
 
 We may update this policy. We will post the new version and, where material, notify account owners by email or in-app.
+
+## 12. EU Representative (GDPR Article 27)
+
+Because we are based outside the European Union and offer the Service to users in the EEA, we are required to designate a representative in the Union. The representative's identity and contact details will be published here once appointed. Data subjects and supervisory authorities may contact the representative in addition to, or instead of, contacting us directly.
 
 **Contact:** marcin.ufniarz@savvyworker.com

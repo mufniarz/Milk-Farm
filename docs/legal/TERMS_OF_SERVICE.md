@@ -2,10 +2,12 @@
 
 **Last updated:** 27 December 2026
 
+*For users in Italy, the Italian version of these Terms prevails.*
+
 These Terms govern use of the Service by a business customer ("Customer", "you"). By creating an account or using the Service you agree to these Terms.
 
-1. **Who we are.** The Service is provided by Savvy Worker Inc., Harwood Heights, Illinois, USA ("we", "us").
-2. **Business use only.** The Service is for businesses, farms and professional users acting in the course of business or profession. If you are a consumer, these Terms do not apply and you should not use the Service.
+1. **Who we are.** The Service is provided by Savvy Worker Inc., Harwood Heights, Illinois, USA ("we", "us"). Full registered address and Illinois filing number: [to be provided].
+2. **Business use only.** The Service is for businesses, farms and professional users acting in the course of business or profession. By using the Service you confirm that you are acting in the course of a business or profession. If you are a consumer, these Terms do not apply and you should not use the Service.
 3. **The Service.** We provide a web application for dairy ration formulation, feed library management, target ranges, scenarios, inventory, loading records, accuracy reporting and IOFC, on a subscription or trial basis as described in the Service or in an order form.
 4. **Accounts and members.** The Customer is responsible for its account, the accuracy of information it provides and the acts of its members. Members must be authorised and credentials kept secure. The Customer is responsible for invitations, roles and removing access.
 5. **Free trial.** We may offer a free trial for the period stated at signup. A trial is provided "as is" for evaluation. At the end it may become read-only for a grace period and then dormant, as described in the Privacy Policy. We may change or withdraw a trial offer at any time. Unless the Customer expressly converts to a paid plan, no subscription fee is charged.

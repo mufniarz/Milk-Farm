@@ -1,7 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { LEGAL_DOCS, LegalDoc } from './legal-content';
+import { LEGAL_DOCS_IT } from './legal-content-it';
 
 @Component({
   selector: 'mf-legal',
@@ -39,9 +41,11 @@ import { LEGAL_DOCS, LegalDoc } from './legal-content';
 })
 export class LegalComponent {
   private route = inject(ActivatedRoute);
+  private translate = inject(TranslateService);
 
   protected doc() {
     const slug = this.route.snapshot.url[0]?.path || 'privacy';
-    return LEGAL_DOCS[slug] as LegalDoc | undefined;
+    const italian = this.translate.currentLang() === 'it' ? LEGAL_DOCS_IT[slug] : undefined;
+    return (italian || LEGAL_DOCS[slug]) as LegalDoc | undefined;
   }
 }
