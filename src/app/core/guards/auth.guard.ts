@@ -4,6 +4,7 @@ import { Auth, user } from '@angular/fire/auth';
 import { FarmContextService } from '../services/farm-context.service';
 import { map, take } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
+import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 
 /**
  * Route guard that redirects unauthenticated users to /login.
@@ -67,4 +68,23 @@ export const operatorGuard: CanActivateFn = async () => {
   return farmContext.canOperate()
     ? true
     : router.createUrlTree(['/dashboard']);
+};
+
+
+/**
+ * Public trial signup is gated by system/featureFlags.phase1Trial.
+ * While that flag is false (Phase 0), /register is closed so no new farm can
+ * be created without a plan before the trial signup flow ships.
+ */
+export const trialSignupGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const firestore = inject(Firestore);
+  try {
+    const snapshot = await getDoc(doc(firestore, 'system/featureFlags'));
+    return snapshot.exists() && snapshot.data()?.['phase1Trial'] === true
+      ? true
+      : router.createUrlTree(['/login']);
+  } catch {
+    return router.createUrlTree(['/login']);
+  }
 };

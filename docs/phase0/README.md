@@ -45,3 +45,24 @@ This clears the hard gate before a rule that reads `plan` can deploy.
 - `system/planCatalog`: trial (14 days, Professional features, 10 seats), starter (€39/€390, 3 seats), professional (€89/€890, 10 seats), enterprise (€199/€1,990, manual billing, unlimited), legacy (all features, no billing). All Stripe price IDs are null until Phase 2. Initial feature keys: feeds, recipes, formulation, targets, groups, inventory, loading, iofc, team; professional adds accuracy, scenarios, exports; enterprise/legacy use the `all` sentinel. Pricing remains subject to owner confirmation.
 - `firestore.rules` now has `hasFeature(farmId, feature)` with `grants.all == true || grants[feature] == true`. It is groundwork only: existing collection rules are not feature-gated until the Phase 1 signup refactor gives new farms a plan. Existing legacy farms already have all grants.
 - Rules test fixtures `farms/f1` and `f2` now include legacy plan fields. Existing 31 rules tests still pass.
+
+## `planStatus` state machine (27 Dec 2026)
+
+Single source for rules/fixtures before Phase 1 rules deploy:
+
+| `planStatus` | Meaning | Writes |
+|---|---|---|
+| `trial` | Active 14-day trial | allowed while `request.time < trialEndsAt`, per grants |
+| `active` | Paid subscription, legacy or enterprise/manual | allowed per `featureGrants` |
+| `past_due` | Stripe payment retry/dunning | allowed per grants until Stripe cancels; cancellation then goes to `grace` |
+| `grace` | Trial expired or subscription cancelled; 30-day read-only period | **denied**; reads allowed while grace period lasts |
+| `dormant` | Grace ended | denied; data preserved and reads remain |
+
+- Cancellation does **not** get its own status: it transitions paid plans to `grace` and sets `cancelledAt` for cancellation-specific messaging. `graceEndsAt` marks grace→dormant.
+- Legacy: `plan: 'legacy'`, `planStatus: 'active'`, `featureGrants.all: true`.
+- Enterprise manual: `plan: 'enterprise'`, `planStatus: 'active'`, `billing.manualBilling: true`, `featureGrants.all: true`.
+- A trial expiry state is `plan: 'trial'` with `planStatus: 'grace'`; do not keep writing during grace.
+
+## Register closed during the Phase 0→1 window
+
+`system/featureFlags.phase1Trial` is `false`. The `/register` route now runs `trialSignupGuard`, which reads that flag and redirects to `/login` when it is not `true`. This prevents a new farm being created without a plan in the gap before the start_trial/entitlement refactor. `system/featureFlags` is publicly readable for the gate; it contains no user data. The login page still carries its static register link until the Phase 1 UI replaces it; the route itself is closed.
