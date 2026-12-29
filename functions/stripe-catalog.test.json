@@ -1,0 +1,18 @@
+{
+  "app": "rationprofit",
+  "mode": "test",
+  "products": {
+    "starter": "prod_VtdsXfJELqljKE",
+    "professional": "prod_VtdsIjL7u3wksf"
+  },
+  "prices": {
+    "starter": {
+      "monthly": "price_1UrqahBNXQSQGozp1DzeMTXG",
+      "annual": "price_1UrqaiBNXQSQGozpxKCxHogp"
+    },
+    "professional": {
+      "monthly": "price_1UrqajBNXQSQGozpbyZcN4EO",
+      "annual": "price_1UrqakBNXQSQGozpKIOj5kE2"
+    }
+  }
+}
