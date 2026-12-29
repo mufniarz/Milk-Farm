@@ -59,8 +59,16 @@ const PLAN_LABELS: Record<string, string> = {
             </button>
           </div>
         }
+        @if (isOwner() && hasBillingPortal()) {
+          <button mat-stroked-button class="portal-btn" [disabled]="portalLoading()" (click)="manageBilling()">
+            Manage billing
+          </button>
+        }
         @if (checkoutNote()) {
           <p class="note">{{ checkoutNote() }}</p>
+        }
+        @if (portalNote()) {
+          <p class="note">{{ portalNote() }}</p>
         }
       </mat-card-content>
     </mat-card>
@@ -73,6 +81,7 @@ const PLAN_LABELS: Record<string, string> = {
     .seats { margin: 0 0 6px; color: rgba(0,0,0,0.7); font-size: 14px; }
     .warning { color: #c62828; font-size: 13px; }
     .note { color: rgba(0,0,0,0.55); font-size: 13px; margin-top: 8px; }
+    .portal-btn { margin-top: 8px; }
     .plan-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .picker-row { display: flex; gap: 8px; }
     .choice { border: 1px solid rgba(0,0,0,0.25); background: transparent; color: rgba(0,0,0,0.75); padding: 5px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
@@ -87,6 +96,8 @@ export class BillingStatusComponent {
   readonly status = signal<BillingStatus | null>(null);
   readonly upgrading = signal(false);
   readonly checkoutNote = signal('');
+  readonly portalLoading = signal(false);
+  readonly portalNote = signal('');
   readonly selectedPlan = signal<PaidPlan>('starter');
   readonly selectedCycle = signal<Cycle>('monthly');
 
@@ -124,6 +135,34 @@ export class BillingStatusComponent {
 
   selectedPrice(): number {
     return this.planPrice(this.selectedPlan(), this.selectedCycle());
+  }
+
+  hasBillingPortal(): boolean {
+    const s = this.status();
+    return !!s && !s.manualBilling && (s.plan === 'starter' || s.plan === 'professional');
+  }
+
+  async manageBilling(): Promise<void> {
+    const farmId = this.farmContext.activeFarmId();
+    if (!farmId) return;
+    this.portalLoading.set(true);
+    this.portalNote.set('');
+    try {
+      const callable = httpsCallable<{ farmId: string }, { available: boolean; url: string | null }>(
+        this.functions,
+        'create_portal_session',
+      );
+      const result = await callable({ farmId });
+      if (!result.data.available) {
+        this.portalNote.set('Billing portal is not available yet.');
+      } else if (result.data.url) {
+        window.location.href = result.data.url;
+      }
+    } catch {
+      this.portalNote.set('Could not open the billing portal. Please try again.');
+    } finally {
+      this.portalLoading.set(false);
+    }
   }
 
   async upgrade(): Promise<void> {

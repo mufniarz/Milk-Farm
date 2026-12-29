@@ -75,3 +75,31 @@ def test_recompute_seat_hold_sets_flag():
     assert result["activeSeats"] == 4
     assert result["seatLimitExceeded"] is True
     assert DB.document(f"farms/{farm_id}").get().to_dict()["seatLimitExceeded"] is True
+
+
+def test_seat_hold_clears_and_syncs_grants_when_seats_fit():
+    from billing import recompute_seat_hold, PLAN_GRANTS
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    # Starter farm downgraded from Professional with 4 seats (limit 3): hold on,
+    # prior (all:true) grants kept.
+    DB.document(f"farms/{farm_id}").set({
+        "name": farm_id, "ownerUid": uid, "plan": "starter", "planStatus": "active",
+        "featureGrants": {"all": True}, "seatLimitExceeded": True,
+    })
+    for i in range(4):
+        DB.document(f"farmMembers/{farm_id}_m{i}").set(
+            {"farmId": farm_id, "uid": f"m{i}", "role": "feeder", "status": "active"}
+        )
+    r = recompute_seat_hold(DB, farm_id)
+    assert r["seatLimitExceeded"] is True
+    assert r["grantsApplied"] is False
+    assert DB.document(f"farms/{farm_id}").get().to_dict()["featureGrants"] == {"all": True}
+    # Remove one member -> 3 seats fit -> hold clears and Starter grants apply.
+    DB.document(f"farmMembers/{farm_id}_m3").delete()
+    r = recompute_seat_hold(DB, farm_id)
+    assert r["seatLimitExceeded"] is False
+    assert r["grantsApplied"] is True
+    grant = DB.document(f"farms/{farm_id}").get().to_dict()["featureGrants"]
+    assert grant == PLAN_GRANTS["starter"]
+    assert grant["scenarios"] is False and grant["feeds"] is True

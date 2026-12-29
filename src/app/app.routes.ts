@@ -22,6 +22,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'pricing',
+    redirectTo: 'dashboard',
+    pathMatch: 'full',
+  },
+  {
     path: 'privacy',
     loadComponent: () =>
       import('./core/legal/legal.component').then((m) => m.LegalComponent),

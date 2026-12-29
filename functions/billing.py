@@ -97,8 +97,21 @@ def recompute_seat_hold(db, farm_id):
         if (m.to_dict() or {}).get("status") == "active"
     )
     exceeded = seat_limit is not None and active_seats > seat_limit
-    db.collection("farms").document(farm_id).update({"seatLimitExceeded": exceeded})
-    return {"seatLimit": seat_limit, "activeSeats": active_seats, "seatLimitExceeded": exceeded}
+    was_exceeded = bool(fd.get("seatLimitExceeded"))
+    update = {"seatLimitExceeded": exceeded}
+    grants_applied = False
+    # A downgrade that exceeds the new seat limit keeps the prior (higher) grants
+    # until seats fit. When the hold clears, apply the current plan's grants.
+    if was_exceeded and not exceeded and plan in PLAN_GRANTS:
+        update["featureGrants"] = PLAN_GRANTS[plan]
+        grants_applied = True
+    db.collection("farms").document(farm_id).update(update)
+    return {
+        "seatLimit": seat_limit,
+        "activeSeats": active_seats,
+        "seatLimitExceeded": exceeded,
+        "grantsApplied": grants_applied,
+    }
 
 
 @scheduler_fn.on_schedule(
