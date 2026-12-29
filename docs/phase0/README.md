@@ -172,3 +172,8 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 - **Unit changes deferred:** stay with `$/kg` for milk and feed; `$/cwt` milk and `$/ton` feed remain later enhancements.
 - **Enterprise stays manual** via `scripts/set_enterprise_plan.py`; no Enterprise product/price in Stripe.
 - **EU/Italy remains a later launch:** the two Italian farms stay in staging for the farmer's testing; the EU representative, Italian translation review, and consumer-vs-B2B opinion remain open legal items before any EU public launch (EU representative section stays in the Privacy Policy).
+
+## Staging test farms / EU position (29 Dec 2026)
+
+- Staging (`nicola-milk-farm`) hosts two Italian test farms for a collaborator's validation work. They are not a public production offering; the production service (`rationprofit.savvyworker.com`) requires the US-location/business attestation and rejects EU public signups. EU-specific legal work (representative, Italian translation review, consumer-vs-B2B opinion) remains deferred to a future Italy production launch.
+- **Known issue:** the public page `https://savvyworker.com/dairy.html` still contains an "Open the live app" link to staging (`https://nicola-milk-farm.web.app`) and still carries the old Path A copy. Change that link to the production URL / rewrite the page before opening public signup — the "staging is not advertised" premise depends on it.
