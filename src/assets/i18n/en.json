@@ -38,7 +38,9 @@
     "RESET_EMAIL_SENT": "If an account exists with that email, you'll receive a password reset link shortly.",
     "ENTER_EMAIL_FOR_RESET": "Enter your email address and we'll send you a link to reset your password.",
     "MARKETING_CONSENT": "Send me occasional product updates and trial follow-ups. Optional.",
-    "CURRENCY": "Currency"
+    "CURRENCY": "Currency",
+    "US_ATTESTATION": "I confirm that I am located in the United States and am using RationProfit for business purposes.",
+    "US_ATTESTATION_REQUIRED": "Please confirm you are located in the United States and using RationProfit for business purposes."
   },
   "DASHBOARD": {
     "WELCOME": "Welcome",

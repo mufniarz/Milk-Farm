@@ -31,6 +31,11 @@ def start_trial(req: https_fn.CallableRequest):
     if not flags.exists or (flags.to_dict() or {}).get("phase1Trial") is not True:
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "Trial signup is not open yet.")
 
+    # US-first launch: the signup form/Google setup must confirm the user is in
+    # the United States and using the Service for business purposes.
+    if data.get("usAttestation") is not True:
+        raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "US business attestation is required.")
+
     # Idempotency MUST run before the trialUsedAt check: a retry after the
     # batch committed but the response dropped must return the existing trial.
     farm_id = f"farm-{uid}"
@@ -67,6 +72,7 @@ def start_trial(req: https_fn.CallableRequest):
         "email": email, "displayName": (req.auth.token or {}).get("name", ""),
         "marketingConsent": consent, "trialUsedAt": firestore.SERVER_TIMESTAMP,
         "farmId": farm_id, "language": language, "createdAt": firestore.SERVER_TIMESTAMP,
+        "usAttestationAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
     seed_sample_data(batch, farm_id, db)
     batch.commit()

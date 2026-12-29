@@ -51,21 +51,22 @@ export class AuthService {
     marketingConsent = false,
     currency: 'USD' | 'EUR' = 'USD',
     language: 'en' | 'it' = 'en',
+    usAttestation = false,
   ): Promise<void> {
     const credential = await this.authPort.createUser(email, password);
     await this.authPort.updateProfile(credential.user, { displayName });
     // Phase 1A: Auth only here. The server owns farm, membership, profile and
     // sample data. If this call fails the user lands on the retry screen.
-    await this.startTrial(marketingConsent, farmName, currency, language);
+    await this.startTrial(marketingConsent, farmName, currency, language, usAttestation);
     this.router.navigate(['/dashboard']);
   }
 
-  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR', language?: 'en' | 'it'): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
-    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR'; language?: 'en' | 'it' }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
+  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR', language?: 'en' | 'it', usAttestation = false): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
+    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR'; language?: 'en' | 'it'; usAttestation?: boolean }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
       this.functions,
       'start_trial',
     );
-    const result = await callable({ marketingConsent, farmName, currency, language });
+    const result = await callable({ marketingConsent, farmName, currency, language, usAttestation });
     return result.data;
   }
 
@@ -110,8 +111,10 @@ export class AuthService {
         await this.authPort.signOut();
         throw new Error('Trial signup is not open yet.');
       }
-      await this.startTrial(false);
-      await this.loadUserProfile(credential.user.uid);
+      // New Google users must confirm the US business attestation before a
+      // trial can be created; /setup collects that and calls start_trial.
+      this.router.navigate(['/setup']);
+      return;
     }
 
     this.router.navigate(['/dashboard']);

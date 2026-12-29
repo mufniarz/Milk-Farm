@@ -38,7 +38,9 @@
     "RESET_EMAIL_SENT": "Se esiste un account con questa email, riceverai un link per reimpostare la password a breve.",
     "ENTER_EMAIL_FOR_RESET": "Inserisci il tuo indirizzo email e ti invieremo un link per reimpostare la password.",
     "MARKETING_CONSENT": "Invia occasionali aggiornamenti sul prodotto e follow-up del trial. Facoltativo.",
-    "CURRENCY": "Valuta"
+    "CURRENCY": "Valuta",
+    "US_ATTESTATION": "Confermo di trovarmi negli Stati Uniti e di utilizzare RationProfit per scopi commerciali.",
+    "US_ATTESTATION_REQUIRED": "Conferma di trovarti negli Stati Uniti e di utilizzare RationProfit per scopi commerciali."
   },
   "DASHBOARD": {
     "WELCOME": "Benvenuto",

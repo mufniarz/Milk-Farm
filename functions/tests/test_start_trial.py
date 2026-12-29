@@ -40,7 +40,8 @@ def _req(uid, data=None, email="trial@example.com", name="Trial User"):
 
 
 def _call(uid, data=None, email="trial@example.com"):
-    return START(_req(uid, data, email))
+    payload = {"usAttestation": True, **(data or {})}
+    return START(_req(uid, payload, email))
 
 
 @pytest.fixture(autouse=True)
@@ -115,3 +116,10 @@ def test_start_trial_language_defaults_english_and_accepts_italian():
     uid_it = f"u-{uuid.uuid4().hex}"
     _call(uid_it, {"language": "it"})
     assert DB.document(f"users/{uid_it}").get().to_dict()["language"] == "it"
+
+
+def test_start_trial_requires_us_attestation():
+    uid = f"u-{uuid.uuid4().hex}"
+    with pytest.raises(https_fn.HttpsError):
+        _call(uid, {"usAttestation": False})
+    assert not DB.document(f"farms/farm-{uid}").get().exists

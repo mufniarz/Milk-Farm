@@ -51,7 +51,7 @@ describe('AuthService', () => {
     authPort.updateProfile.and.returnValue(Promise.resolve());
     await service.register('a@b.com', 'password', 'Trial User', 'My Farm', true);
     expect(authPort.createUser).toHaveBeenCalledWith('a@b.com', 'password');
-    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm', 'USD', 'en');
+    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm', 'USD', 'en', false);
     expect(firestorePort.doc).not.toHaveBeenCalled();
     expect(firestorePort.setDoc).not.toHaveBeenCalled();
   });
@@ -74,15 +74,15 @@ describe('AuthService', () => {
     expect(routerNavigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
 
-  it('loginWithGoogle new user with flag on calls startTrial(false)', async () => {
+  it('loginWithGoogle new user with flag on routes to /setup for US attestation', async () => {
     authPort.signInWithGoogle.and.returnValue(Promise.resolve({ user: { uid: 'u1' } } as any));
     firestorePort.getDoc.and.returnValues(
       Promise.resolve(userDoc(false, undefined)),
       Promise.resolve(userDoc(true, { phase1Trial: true })),
-      Promise.resolve(userDoc(true, { uid: 'u1', farmId: 'farm-u1' })),
     );
     await service.loginWithGoogle();
-    expect(startTrialSpy).toHaveBeenCalledWith(false);
+    expect(startTrialSpy).not.toHaveBeenCalled();
+    expect(routerNavigateSpy).toHaveBeenCalledWith(['/setup']);
   });
 
   it('loginWithGoogle new user with flag off signs out and throws', async () => {

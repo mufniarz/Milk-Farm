@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { LanguageService } from '../../core/services/language.service';
 
@@ -141,6 +141,11 @@ import { LanguageService } from '../../core/services/language.service';
                 />
                 <mat-icon matPrefix>lock_outline</mat-icon>
               </mat-form-field>
+
+              <label class="consent-row">
+                <input type="checkbox" [(ngModel)]="usAttestation" name="usAttestation" id="us-attestation" />
+                <span>{{ 'AUTH.US_ATTESTATION' | translate }}</span>
+              </label>
 
               <label class="consent-row">
                 <input type="checkbox" [(ngModel)]="marketingConsent" name="marketingConsent" id="marketing-consent" />
@@ -313,11 +318,13 @@ import { LanguageService } from '../../core/services/language.service';
 })
 export class RegisterComponent {
   private authService = inject(AuthService);
+  private translate = inject(TranslateService);
   readonly language = inject(LanguageService);
 
   displayName = '';
   farmName = '';
   currency: 'USD' | 'EUR' = 'USD';
+  usAttestation = false;
   marketingConsent = false;
   email = '';
   password = '';
@@ -338,6 +345,11 @@ export class RegisterComponent {
       return;
     }
 
+    if (!this.usAttestation) {
+      this.error.set(this.translate.instant('AUTH.US_ATTESTATION_REQUIRED'));
+      return;
+    }
+
     this.loading.set(true);
     this.error.set('');
 
@@ -349,7 +361,8 @@ export class RegisterComponent {
         this.farmName,
         this.marketingConsent,
         this.currency,
-        this.language.current()
+        this.language.current(),
+        this.usAttestation
       );
     } catch (e: any) {
       this.error.set(e.message || 'Registration failed');

@@ -27,8 +27,9 @@ describe('RegisterComponent', () => {
     fixture.detectChanges();
   });
 
-  it('consent checkbox is unchecked by default', () => {
+  it('consent and attestation checkboxes are unchecked by default', () => {
     expect(component.marketingConsent).toBeFalse();
+    expect(component.usAttestation).toBeFalse();
   });
 
   it('submit passes the live consent value through to AuthService.register', async () => {
@@ -38,8 +39,9 @@ describe('RegisterComponent', () => {
     component.password = 'password';
     component.confirmPassword = 'password';
     component.marketingConsent = true;
+    component.usAttestation = true;
     await component.register();
-    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', true, 'USD', 'en');
+    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', true, 'USD', 'en', true);
   });
 
   it('passes a selected EUR currency through to AuthService.register', async () => {
@@ -49,8 +51,9 @@ describe('RegisterComponent', () => {
     component.password = 'password';
     component.confirmPassword = 'password';
     component.currency = 'EUR';
+    component.usAttestation = true;
     await component.register();
-    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', false, 'EUR', 'en');
+    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', false, 'EUR', 'en', true);
   });
 
   it('shows an error when register rejects', async () => {
@@ -60,7 +63,18 @@ describe('RegisterComponent', () => {
     component.email = 'a@b.com';
     component.password = 'password';
     component.confirmPassword = 'password';
+    component.usAttestation = true;
     await component.register();
     expect(component.error()).toContain('Trial signup is not open yet.');
+  });
+
+  it('blocks submit until the US attestation is checked', async () => {
+    component.displayName = 'A';
+    component.farmName = 'Farm';
+    component.email = 'a@b.com';
+    component.password = 'password';
+    component.confirmPassword = 'password';
+    await component.register();
+    expect(authService.register).not.toHaveBeenCalled();
   });
 });
