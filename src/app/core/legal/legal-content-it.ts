@@ -70,8 +70,6 @@ const privacyIt = `
 <h2>11. Modifiche</h2>
 <p>Possiamo aggiornare la presente informativa. Pubblicheremo la nuova versione e, ove rilevante, informeremo i titolari degli account via email o in-app.</p>
 
-<h2>12. Rappresentante UE (GDPR Art. 27)</h2>
-<p>Poich&eacute; abbiamo sede al di fuori dell&rsquo;Unione Europea e offriamo il Servizio a utenti nello SEE, siamo tenuti a designare un rappresentante nell&rsquo;Unione. L&rsquo;identit&agrave; e i dati di contatto del rappresentante saranno pubblicati qui una volta nominato. Gli interessati e le autorit&agrave; di controllo possono contattare il rappresentante in aggiunta o in alternativa al contatto diretto con noi.</p>
 <p><strong>Contatto:</strong> <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a></p>
 `;
 

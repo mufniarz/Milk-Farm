@@ -82,8 +82,4 @@ Il Servizio è destinato a utenti business e non è rivolto ai minori. Non racco
 
 Possiamo aggiornare la presente informativa. Pubblicheremo la nuova versione e, ove rilevante, informeremo i titolari degli account via email o in-app.
 
-## 12. Rappresentante UE (GDPR Art. 27)
-
-Poiché abbiamo sede al di fuori dell'Unione Europea e offriamo il Servizio a utenti nello SEE, siamo tenuti a designare un rappresentante nell'Unione. L'identità e i dati di contatto del rappresentante saranno pubblicati qui una volta nominato. Gli interessati e le autorità di controllo possono contattare il rappresentante in aggiunta o in alternativa al contatto diretto con noi.
-
 **Contatto:** marcin.ufniarz@savvyworker.com

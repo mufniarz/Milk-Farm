@@ -171,7 +171,7 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 - **`/pricing` stays a redirect to `/dashboard` for now**; a dedicated pricing page is Phase 5 work.
 - **Unit changes deferred:** stay with `$/kg` for milk and feed; `$/cwt` milk and `$/ton` feed remain later enhancements.
 - **Enterprise stays manual** via `scripts/set_enterprise_plan.py`; no Enterprise product/price in Stripe.
-- **EU/Italy remains a later launch:** the two Italian farms stay in staging for the farmer's testing; the EU representative, Italian translation review, and consumer-vs-B2B opinion remain open legal items before any EU public launch (EU representative section stays in the Privacy Policy).
+- **EU/Italy remains a later launch:** the two Italian farms stay in staging for the farmer's testing; the EU representative, Italian translation review, and consumer-vs-B2B opinion remain deferred to a future EU/Italy public launch. The US-only Privacy Policy has no EU representative section; reinstate it when an EU offering exists.
 
 ## Staging test farms / EU position (29 Dec 2026)
 

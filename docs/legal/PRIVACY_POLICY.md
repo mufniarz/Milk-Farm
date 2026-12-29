@@ -82,8 +82,4 @@ The Service is intended for business users and is not directed at children. We d
 
 We may update this policy. We will post the new version and, where material, notify account owners by email or in-app.
 
-## 12. EU Representative (GDPR Article 27)
-
-Because we are based outside the European Union and offer the Service to users in the EEA, we are required to designate a representative in the Union. The representative's identity and contact details will be published here once appointed. Data subjects and supervisory authorities may contact the representative in addition to, or instead of, contacting us directly.
-
 **Contact:** marcin.ufniarz@savvyworker.com

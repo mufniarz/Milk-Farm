@@ -20,7 +20,7 @@
 
 ## Remaining items before a public launch
 
-1. **EU representative (GDPR Art. 27).** Required because the operator is US-based and the users are in the EEA. Not yet appointed — the Privacy Policy has a placeholder section; fill in the representative's identity and contact once appointed.
+1. **EU representative (GDPR Art. 27).** The US-only Privacy Policy no longer includes an EU-representative section. Reinstate it (and appoint a representative) if/when the Service is offered to EU/EEA users; staging-only testing with the two Italian farms is not treated as a public EU offering.
 3. **Italian professional review.** The Italian Privacy Policy and Terms are machine first-pass translations; a qualified legal translator must review them before they are relied on, and the Italian version should prevail for Italian users.
 4. **Lawyer review** of the finalized text, especially the consumer-vs-B2B classification of Italian farmers and the enforceability of the Illinois governing-law / liability-cap / indemnity provisions for any user who qualifies as a consumer.
 5. **Dormant-data deletion job.** The retention policy commits to deleting/anonymising dormant data 24 months after dormancy; the `dormantSince` timestamp is recorded, but the cleanup job is not yet implemented.
