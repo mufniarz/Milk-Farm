@@ -4,7 +4,7 @@
 
 *For users in Italy, the Italian version of this policy prevails.*
 
-Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 ("we", "us") is the data controller for the personal data described in this policy. Contact: marcin.ufniarz@savvyworker.com.
+Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706, Illinois filing number 72245318 ("we", "us") is the data controller for the personal data described in this policy. Contact: marcin.ufniarz@savvyworker.com.
 
 We provide a web application for dairy ration formulation and feeding management (the "Service"). This policy explains what personal data we process, why, for how long, and what rights you have.
 
