@@ -63,3 +63,12 @@ Thumbs.db
 .env.local
 functions/.env.stripe.local
 functions/.env.*
+
+# Credential files — never commit (templates only, explicitly allowed)
+.env*
+functions/.env*
+!functions/.env.example
+!functions/.env.example.*
+*service-account*.json
+*.pem
+*.p12
