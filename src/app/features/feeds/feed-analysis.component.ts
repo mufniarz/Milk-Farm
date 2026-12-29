@@ -16,6 +16,8 @@ import {
   feedNutrientLabel,
 } from '../../core/utils/feed-nutrients';
 
+import { FarmContextService } from '../../core/services/farm-context.service';
+
 @Component({
   selector: 'mf-feed-analysis',
   standalone: true,
@@ -41,7 +43,7 @@ import {
             {{ feed.category === 'forage'
               ? ('FEEDS.FORAGE' | translate)
               : ('FEEDS.CONCENTRATE' | translate) }}
-            · €{{ feed.pricePerKg | number: '1.3-3' }}/kg t.q.
+            · {{ currencySymbol() }}{{ feed.pricePerKg | number: '1.3-3' }}/kg t.q.
           </p>
         </div>
         <mat-chip-set>
@@ -166,6 +168,8 @@ import {
 })
 export class FeedAnalysisComponent {
   private translate = inject(TranslateService);
+  readonly farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private dialogRef = inject(MatDialogRef<FeedAnalysisComponent>);
   feed = inject<Feed>(MAT_DIALOG_DATA);
   rows = buildFeedNutrientRows(this.feed);

@@ -63,6 +63,7 @@ def test_happy_path_then_idempotent_retry():
     assert result["isNew"] is True
     farm = DB.document(f"farms/farm-{uid}").get().to_dict()
     assert farm["plan"] == "trial" and farm["planStatus"] == "trial"
+    assert farm["currency"] == "USD"
     assert farm["sampleSeedVersion"] == 1
     assert DB.document(f"farmMembers/farm-{uid}_{uid}").get().exists
     assert DB.document(f"users/{uid}").get().to_dict()["marketingConsent"] is True

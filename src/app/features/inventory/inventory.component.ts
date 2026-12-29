@@ -102,7 +102,7 @@ import { FarmContextService } from '../../core/services/farm-context.service';
             <input matInput [(ngModel)]="itemDraft.location" />
           </mat-form-field>
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'INVENTORY.UNIT_COST' | translate }}</mat-label>
+            <mat-label>{{ 'INVENTORY.UNIT_COST' | translate: { currency: currencySymbol() } }}</mat-label>
             <input matInput type="number" min="0" [(ngModel)]="itemDraft.unitCostPerKgAsFed" />
           </mat-form-field>
           <button
@@ -170,7 +170,7 @@ import { FarmContextService } from '../../core/services/farm-context.service';
               <input matInput type="number" min="0" [(ngModel)]="delivery.quantityKgAsFed" />
             </mat-form-field>
             <mat-form-field appearance="outline">
-              <mat-label>{{ 'INVENTORY.UNIT_COST' | translate }}</mat-label>
+              <mat-label>{{ 'INVENTORY.UNIT_COST' | translate: { currency: currencySymbol() } }}</mat-label>
               <input matInput type="number" min="0" [(ngModel)]="delivery.unitCostPerKgAsFed" />
             </mat-form-field>
             <mat-form-field appearance="outline">
@@ -327,6 +327,7 @@ export class InventoryComponent implements OnInit {
   private feedingService = inject(FeedingService);
   private failureService = inject(FeedingFailureService);
   private farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 

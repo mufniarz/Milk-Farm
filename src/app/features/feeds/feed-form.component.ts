@@ -28,6 +28,8 @@ import {
   feedNutrientLabel,
 } from '../../core/utils/feed-nutrients';
 
+import { FarmContextService } from '../../core/services/farm-context.service';
+
 @Component({
   selector: 'mf-feed-form',
   standalone: true,
@@ -78,7 +80,7 @@ import {
 
         <div class="form-row">
           <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'FEEDS.PRICE_PER_KG' | translate }}</mat-label>
+            <mat-label>{{ 'FEEDS.PRICE_PER_KG' | translate: { currency: currencySymbol() } }}</mat-label>
             <input
               matInput
               type="number"
@@ -86,7 +88,7 @@ import {
               step="0.001"
               id="feed-price"
             />
-            <span matPrefix>€&nbsp;</span>
+            <span matPrefix>{{ currencySymbol() }}&nbsp;</span>
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="flex-1">
@@ -221,6 +223,8 @@ import {
 })
 export class FeedFormComponent {
   private fb = inject(FormBuilder);
+  readonly farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private feedService = inject(FeedService);
   private translate = inject(TranslateService);
   private dialogRef = inject(MatDialogRef<FeedFormComponent>);

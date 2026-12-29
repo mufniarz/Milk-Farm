@@ -88,10 +88,10 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
                   </div>
                   <div class="recipe-stat">
                     <span class="stat-label">{{
-                      'RECIPES.TOTAL_COST' | translate
+                      'RECIPES.TOTAL_COST' | translate: { currency: currencySymbol() }
                     }}</span>
                     <span class="stat-value"
-                      >€{{ recipe.cost | number: '1.2-2' }}</span
+                      >{{ currencySymbol() }}{{ recipe.cost | number: '1.2-2' }}</span
                     >
                   </div>
                   <div class="recipe-stat">
@@ -276,6 +276,7 @@ export class RecipeListComponent implements OnInit {
   private recipeService = inject(RecipeService);
   private exportService = inject(ExportService);
   readonly farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private groupService = inject(GroupService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);

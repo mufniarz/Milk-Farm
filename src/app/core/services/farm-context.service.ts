@@ -33,6 +33,7 @@ export class FarmContextService {
   private _activeFarmId = signal<string>('');
   private _loading = signal(true);
   private _featureGrants = signal<Record<string, boolean>>({});
+  private _currency = signal<'USD' | 'EUR'>('EUR');
   private _grantsLoaded = signal(false);
   private farmSub?: Subscription;
 
@@ -43,6 +44,10 @@ export class FarmContextService {
   readonly activeFarmId = this._activeFarmId.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly featureGrants = this._featureGrants.asReadonly();
+  /** Active farm currency, defaulting to EUR for legacy farms without the field. */
+  readonly currency = computed(() => this._currency());
+  /** Display symbol for the active farm currency ($ for USD, € otherwise). */
+  readonly currencySymbol = computed(() => (this._currency() === 'USD' ? '$' : '\u20AC'));
   readonly grantsLoaded = this._grantsLoaded.asReadonly();
 
   readonly activeRole = computed<FarmRole | null>(() => {
@@ -71,12 +76,14 @@ export class FarmContextService {
       const farmId = this._activeFarmId();
       if (!farmId) {
         this._featureGrants.set({});
+        this._currency.set('EUR');
         this._grantsLoaded.set(false);
         return;
       }
       this.farmSub = docData(doc(this.firestore, `farms/${farmId}`)).subscribe({
         next: (data: any) => {
           this._featureGrants.set(data?.featureGrants || {});
+          this._currency.set(data?.currency === 'USD' ? 'USD' : 'EUR');
           this._grantsLoaded.set(true);
         },
         error: () => {

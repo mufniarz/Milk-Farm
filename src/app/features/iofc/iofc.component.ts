@@ -93,7 +93,7 @@ import { localDateKey } from '../../core/utils/loading-math';
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'IOFC.MILK_PRICE' | translate }}</mat-label>
+            <mat-label>{{ 'IOFC.MILK_PRICE' | translate: { currency: currencySymbol() } }}</mat-label>
             <input
               matInput
               type="number"
@@ -158,19 +158,19 @@ import { localDateKey } from '../../core/utils/loading-math';
           @if (result; as r) {
           <div class="stats-grid">
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.milkRevenuePerDay | number: '1.2-2' }} } @else { — }</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { {{ currencySymbol() }}{{ r.milkRevenuePerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.REVENUE' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.feedCostPerDay | number: '1.2-2' }} } @else { — }</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { {{ currencySymbol() }}{{ r.feedCostPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.FEED_COST' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined" class="highlight"><mat-card-content>
-              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.iofcPerDay | number: '1.2-2' }} } @else { — }</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { {{ currencySymbol() }}{{ r.iofcPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.IOFC_DAY' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
-              <span class="stat-value">@if (group?.activeRecipeId) { €{{ r.iofcPerCowPerDay | number: '1.2-2' }} } @else { — }</span>
+              <span class="stat-value">@if (group?.activeRecipeId) { {{ currencySymbol() }}{{ r.iofcPerCowPerDay | number: '1.2-2' }} } @else { — }</span>
               <span class="stat-label">{{ 'IOFC.IOFC_COW' | translate }}</span>
             </mat-card-content></mat-card>
             <mat-card appearance="outlined"><mat-card-content>
@@ -182,7 +182,7 @@ import { localDateKey } from '../../core/utils/loading-math';
                 {{
                   r.feedCostPerKgMilk === null
                     ? '—'
-                    : '€' + (r.feedCostPerKgMilk | number: '1.3-3')
+                    : currencySymbol() + (r.feedCostPerKgMilk | number: '1.3-3')
                 }}
               </span>
               <span class="stat-label">{{ 'IOFC.FEED_PER_KG' | translate }}</span>
@@ -211,7 +211,7 @@ import { localDateKey } from '../../core/utils/loading-math';
                   {{
                     point.iofcPerCow === null
                       ? '—'
-                      : '€' + (point.iofcPerCow | number: '1.2-2')
+                      : currencySymbol() + (point.iofcPerCow | number: '1.2-2')
                   }}
                 </span>
               </div>
@@ -274,6 +274,7 @@ export class IofcComponent implements OnInit {
   private feedingService = inject(FeedingService);
   private farmService = inject(FarmService);
   private farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 

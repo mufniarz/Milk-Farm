@@ -166,7 +166,7 @@ interface RecipeFeedEntry {
                       <div class="chosen-feed">
                         <span class="chosen-feed-name">{{ entry.feed.name }}</span>
                         <span class="chosen-feed-kg">{{ entry.kgAsFed | number: '1.2-2' }} kg</span>
-                        <span class="chosen-feed-cost">€{{ entry.kgAsFed * entry.feed.pricePerKg | number: '1.2-2' }}</span>
+                        <span class="chosen-feed-cost">{{ currencySymbol() }}{{ entry.kgAsFed * entry.feed.pricePerKg | number: '1.2-2' }}</span>
                       </div>
                     }
                   </div>
@@ -241,7 +241,7 @@ interface RecipeFeedEntry {
 
                   <!-- Price -->
                   <ng-container matColumnDef="price">
-                    <th mat-header-cell *matHeaderCellDef>€/kg</th>
+                    <th mat-header-cell *matHeaderCellDef>{{ currencySymbol() }}/kg</th>
                     <td mat-cell *matCellDef="let entry">
                       {{ entry.feed.pricePerKg | number: '1.3-3' }}
                     </td>
@@ -421,10 +421,10 @@ interface RecipeFeedEntry {
                   </div>
                   <div class="result-item">
                     <span class="result-label">{{
-                      'RECIPES.TOTAL_COST' | translate
+                      'RECIPES.TOTAL_COST' | translate: { currency: currencySymbol() }
                     }}</span>
                     <span class="result-value highlight"
-                      >€{{ rationResult()!.totalCost | number: '1.2-4' }}</span
+                      >{{ currencySymbol() }}{{ rationResult()!.totalCost | number: '1.2-4' }}</span
                     >
                   </div>
                   <div class="result-item">
@@ -432,7 +432,7 @@ interface RecipeFeedEntry {
                       'RECIPES.COST_PER_KG' | translate
                     }}</span>
                     <span class="result-value"
-                      >€{{ costPerKg | number: '1.3-3' }}/kg</span
+                      >{{ currencySymbol() }}{{ costPerKg | number: '1.3-3' }}/kg</span
                     >
                   </div>
                   <div class="result-item">
@@ -463,10 +463,10 @@ interface RecipeFeedEntry {
                   </div>
                   <div class="result-item">
                     <span class="result-label">{{
-                      'RECIPES.LOAD_COST' | translate
+                      'RECIPES.LOAD_COST' | translate: { currency: currencySymbol() }
                     }}</span>
                     <span class="result-value"
-                      >€{{ batchLoadCost | number: '1.2-2' }}</span
+                      >{{ currencySymbol() }}{{ batchLoadCost | number: '1.2-2' }}</span
                     >
                   </div>
                 </div>
@@ -612,7 +612,7 @@ interface RecipeFeedEntry {
                       </mat-select>
                     </mat-form-field>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>{{ 'RECIPES.NEW_PRICE' | translate }}</mat-label>
+                      <mat-label>{{ 'RECIPES.NEW_PRICE' | translate: { currency: currencySymbol() } }}</mat-label>
                       <input matInput type="number" [(ngModel)]="scenarioPrice" />
                     </mat-form-field>
                     <button mat-stroked-button (click)="addPriceChange()">
@@ -1327,6 +1327,7 @@ export class RecipeBuilderComponent implements OnInit, AfterViewInit {
   private calculator = inject(RationCalculatorService);
   private targetService = inject(TargetService);
   private farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private scenarioService = inject(ScenarioService);
   private scenarioDraftController = inject(ScenarioDraftController);
   private snackBar = inject(MatSnackBar);

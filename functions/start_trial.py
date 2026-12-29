@@ -52,7 +52,7 @@ def start_trial(req: https_fn.CallableRequest):
     batch = db.batch()
     batch.set(farm_ref, {
         "name": farm_name or f"{(req.auth.token or {}).get('name') or 'My'} farm",
-        "ownerUid": uid, "plan": "trial", "planStatus": "trial",
+        "ownerUid": uid, "currency": "USD", "plan": "trial", "planStatus": "trial",
         "trialStartedAt": firestore.SERVER_TIMESTAMP, "trialEndsAt": trial_ends,
         "featureGrants": {"all": True}, "sampleSeedVersion": CURRENT_SEED_VERSION,
         "seatLimitExceeded": False, "createdAt": firestore.SERVER_TIMESTAMP,

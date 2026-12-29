@@ -63,6 +63,8 @@ export interface Farm {
   createdAt: Date;
   /** Optional farm-level default for the IOFC milk price (€/kg). */
   milkPricePerKg?: number;
+  /** Farm display/pricing currency, set at creation and immutable. */
+  currency?: 'USD' | 'EUR';
   /** Subscription / trial plan. */
   plan?: 'trial' | 'starter' | 'professional' | 'enterprise' | 'legacy';
   /** Trial, paid, grace or dormant lifecycle. */

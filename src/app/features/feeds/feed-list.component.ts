@@ -29,6 +29,8 @@ import {
 } from '../../core/utils/feed-nutrients';
 import { PageGuideComponent } from '../../shared/page-guide/page-guide.component';
 
+import { FarmContextService } from '../../core/services/farm-context.service';
+
 @Component({
   selector: 'mf-feed-list',
   standalone: true,
@@ -215,10 +217,10 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
             <!-- Price Column -->
             <ng-container matColumnDef="pricePerKg">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                {{ 'FEEDS.PRICE_PER_KG' | translate }}
+                {{ 'FEEDS.PRICE_PER_KG' | translate: { currency: currencySymbol() } }}
               </th>
               <td mat-cell *matCellDef="let feed">
-                €{{ feed.pricePerKg | number: '1.3-3' }}
+                {{ currencySymbol() }}{{ feed.pricePerKg | number: '1.3-3' }}
               </td>
             </ng-container>
 
@@ -466,6 +468,8 @@ import { PageGuideComponent } from '../../shared/page-guide/page-guide.component
 })
 export class FeedListComponent implements OnInit {
   private feedService = inject(FeedService);
+  readonly farmContext = inject(FarmContextService);
+  readonly currencySymbol = this.farmContext.currencySymbol;
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
@@ -552,7 +556,7 @@ export class FeedListComponent implements OnInit {
       isAvailable: 'FEEDS.AVAILABLE',
       actions: 'COMMON.ACTIONS',
     };
-    if (keys[code]) return this.translate.instant(keys[code]);
+    if (keys[code]) return this.translate.instant(keys[code], { currency: this.currencySymbol() });
     const field = this.nutrientColumns.find((column) => column.code === code);
     return field
       ? feedNutrientLabel(field, this.translate.currentLang() || 'en')
