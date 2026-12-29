@@ -176,7 +176,7 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 ## Staging test farms / EU position (29 Dec 2026)
 
 - Staging (`nicola-milk-farm`) hosts two Italian test farms for a collaborator's validation work. They are not a public production offering; the production service (`rationprofit.savvyworker.com`) requires the US-location/business attestation and rejects EU public signups. EU-specific legal work (representative, Italian translation review, consumer-vs-B2B opinion) remains deferred to a future Italy production launch.
-- **Fixed 29 Dec:** the public page `https://savvyworker.com/dairy.html` now links "Open the live app" to production (`https://rationprofit.savvyworker.com`), not staging. The page still carries old Path A copy (fixed quote / per-farm provisioning / Italian-first); rewrite it for US-first RationProfit before opening public signup.
+- **Fixed 29 Dec:** the public page `https://savvyworker.com/dairy.html` links "Open the live app" to production (`https://rationprofit.savvyworker.com`), not staging, and was rewritten for US-first RationProfit: English, 14-day trial CTAs, USD Starter/Professional pricing, no Path A copy, no staging link. Deployed and verified live (savvy-worker commit `421f7e7`).
 
 ## Accounting / tax notes (29 Dec 2026)
 
@@ -188,3 +188,16 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 
 - Live and test Stripe Customer Portal configurations created with **subscription_update disabled** (no plan switching in Portal), subscription cancel **at period end**, payment-method update and invoice history enabled. `create_portal_session` passes the mode-specific configuration ID from `STRIPE_PORTAL_CONFIG_ID`.
 - Portal/dashboard cancellation triggers `customer.subscription.deleted`: the webhook sets `planStatus: grace`, `cancelledAt`, `graceEndsAt` (now + 30 days), keeps plan grants. The existing expiry job transitions grace → dormant when `graceEndsAt` passes. New backend test covers the deleted → grace path.
+
+## Verification round: expiry, portal config per environment, portal UI (29 Dec 2026)
+
+- **Grace → dormant applies to cancelled paid subscriptions.** `trial_expiry_job` queries `where("planStatus", "==", "grace")` and `where("graceEndsAt", "<=", now)` — no `plan` filter — then sets `planStatus: dormant` and `dormantSince`. Added regression test `test_expiry_grace_to_dormant_applies_to_cancelled_paid_subscription` (Professional plan, `planStatus: grace`, past `graceEndsAt` → `dormant`, preserving plan and grants). Backend suite: **100 passed**.
+- **Portal config ID per environment verified on the deployed functions** (Cloud Functions v2 API, `create_portal_session`):
+  - `rationprofit-prod`: `STRIPE_MODE=live`, `STRIPE_PORTAL_CONFIG_ID=bpc_1UrtXLBk1I79MgRuaiCzrely`, `APP_URL=https://rationprofit.savvyworker.com`.
+  - `nicola-milk-farm`: `STRIPE_MODE=test`, `STRIPE_PORTAL_CONFIG_ID=bpc_1UrtXLBNXQSQGozpBN6MBopu`, `APP_URL=https://nicola-milk-farm.web.app`.
+  - Each config ID returns 200 with its own mode's Stripe key; cross-mode lookups return 404. Both configs have `subscription_update.enabled=false`, `subscription_cancel.enabled=true` (`at_period_end`), `payment_method_update.enabled=true`.
+- **Portal UI (Stripe test mode, test config, synthetic test subscription):** the plan detail shows only **Cancel plan** and **Change payment method** — no "Update plan" / "Switch plan" control. The cancel review says "Your plan stays active until <period end>" (at period end). Sidebar has Overview, Wallet, History. Screenshots: `.backups/portal-test-mode-plan.png`, `.backups/portal-test-mode-cancel.png`.
+- **Live portal (existing live test customer, live config, no active subscription):** portal loads with RationProfit branding; History shows the $39 invoice; Wallet shows the saved Visa ••••6341, Add payment method, Edit profile and billing address. No active subscription existed, so the live plan-detail screen (Cancel plan / no plan switch) was not shown; that final live check needs an active live subscription.
+- **Live Checkout reachability:** the production app signed in as the test owner, showed the trial banner and plan picker, and Upgrade opened a live Stripe Checkout session (RationProfit Starter, automatic tax). The saved Visa was not offered — Checkout required full card details — so the live purchase/portal click-through could not be completed without the card/CVC. Stripe Adaptive Pricing defaulted to PHP (with a USD toggle) from this non-US sandbox IP; the farm's configured currency is USD. If Checkout should present only USD/EUR, review Stripe's Adaptive Pricing setting.
+  - All open Checkout sessions created for this check were expired; the temporary default-payment setting was cleared; the farm was left `trial/trial` with `billing/account` removed.
+- **Test owner password rotated** after use (29 Dec 2026); the new password is only in gitignored `.backups/test-account-credentials.txt` (mode 600). The credential quoted in the chat transcript no longer works.

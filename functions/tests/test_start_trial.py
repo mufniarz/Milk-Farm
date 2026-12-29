@@ -103,6 +103,27 @@ def test_expiry_trial_to_grace_and_grace_to_dormant():
     assert DB.document(f"farms/{future_id}").get().to_dict()["planStatus"] == "trial"
 
 
+def test_expiry_grace_to_dormant_applies_to_cancelled_paid_subscription():
+    """A cancelled paid farm in grace must expire like a trial-origin grace farm."""
+    now = datetime.now(timezone.utc)
+    farm_id = f"exp-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({
+        "plan": "professional",
+        "planStatus": "grace",
+        "cancelledAt": now - timedelta(days=30),
+        "graceEndsAt": now - timedelta(hours=1),
+        "featureGrants": {"all": True},
+    })
+
+    EXPIRY(None)
+
+    farm = DB.document(f"farms/{farm_id}").get().to_dict()
+    assert farm["planStatus"] == "dormant"
+    assert farm.get("dormantSince")
+    assert farm["plan"] == "professional"
+    assert farm["featureGrants"] == {"all": True}
+
+
 def test_start_trial_honours_requested_currency():
     uid = f"u-{uuid.uuid4().hex}"
     _call(uid, {"currency": "EUR"})
