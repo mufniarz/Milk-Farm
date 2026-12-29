@@ -100,3 +100,9 @@ def test_expiry_trial_to_grace_and_grace_to_dormant():
     assert DB.document(f"farms/{grace_id}").get().to_dict()["planStatus"] == "dormant"
     assert DB.document(f"farms/{grace_id}").get().to_dict().get("dormantSince")
     assert DB.document(f"farms/{future_id}").get().to_dict()["planStatus"] == "trial"
+
+
+def test_start_trial_honours_requested_currency():
+    uid = f"u-{uuid.uuid4().hex}"
+    _call(uid, {"currency": "EUR"})
+    assert DB.document(f"farms/farm-{uid}").get().to_dict()["currency"] == "EUR"

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
@@ -22,6 +23,7 @@ import { AuthService } from '../../core/services/auth.service';
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatDividerModule,
@@ -76,6 +78,15 @@ import { AuthService } from '../../core/services/auth.service';
                   id="register-farm"
                 />
                 <mat-icon matPrefix>agriculture</mat-icon>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>{{ 'AUTH.CURRENCY' | translate }}</mat-label>
+                <mat-select [(ngModel)]="currency" name="currency" id="register-currency">
+                  <mat-option value="USD">USD ($)</mat-option>
+                  <mat-option value="EUR">EUR (€)</mat-option>
+                </mat-select>
+                <mat-icon matPrefix>paid</mat-icon>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="full-width">
@@ -297,6 +308,7 @@ export class RegisterComponent {
 
   displayName = '';
   farmName = '';
+  currency: 'USD' | 'EUR' = 'USD';
   marketingConsent = false;
   email = '';
   password = '';
@@ -322,7 +334,8 @@ export class RegisterComponent {
         this.password,
         this.displayName,
         this.farmName,
-        this.marketingConsent
+        this.marketingConsent,
+        this.currency
       );
     } catch (e: any) {
       this.error.set(e.message || 'Registration failed');

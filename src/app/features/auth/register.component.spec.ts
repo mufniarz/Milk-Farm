@@ -39,7 +39,18 @@ describe('RegisterComponent', () => {
     component.confirmPassword = 'password';
     component.marketingConsent = true;
     await component.register();
-    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', true);
+    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', true, 'USD');
+  });
+
+  it('passes a selected EUR currency through to AuthService.register', async () => {
+    component.displayName = 'A';
+    component.farmName = 'Farm';
+    component.email = 'a@b.com';
+    component.password = 'password';
+    component.confirmPassword = 'password';
+    component.currency = 'EUR';
+    await component.register();
+    expect(authService.register).toHaveBeenCalledWith('a@b.com', 'password', 'A', 'Farm', false, 'EUR');
   });
 
   it('shows an error when register rejects', async () => {

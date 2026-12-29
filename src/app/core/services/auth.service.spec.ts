@@ -51,7 +51,7 @@ describe('AuthService', () => {
     authPort.updateProfile.and.returnValue(Promise.resolve());
     await service.register('a@b.com', 'password', 'Trial User', 'My Farm', true);
     expect(authPort.createUser).toHaveBeenCalledWith('a@b.com', 'password');
-    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm');
+    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm', 'USD');
     expect(firestorePort.doc).not.toHaveBeenCalled();
     expect(firestorePort.setDoc).not.toHaveBeenCalled();
   });
