@@ -44,7 +44,7 @@ const PLAN_LABELS: Record<string, string> = {
         @if (status()?.seatLimitExceeded) {
           <p class="warning">Seat limit exceeded — upgrade or remove members.</p>
         }
-        @if (isOwner() && (status()?.plan ?? '') !== 'enterprise') {
+        @if (isOwner() && canCheckout()) {
           <div class="plan-picker">
             <div class="picker-row" role="group" aria-label="Plan">
               <button type="button" class="choice" [class.active]="selectedPlan() === 'starter'" (click)="selectedPlan.set('starter')">Starter</button>
@@ -135,6 +135,12 @@ export class BillingStatusComponent {
 
   selectedPrice(): number {
     return this.planPrice(this.selectedPlan(), this.selectedCycle());
+  }
+
+  canCheckout(): boolean {
+    const s = this.status();
+    if (!s || (s.plan ?? '') === 'enterprise') return false;
+    return s.planStatus === 'trial' || s.planStatus === 'grace' || s.planStatus === 'dormant';
   }
 
   hasBillingPortal(): boolean {

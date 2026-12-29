@@ -17,7 +17,7 @@ if not firebase_admin._apps:
 
 from firebase_functions import https_fn
 
-from billing import get_billing_status
+from billing import get_billing_status, create_checkout_session
 
 DB = firestore.client()
 
@@ -29,6 +29,7 @@ def _unwrap(fn):
 
 
 GET = _unwrap(get_billing_status)
+CHECKOUT = _unwrap(create_checkout_session)
 
 
 def _req(uid, farm_id):
@@ -103,3 +104,13 @@ def test_seat_hold_clears_and_syncs_grants_when_seats_fit():
     grant = DB.document(f"farms/{farm_id}").get().to_dict()["featureGrants"]
     assert grant == PLAN_GRANTS["starter"]
     assert grant["scenarios"] is False and grant["feeds"] is True
+
+
+def test_checkout_rejected_for_active_paid_farm():
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document("system/featureFlags").set({"phase2Billing": True}, merge=True)
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": uid, "plan": "starter", "planStatus": "active"})
+    DB.document(f"farmMembers/{farm_id}_{uid}").set({"farmId": farm_id, "uid": uid, "role": "owner", "status": "active"})
+    with pytest.raises(https_fn.HttpsError):
+        CHECKOUT(_req(uid, farm_id))

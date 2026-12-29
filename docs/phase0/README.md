@@ -177,3 +177,9 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 
 - Staging (`nicola-milk-farm`) hosts two Italian test farms for a collaborator's validation work. They are not a public production offering; the production service (`rationprofit.savvyworker.com`) requires the US-location/business attestation and rejects EU public signups. EU-specific legal work (representative, Italian translation review, consumer-vs-B2B opinion) remains deferred to a future Italy production launch.
 - **Fixed 29 Dec:** the public page `https://savvyworker.com/dairy.html` now links "Open the live app" to production (`https://rationprofit.savvyworker.com`), not staging. The page still carries old Path A copy (fixed quote / per-farm provisioning / Italian-first); rewrite it for US-first RationProfit before opening public signup.
+
+## Accounting / tax notes (29 Dec 2026)
+
+- **Illinois does not tax cloud-delivered SaaS.** The live test charge (Illinois billing address) correctly collected **$0** tax with Stripe Tax active; Stripe's tax engine returned "complete". Other states may tax SaaS — add registrations and monitor economic-nexus thresholds there; current registration is Illinois only.
+- Refunding a charge returns the price but not Stripe's processing fee, so the $39 live E2E carried a small net fee cost.
+- Rebranding: **RationProfit: Dairy Ration & Margin Balancer** is the app name everywhere in the product (shell, login/register, manifest, legal docs, public dairy page) — not merely the marketing page.

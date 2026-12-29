@@ -212,6 +212,19 @@ def create_checkout_session(req: https_fn.CallableRequest):
     flags = db.document("system/featureFlags").get()
     if (flags.to_dict() or {}).get("phase2Billing") is not True:
         return {"available": False, "url": None}
+    # Checkout is only for acquiring/restarting a subscription from a trial,
+    # grace or dormant state. Active/past_due paid accounts use the Customer
+    # Portal for payment updates; a new Checkout would create a second
+    # subscription for an already-paying farm.
+    farm_doc = db.collection("farms").document(farm_id).get()
+    if not farm_doc.exists:
+        raise _error(https_fn.FunctionsErrorCode.NOT_FOUND, "Farm not found.")
+    farm_status = (farm_doc.to_dict() or {}).get("planStatus")
+    if farm_status not in ("trial", "grace", "dormant"):
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Checkout is only available for trial, grace or dormant accounts.",
+        )
     _configure_stripe()
     price_id = _price_id(plan, cycle)
     try:
