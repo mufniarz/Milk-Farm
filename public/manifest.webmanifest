@@ -1,7 +1,7 @@
 {
-  "name": "Milk Farm — TMR Formulation",
-  "short_name": "Milk Farm",
-  "description": "Total Mixed Ration formulation and optimization for dairy herds.",
+  "name": "RationProfit: Dairy Ration & Margin Balancer",
+  "short_name": "RationProfit",
+  "description": "Dairy ration formulation and margin balancing for dairy herds.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

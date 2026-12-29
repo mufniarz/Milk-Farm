@@ -34,8 +34,8 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
       <div class="auth-card-wrapper">
         <div class="auth-branding">
           <mat-icon class="auth-logo">agriculture</mat-icon>
-          <h1 class="auth-title">Milk Farm</h1>
-          <p class="auth-subtitle">Ration Formulation Platform</p>
+          <h1 class="auth-title">RationProfit</h1>
+          <p class="auth-subtitle">Dairy Ration &amp; Margin Balancer</p>
         </div>
 
         <mat-card class="auth-card" appearance="outlined">

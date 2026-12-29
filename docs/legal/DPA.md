@@ -58,7 +58,7 @@ This DPA forms part of the agreement between the Customer (controller) and Savvy
 
 | Item | Description |
 |---|---|
-| Subject matter | Provision of the Milk Farm web application |
+| Subject matter | Provision of the RationProfit web application |
 | Duration | The subscription or trial term and the retention period |
 | Nature and purpose | Hosting, storage, computation, display, export and backup of farm data |
 | Categories of data subjects | Customer personnel, feeders, consultants and any individuals named in farm data |

@@ -41,7 +41,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
           <div class="sidenav-header">
             <div class="logo-container">
               <mat-icon class="logo-icon">agriculture</mat-icon>
-              <span class="logo-text">Milk Farm</span>
+              <span class="logo-text">RationProfit</span>
             </div>
           </div>
 

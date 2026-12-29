@@ -197,7 +197,7 @@ const dpa = `
 <table>
 <thead><tr><th>Item</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td>Subject matter</td><td>Provision of the Milk Farm web application</td></tr>
+<tr><td>Subject matter</td><td>Provision of the RationProfit web application</td></tr>
 <tr><td>Duration</td><td>The subscription or trial term and the retention period</td></tr>
 <tr><td>Nature and purpose</td><td>Hosting, storage, computation, display, export and backup of farm data</td></tr>
 <tr><td>Categories of data subjects</td><td>Customer personnel, feeders, consultants and any individuals named in farm data</td></tr>

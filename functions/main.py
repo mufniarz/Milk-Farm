@@ -1,5 +1,5 @@
 """
-Milk Farm — Cloud Functions (Python 3.11)
+RationProfit — Cloud Functions (Python 3.11)
 
 Hosts the LP solver endpoint for automatic ration optimization
 and the Excel export function for recipe downloads.
