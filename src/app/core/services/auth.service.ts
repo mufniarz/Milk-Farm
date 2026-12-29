@@ -50,21 +50,22 @@ export class AuthService {
     farmName: string,
     marketingConsent = false,
     currency: 'USD' | 'EUR' = 'USD',
+    language: 'en' | 'it' = 'en',
   ): Promise<void> {
     const credential = await this.authPort.createUser(email, password);
     await this.authPort.updateProfile(credential.user, { displayName });
     // Phase 1A: Auth only here. The server owns farm, membership, profile and
     // sample data. If this call fails the user lands on the retry screen.
-    await this.startTrial(marketingConsent, farmName, currency);
+    await this.startTrial(marketingConsent, farmName, currency, language);
     this.router.navigate(['/dashboard']);
   }
 
-  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR'): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
-    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR' }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
+  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR', language?: 'en' | 'it'): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
+    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR'; language?: 'en' | 'it' }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
       this.functions,
       'start_trial',
     );
-    const result = await callable({ marketingConsent, farmName, currency });
+    const result = await callable({ marketingConsent, farmName, currency, language });
     return result.data;
   }
 

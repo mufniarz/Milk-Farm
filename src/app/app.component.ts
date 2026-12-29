@@ -10,6 +10,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from './core/services/auth.service';
 import { FarmContextService } from './core/services/farm-context.service';
+import { LanguageService } from './core/services/language.service';
 import { TrialBannerComponent } from './core/components/trial-banner.component';
 
 @Component({
@@ -317,6 +318,7 @@ export class AppComponent {
   private translate = inject(TranslateService);
   authService = inject(AuthService);
   private farmContext = inject(FarmContextService);
+  private language = inject(LanguageService);
   readonly canOperate = computed(() => this.farmContext.canOperate());
 
   hasFeature(feature: string): boolean {
@@ -326,7 +328,7 @@ export class AppComponent {
 
   constructor() {
     this.translate.addLangs(['it', 'en']);
-    this.translate.use('it');
+    this.language.init();
     const media = window.matchMedia('(max-width: 800px)');
     this.isMobile.set(media.matches);
     media.addEventListener('change', (event) =>
@@ -335,6 +337,6 @@ export class AppComponent {
   }
 
   switchLanguage(lang: string): void {
-    this.translate.use(lang);
+    this.language.use(lang);
   }
 }

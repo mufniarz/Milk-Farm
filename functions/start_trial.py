@@ -25,6 +25,7 @@ def start_trial(req: https_fn.CallableRequest):
     consent = data.get("marketingConsent") is True
     farm_name = str(data.get("farmName") or "").strip()
     currency = data.get("currency") if data.get("currency") in ("USD", "EUR") else "USD"
+    language = data.get("language") if data.get("language") in ("en", "it") else "en"
 
     flags = db.document("system/featureFlags").get()
     if not flags.exists or (flags.to_dict() or {}).get("phase1Trial") is not True:
@@ -65,7 +66,7 @@ def start_trial(req: https_fn.CallableRequest):
     batch.set(user_ref, {
         "email": email, "displayName": (req.auth.token or {}).get("name", ""),
         "marketingConsent": consent, "trialUsedAt": firestore.SERVER_TIMESTAMP,
-        "farmId": farm_id, "language": "it", "createdAt": firestore.SERVER_TIMESTAMP,
+        "farmId": farm_id, "language": language, "createdAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
     seed_sample_data(batch, farm_id, db)
     batch.commit()

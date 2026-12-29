@@ -38,7 +38,7 @@ export const appConfig: ApplicationConfig = {
         suffix: '.json',
       }),
       fallbackLang: 'en',
-      lang: 'it',
+      lang: 'en',
     }),
 
     // Charts

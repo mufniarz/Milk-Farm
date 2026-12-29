@@ -106,3 +106,12 @@ def test_start_trial_honours_requested_currency():
     uid = f"u-{uuid.uuid4().hex}"
     _call(uid, {"currency": "EUR"})
     assert DB.document(f"farms/farm-{uid}").get().to_dict()["currency"] == "EUR"
+
+
+def test_start_trial_language_defaults_english_and_accepts_italian():
+    uid_default = f"u-{uuid.uuid4().hex}"
+    _call(uid_default)
+    assert DB.document(f"users/{uid_default}").get().to_dict()["language"] == "en"
+    uid_it = f"u-{uuid.uuid4().hex}"
+    _call(uid_it, {"language": "it"})
+    assert DB.document(f"users/{uid_it}").get().to_dict()["language"] == "it"

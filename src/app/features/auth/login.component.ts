@@ -11,6 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { LanguageService } from '../../core/services/language.service';
 import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
 
 @Component({
@@ -36,6 +37,10 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
           <mat-icon class="auth-logo">agriculture</mat-icon>
           <h1 class="auth-title">RationProfit</h1>
           <p class="auth-subtitle">Dairy Ration &amp; Margin Balancer</p>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" [class.active]="language.current() === 'en'" (click)="useLanguage('en')">English</button>
+            <button type="button" [class.active]="language.current() === 'it'" (click)="useLanguage('it')">Italiano</button>
+          </div>
         </div>
 
         <mat-card class="auth-card" appearance="outlined">
@@ -153,6 +158,9 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
     .legal-links { margin-top: 16px; text-align: center; font-size: 13px; color: rgba(255,255,255,0.7); }
     .legal-links a { color: rgba(255,255,255,0.9); text-decoration: none; }
     .legal-links a:hover { text-decoration: underline; }
+    .lang-switch { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+    .lang-switch button { border: 1px solid rgba(255,255,255,0.4); background: transparent; color: rgba(255,255,255,0.85); padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+    .lang-switch button.active { background: #4ecca3; border-color: #4ecca3; color: #0f0c29; font-weight: 600; }
     .auth-card-wrapper {
       width: 100%;
       max-width: 440px;
@@ -258,6 +266,7 @@ import { FirebaseFirestorePort } from '../../core/services/firebase-ports';
 })
 export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
+  readonly language = inject(LanguageService);
   private firestorePort = inject(FirebaseFirestorePort);
   signupEnabled = signal(false);
 
@@ -266,6 +275,10 @@ export class LoginComponent implements OnInit {
   loading = signal(false);
   error = signal('');
   hidePassword = signal(true);
+
+  useLanguage(lang: string): void {
+    this.language.use(lang);
+  }
 
   async login(): Promise<void> {
     if (!this.email || !this.password) return;
