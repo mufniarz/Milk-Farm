@@ -183,3 +183,8 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 - **Illinois does not tax cloud-delivered SaaS.** The live test charge (Illinois billing address) correctly collected **$0** tax with Stripe Tax active; Stripe's tax engine returned "complete". Other states may tax SaaS — add registrations and monitor economic-nexus thresholds there; current registration is Illinois only.
 - Refunding a charge returns the price but not Stripe's processing fee, so the $39 live E2E carried a small net fee cost.
 - Rebranding: **RationProfit: Dairy Ration & Margin Balancer** is the app name everywhere in the product (shell, login/register, manifest, legal docs, public dairy page) — not merely the marketing page.
+
+## Billing portal + cancellation verification (29 Dec 2026)
+
+- Live and test Stripe Customer Portal configurations created with **subscription_update disabled** (no plan switching in Portal), subscription cancel **at period end**, payment-method update and invoice history enabled. `create_portal_session` passes the mode-specific configuration ID from `STRIPE_PORTAL_CONFIG_ID`.
+- Portal/dashboard cancellation triggers `customer.subscription.deleted`: the webhook sets `planStatus: grace`, `cancelledAt`, `graceEndsAt` (now + 30 days), keeps plan grants. The existing expiry job transitions grace → dormant when `graceEndsAt` passes. New backend test covers the deleted → grace path.

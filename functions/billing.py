@@ -268,10 +268,12 @@ def create_portal_session(req: https_fn.CallableRequest):
     data_acc = account.to_dict() if account.exists else {}
     if not data_acc.get("stripeCustomerId"):
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "No billing account yet.")
+    portal_config = os.environ.get("STRIPE_PORTAL_CONFIG_ID")
     try:
         session = stripe.billing_portal.Session.create(
             customer=data_acc["stripeCustomerId"],
             return_url=f"{_app_url()}/dashboard",
+            **({"configuration": portal_config} if portal_config else {}),
         )
     except stripe.StripeError:
         raise _error(https_fn.FunctionsErrorCode.INTERNAL, "Could not create portal session.")

@@ -114,3 +114,26 @@ def test_checkout_rejected_for_active_paid_farm():
     DB.document(f"farmMembers/{farm_id}_{uid}").set({"farmId": farm_id, "uid": uid, "role": "owner", "status": "active"})
     with pytest.raises(https_fn.HttpsError):
         CHECKOUT(_req(uid, farm_id))
+
+
+def test_cancelled_subscription_enters_grace_with_grace_window():
+    from billing import _handle_stripe_event
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({
+        "name": farm_id, "ownerUid": uid, "plan": "professional", "planStatus": "active",
+        "featureGrants": {"all": True},
+    })
+    event = {
+        "id": f"evt_cancel_{uuid.uuid4().hex}", "type": "customer.subscription.deleted",
+        "data": {"object": {
+            "id": f"sub_{uuid.uuid4().hex}", "customer": "cus_test", "status": "canceled",
+            "metadata": {"farmId": farm_id, "plan": "professional"},
+            "items": {"data": [{"price": {"id": "price_test"}}]},
+        }},
+    }
+    outcome = _handle_stripe_event(DB, event)
+    assert "canceled" in outcome
+    farm = DB.document(f"farms/{farm_id}").get().to_dict()
+    assert farm["planStatus"] == "grace"
+    assert farm.get("cancelledAt") and farm.get("graceEndsAt")
