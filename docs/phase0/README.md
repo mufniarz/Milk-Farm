@@ -163,3 +163,12 @@ Verified against the code (not assumed). Rule gates only work for direct client 
 | `advancedTargets` | — | — | — | not tier-differentiated — **no gate** |
 
 Consequence: `scenarios` is the only feature where a server-side gate is meaningful; `accuracy` and `exports` are client-computed/formatting over already-readable data, so they can only be UI-gated. Adding `hasFeature` to the `scenarios` rules read is the single rules change for 2A.
+
+## Decisions adopted (29 Dec 2026)
+
+- **`environment.prod.ts` stays tracked.** It contains only public Firebase web config, which ships in the browser bundle; real credentials stay in gitignored `firebase-service-account.json` and `functions/.env*`. `.gitignore` hardened; no secret values in tracked files or git history.
+- **Stripe Tax: tax-exclusive prices.** Keep the default `tax_behavior` (USD → exclusive; tax added at Checkout). Automatic tax is enabled in `create_checkout_session`. Current registration: **US Illinois state sales tax only**; add further state registrations only when economic-nexus thresholds require it.
+- **`/pricing` stays a redirect to `/dashboard` for now**; a dedicated pricing page is Phase 5 work.
+- **Unit changes deferred:** stay with `$/kg` for milk and feed; `$/cwt` milk and `$/ton` feed remain later enhancements.
+- **Enterprise stays manual** via `scripts/set_enterprise_plan.py`; no Enterprise product/price in Stripe.
+- **EU/Italy remains a later launch:** the two Italian farms stay in staging for the farmer's testing; the EU representative, Italian translation review, and consumer-vs-B2B opinion remain open legal items before any EU public launch (EU representative section stays in the Privacy Policy).
