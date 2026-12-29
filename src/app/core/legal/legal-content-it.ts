@@ -2,7 +2,7 @@ import { LegalDoc } from './legal-content';
 
 const privacyIt = `
 <p><strong>Ultimo aggiornamento:</strong> 27 dicembre 2026</p>
-<p>Savvy Worker Inc., Harwood Heights, Illinois, USA (&ldquo;noi&rdquo;, &ldquo;ci&rdquo;) &egrave; il titolare del trattamento dei dati personali descritti nella presente informativa. Indirizzo registrato completo e numero di registrazione dell&rsquo;Illinois: da fornire. Contatto: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
+<p>Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (&ldquo;noi&rdquo;, &ldquo;ci&rdquo;) &egrave; il titolare del trattamento dei dati personali descritti nella presente informativa. Contatto: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
 <p>Forniamo un&rsquo;applicazione web per la formulazione delle razioni e la gestione dell&rsquo;alimentazione (il &ldquo;Servizio&rdquo;). La presente informativa spiega quali dati personali trattiamo, perch&eacute;, per quanto tempo e quali diritti hai.</p>
 
 <h2>1. Dati che raccogliamo</h2>
@@ -80,7 +80,7 @@ const termsIt = `
 <p>I presenti Termini disciplinano l&rsquo;uso del Servizio da parte di un cliente business (&ldquo;Cliente&rdquo;, &ldquo;tu&rdquo;). Creando un account o utilizzando il Servizio accetti i presenti Termini.</p>
 
 <h2>1. Chi siamo</h2>
-<p>Il Servizio &egrave; fornito da Savvy Worker Inc., Harwood Heights, Illinois, USA (&ldquo;noi&rdquo;, &ldquo;ci&rdquo;). Indirizzo registrato completo e numero di registrazione dell&rsquo;Illinois: da fornire.</p>
+<p>Il Servizio &egrave; fornito da Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (&ldquo;noi&rdquo;, &ldquo;ci&rdquo;).</p>
 
 <h2>2. Uso esclusivamente business</h2>
 <p>Il Servizio &egrave; destinato ad aziende, aziende agricole e utenti professionali che agiscono nell&rsquo;esercizio della propria attivit&agrave; o professione. Utilizzando il Servizio confermi di agire nell&rsquo;esercizio di un&rsquo;attivit&agrave; o professione. Se sei un consumatore, i presenti Termini non si applicano e non devi utilizzare il Servizio.</p>

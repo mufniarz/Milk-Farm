@@ -4,7 +4,7 @@
 
 *Per gli utenti in Italia prevale la versione italiana della presente informativa.*
 
-Savvy Worker Inc., Harwood Heights, Illinois, USA ("noi", "ci") è il titolare del trattamento dei dati personali descritti nella presente informativa. Indirizzo registrato completo e numero di registrazione dell'Illinois: [da fornire]. Contatto: marcin.ufniarz@savvyworker.com.
+Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 ("noi", "ci") è il titolare del trattamento dei dati personali descritti nella presente informativa. Contatto: marcin.ufniarz@savvyworker.com.
 
 Forniamo un'applicazione web per la formulazione delle razioni e la gestione dell'alimentazione (il "Servizio"). La presente informativa spiega quali dati personali trattiamo, perché, per quanto tempo e quali diritti hai.
 

@@ -15,6 +15,9 @@ interface BillingStatus {
   manualBilling: boolean;
 }
 
+type PaidPlan = 'starter' | 'professional';
+type Cycle = 'monthly' | 'annual';
+
 const PLAN_LABELS: Record<string, string> = {
   trial: 'Free trial',
   starter: 'Starter',
@@ -42,9 +45,19 @@ const PLAN_LABELS: Record<string, string> = {
           <p class="warning">Seat limit exceeded — upgrade or remove members.</p>
         }
         @if (isOwner() && (status()?.plan ?? '') !== 'enterprise') {
-          <button mat-flat-button color="primary" [disabled]="upgrading()" (click)="upgrade()">
-            {{ 'Upgrade' }}
-          </button>
+          <div class="plan-picker">
+            <div class="picker-row" role="group" aria-label="Plan">
+              <button type="button" class="choice" [class.active]="selectedPlan() === 'starter'" (click)="selectedPlan.set('starter')">Starter</button>
+              <button type="button" class="choice" [class.active]="selectedPlan() === 'professional'" (click)="selectedPlan.set('professional')">Professional</button>
+            </div>
+            <div class="picker-row" role="group" aria-label="Billing cycle">
+              <button type="button" class="choice" [class.active]="selectedCycle() === 'monthly'" (click)="selectedCycle.set('monthly')">Monthly</button>
+              <button type="button" class="choice" [class.active]="selectedCycle() === 'annual'" (click)="selectedCycle.set('annual')">Annual</button>
+            </div>
+            <button mat-flat-button color="primary" [disabled]="upgrading()" (click)="upgrade()">
+              Upgrade — {{ selectedPlan() === 'starter' ? 'Starter' : 'Professional' }} {{ currencySymbol() }}{{ selectedPrice() }}/{{ selectedCycle() === 'monthly' ? 'mo' : 'yr' }}
+            </button>
+          </div>
         }
         @if (checkoutNote()) {
           <p class="note">{{ checkoutNote() }}</p>
@@ -60,15 +73,22 @@ const PLAN_LABELS: Record<string, string> = {
     .seats { margin: 0 0 6px; color: rgba(0,0,0,0.7); font-size: 14px; }
     .warning { color: #c62828; font-size: 13px; }
     .note { color: rgba(0,0,0,0.55); font-size: 13px; margin-top: 8px; }
+    .plan-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .picker-row { display: flex; gap: 8px; }
+    .choice { border: 1px solid rgba(0,0,0,0.25); background: transparent; color: rgba(0,0,0,0.75); padding: 5px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+    .choice.active { background: #1a1a3e; border-color: #1a1a3e; color: #fff; font-weight: 600; }
   `,
 })
 export class BillingStatusComponent {
   private functions = inject(Functions);
   private farmContext = inject(FarmContextService);
 
+  readonly currencySymbol = this.farmContext.currencySymbol;
   readonly status = signal<BillingStatus | null>(null);
   readonly upgrading = signal(false);
   readonly checkoutNote = signal('');
+  readonly selectedPlan = signal<PaidPlan>('starter');
+  readonly selectedCycle = signal<Cycle>('monthly');
 
   constructor() {
     effect(() => {
@@ -79,7 +99,12 @@ export class BillingStatusComponent {
       }
       const callable = httpsCallable<{ farmId: string }, BillingStatus>(this.functions, 'get_billing_status');
       callable({ farmId })
-        .then((r) => this.status.set(r.data))
+        .then((r) => {
+          this.status.set(r.data);
+          if (r.data.plan === 'professional' || r.data.plan === 'starter') {
+            this.selectedPlan.set(r.data.plan);
+          }
+        })
         .catch(() => this.status.set(null));
     });
   }
@@ -92,17 +117,26 @@ export class BillingStatusComponent {
     return PLAN_LABELS[this.status()?.plan ?? ''] ?? this.status()?.plan ?? 'No plan';
   }
 
+  planPrice(plan: PaidPlan, cycle: Cycle): number {
+    if (plan === 'professional') return cycle === 'annual' ? 890 : 89;
+    return cycle === 'annual' ? 390 : 39;
+  }
+
+  selectedPrice(): number {
+    return this.planPrice(this.selectedPlan(), this.selectedCycle());
+  }
+
   async upgrade(): Promise<void> {
     const farmId = this.farmContext.activeFarmId();
     if (!farmId) return;
     this.upgrading.set(true);
     this.checkoutNote.set('');
     try {
-      const callable = httpsCallable<{ farmId: string }, { available: boolean; url: string | null }>(
+      const callable = httpsCallable<{ farmId: string; plan: PaidPlan; cycle: Cycle }, { available: boolean; url: string | null }>(
         this.functions,
         'create_checkout_session',
       );
-      const result = await callable({ farmId });
+      const result = await callable({ farmId, plan: this.selectedPlan(), cycle: this.selectedCycle() });
       if (!result.data.available) {
         this.checkoutNote.set('Billing is not available yet — checkout is being set up.');
       } else if (result.data.url) {

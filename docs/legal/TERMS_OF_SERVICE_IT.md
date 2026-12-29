@@ -6,7 +6,7 @@
 
 I presenti Termini disciplinano l'uso del Servizio da parte di un cliente business ("Cliente", "tu"). Creando un account o utilizzando il Servizio accetti i presenti Termini.
 
-1. **Chi siamo.** Il Servizio è fornito da Savvy Worker Inc., Harwood Heights, Illinois, USA ("noi", "ci"). Indirizzo registrato completo e numero di registrazione dell'Illinois: [da fornire].
+1. **Chi siamo.** Il Servizio è fornito da Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 ("noi", "ci").
 2. **Uso esclusivamente business.** Il Servizio è destinato ad aziende, aziende agricole e utenti professionali che agiscono nell'esercizio della propria attività o professione. Utilizzando il Servizio confermi di agire nell'esercizio di un'attività o professione. Se sei un consumatore, i presenti Termini non si applicano e non devi utilizzare il Servizio.
 3. **Il Servizio.** Forniamo un'applicazione web per la formulazione delle razioni, la gestione della libreria alimenti, i range obiettivo, gli scenari, l'inventario, i registri di carico, la reportistica di accuratezza e l'IOFC, su base abbonamento o trial come descritto nel Servizio o in un modulo d'ordine.
 4. **Account e membri.** Il Cliente è responsabile del proprio account, dell'accuratezza delle informazioni fornite e delle azioni dei propri membri. I membri devono essere autorizzati e le credenziali mantenute sicure. Il Cliente è responsabile degli inviti, dei ruoli e della rimozione degli accessi.

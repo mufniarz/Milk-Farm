@@ -12,7 +12,7 @@
 ## Operator facts
 
 - Operator / data controller / service provider: **Savvy Worker Inc.**
-- Location: **Harwood Heights, Illinois, USA** (street address withheld as it is a residence).
+- Location: **7445 West Argyle Street, Harwood Heights, Illinois, USA 60706**.
 - VAT: not VAT-registered.
 - Privacy contact: **marcin.ufniarz@savvyworker.com**
 - Governing law: State of Illinois, USA; courts of Cook County, Illinois (GDPR still applies to EU/EEA personal data).
@@ -20,7 +20,7 @@
 ## Remaining items before a public launch
 
 1. **EU representative (GDPR Art. 27).** Required because the operator is US-based and the users are in the EEA. Not yet appointed — the Privacy Policy has a placeholder section; fill in the representative's identity and contact once appointed.
-2. **Full operator address + Illinois filing number.** Still `[to be provided]` in the Privacy Policy and Terms — the owner will supply the registered/principal-office address and corporate file number.
+2. **Illinois filing number.** Address is now included; the Illinois corporate filing number was not supplied and is not listed in the current text.
 3. **Italian professional review.** The Italian Privacy Policy and Terms are machine first-pass translations; a qualified legal translator must review them before they are relied on, and the Italian version should prevail for Italian users.
 4. **Lawyer review** of the finalized text, especially the consumer-vs-B2B classification of Italian farmers and the enforceability of the Illinois governing-law / liability-cap / indemnity provisions for any user who qualifies as a consumer.
 5. **Dormant-data deletion job.** The retention policy commits to deleting/anonymising dormant data 24 months after dormancy; the `dormantSince` timestamp is recorded, but the cleanup job is not yet implemented.

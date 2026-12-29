@@ -6,7 +6,7 @@ export interface LegalDoc {
 
 const privacy = `
 <p><strong>Last updated:</strong> 27 December 2026</p>
-<p>Savvy Worker Inc., Harwood Heights, Illinois, USA (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is the data controller for the personal data described in this policy. Contact: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
+<p>Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is the data controller for the personal data described in this policy. Contact: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
 <p>We provide a web application for dairy ration formulation and feeding management (the &ldquo;Service&rdquo;). This policy explains what personal data we process, why, for how long, and what rights you have.</p>
 
 <h2>1. Data we collect</h2>
@@ -81,7 +81,7 @@ const terms = `
 <p>These Terms govern use of the Service by a business customer (&ldquo;Customer&rdquo;, &ldquo;you&rdquo;). By creating an account or using the Service you agree to these Terms.</p>
 
 <h2>1. Who we are</h2>
-<p>The Service is provided by Savvy Worker Inc., Harwood Heights, Illinois, USA (&ldquo;we&rdquo;, &ldquo;us&rdquo;).</p>
+<p>The Service is provided by Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (&ldquo;we&rdquo;, &ldquo;us&rdquo;).</p>
 
 <h2>2. Business use only</h2>
 <p>The Service is for businesses, farms and professional users acting in the course of business or profession. If you are a consumer, these Terms do not apply and you should not use the Service.</p>
