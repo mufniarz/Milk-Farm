@@ -226,6 +226,8 @@ def create_checkout_session(req: https_fn.CallableRequest):
             metadata={"farmId": farm_id, "plan": plan, "cycle": cycle, "app": "rationprofit"},
             subscription_data={"metadata": {"farmId": farm_id, "plan": plan, "cycle": cycle, "app": "rationprofit"}},
             allow_promotion_codes=True,
+            automatic_tax={"enabled": True},
+            customer_update={"address": "auto", "name": "auto"},
         )
     except stripe.StripeError:
         raise _error(https_fn.FunctionsErrorCode.INTERNAL, "Could not create checkout session.")
