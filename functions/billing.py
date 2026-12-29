@@ -126,20 +126,35 @@ PRICE_ENV = {
     ("professional", "annual"): "STRIPE_PRICE_PROFESSIONAL_ANNUAL",
 }
 
+LIVE_PRICE_ENV = {
+    ("starter", "monthly"): "STRIPE_LIVE_PRICE_STARTER_MONTHLY",
+    ("starter", "annual"): "STRIPE_LIVE_PRICE_STARTER_ANNUAL",
+    ("professional", "monthly"): "STRIPE_LIVE_PRICE_PROFESSIONAL_MONTHLY",
+    ("professional", "annual"): "STRIPE_LIVE_PRICE_PROFESSIONAL_ANNUAL",
+}
+
+
+def _stripe_is_live():
+    return os.environ.get("STRIPE_MODE", "test").strip().lower() in ("live", "production")
+
+
+def _active_price_env():
+    return LIVE_PRICE_ENV if _stripe_is_live() else PRICE_ENV
+
 
 def _app_url():
     return os.environ.get("APP_URL", "https://rationprofit.savvyworker.com").rstrip("/")
 
 
 def _configure_stripe():
-    key = os.environ.get("STRIPE_SECRET_KEY")
+    key = os.environ.get("STRIPE_LIVE_SECRET_KEY" if _stripe_is_live() else "STRIPE_SECRET_KEY")
     if not key:
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "Billing is not configured.")
     stripe.api_key = key
 
 
 def _price_id(plan, cycle):
-    env_name = PRICE_ENV.get((plan, cycle))
+    env_name = _active_price_env().get((plan, cycle))
     if not env_name:
         raise _error(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "Unknown plan or billing cycle.")
     price_id = os.environ.get(env_name)
@@ -262,7 +277,7 @@ STATUS_TO_PLAN_STATUS = {
 
 
 def _plan_from_price(price_id):
-    for (plan, _cycle), env_name in PRICE_ENV.items():
+    for (plan, _cycle), env_name in {**PRICE_ENV, **LIVE_PRICE_ENV}.items():
         if os.environ.get(env_name) == price_id:
             return plan
     return None
@@ -378,7 +393,7 @@ def _handle_stripe_event(db, event):
 @https_fn.on_request(region="europe-west1", timeout_sec=60, memory=options.MemoryOption.MB_256)
 def stripe_webhook(req):
     """Stripe webhook endpoint. Verifies signature and processes idempotently."""
-    secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
+    secret = os.environ.get("STRIPE_LIVE_WEBHOOK_SECRET" if _stripe_is_live() else "STRIPE_WEBHOOK_SECRET")
     if not secret:
         return ("webhook not configured", 500)
     payload = req.get_data(as_text=True)
