@@ -63,7 +63,7 @@ MILESTONES = (
         "paragraphs": (
             "Once your feeds and targets are in, save a recipe that uses your own feed "
             "data. That is the point where the trial stops being a demo.",
-            "You will see pass/fail checks against each nutrient target, cost per head, "
+            "You will see nutrient checks against each target, cost per head, "
             "cost per kilo and the margin on the group.",
             "Questions or feedback? Email marcin.ufniarz@savvyworker.com.",
         ),

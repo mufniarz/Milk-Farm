@@ -80,6 +80,6 @@ export interface Farm {
   seatLimitExceeded?: boolean;
   /** Set once when the first recipe using the user's own feed is saved. */
   firstOwnRecipeSavedAt?: Date;
-  /** Milestone key -> send timestamp for the trial email sequence. */
-  trialEmailSent?: Record<string, Date>;
+  /** Milestone key -> send timestamp, or "skipped" for catch-up-skipped milestones. */
+  trialEmailSent?: Record<string, Date | 'skipped'>;
 }

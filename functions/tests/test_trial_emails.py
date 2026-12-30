@@ -82,6 +82,8 @@ def test_due_milestones_use_trial_start_and_skip_already_sent():
     assert plan_due_milestones(farm, _user(), now) == ["day1", "day3"]
     farm["trialEmailSent"] = {"day1": now - timedelta(days=2)}
     assert plan_due_milestones(farm, _user(), now) == ["day3"]
+    farm["trialEmailSent"] = {"day1": "skipped"}
+    assert plan_due_milestones(farm, _user(), now) == ["day3"]
 
 
 def test_day13_is_suppressed_after_trial_ends_but_day14_is_due():
@@ -163,6 +165,18 @@ def test_resend_payload_has_list_unsubscribe_headers():
     assert "reply_to" not in payload
 
 
+def test_resend_payload_includes_configured_reply_to():
+    payload = _build_resend_payload(
+        {**CONFIG, "reply_to": "reply@example.test"},
+        to="owner@example.test",
+        subject="Subject",
+        html_body="<p>Hi</p>",
+        text_body="Hi",
+        unsubscribe_url="https://unsubscribe.example.test/u?uid=u1&token=abc",
+    )
+    assert payload["reply_to"] == "reply@example.test"
+
+
 class _FakeResponse:
     def __enter__(self):
         return self
@@ -213,6 +227,7 @@ def test_email_config_is_disabled_until_all_required_env_is_set(monkeypatch):
     config, missing = _email_config()
     assert missing == []
     assert config["app_url"] == "test-value"
+    assert config["reply_to"] == "test-value"
 
 
 def test_process_farm_sends_once_marks_the_map_and_does_not_repeat():
@@ -262,7 +277,40 @@ def test_process_farm_sends_once_marks_the_map_and_does_not_repeat():
     assert "day3" in DB.document(f"farms/{farm_id}").get().to_dict()["trialEmailSent"]
 
 
-def test_failed_send_is_not_marked_and_blocks_later_milestones_for_that_run():
+def test_catch_up_sends_only_the_newest_due_milestone_and_marks_older_ones_skipped():
+    now = datetime.now(timezone.utc)
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    start = now - timedelta(days=8)
+    DB.document(f"users/{uid}").set(_user())
+    DB.document(f"farms/{farm_id}").set({"ownerUid": uid, **_due_farm(start)})
+    calls = []
+
+    def fake_send(config, **kwargs):
+        calls.append(kwargs)
+        return "email_123"
+
+    result = _process_farm(
+        DB, DB.document(f"farms/{farm_id}").get(), now, CONFIG, fake_send
+    )
+    assert result["sent"] == ["day7"]
+    assert result["skipped"] == ["day1", "day3"]
+    assert len(calls) == 1
+    assert calls[0]["subject"] == milestone_by_key("day7")["subject"]
+    farm = DB.document(f"farms/{farm_id}").get().to_dict()
+    assert farm["trialEmailSent"]["day1"] == "skipped"
+    assert farm["trialEmailSent"]["day3"] == "skipped"
+    assert "day7" in farm["trialEmailSent"]
+    assert farm["trialEmailSent"]["day7"] != "skipped"
+
+    again = _process_farm(
+        DB, DB.document(f"farms/{farm_id}").get(), now, CONFIG, fake_send
+    )
+    assert again["sent"] == []
+    assert len(calls) == 1
+
+
+def test_failed_latest_send_is_not_marked_and_earlier_due_are_skipped():
     now = datetime.now(timezone.utc)
     uid = f"u-{uuid.uuid4().hex}"
     farm_id = f"f-{uuid.uuid4().hex}"
@@ -277,9 +325,11 @@ def test_failed_send_is_not_marked_and_blocks_later_milestones_for_that_run():
         DB, DB.document(f"farms/{farm_id}").get(), now, CONFIG, failing_send
     )
     assert result["sent"] == []
+    assert result["skipped"] == ["day1"]
     assert result["error"] == "Resend unavailable"
     farm = DB.document(f"farms/{farm_id}").get().to_dict()
-    assert "trialEmailSent" not in farm
+    assert farm["trialEmailSent"]["day1"] == "skipped"
+    assert "day3" not in farm["trialEmailSent"]
 
 
 def test_run_job_processes_due_trial_and_skips_active_farm():

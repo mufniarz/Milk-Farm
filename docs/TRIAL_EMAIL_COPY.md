@@ -2,7 +2,7 @@
 
 Status: **draft copy; nothing has been sent.** Source of truth: `functions/trial_email_content.py`.
 
-The Resend account, verified sender/domain, `RESEND_API_KEY` / `EMAIL_FROM`, and copy approval are still external. English-only for the US-first launch; Italian copy review is deferred.
+The Resend account, verified sender/domain, `RESEND_API_KEY` / `EMAIL_FROM` / `EMAIL_REPLY_TO`, and final copy approval are still external. English-only for the US-first launch; Italian copy review is deferred.
 
 ## Delivery rules
 
@@ -10,9 +10,10 @@ The Resend account, verified sender/domain, `RESEND_API_KEY` / `EMAIL_FROM`, and
 - Days 1–14 are trial/onboarding emails and do not require marketing consent. Days 21+ are marketing emails and require `users/{uid}.marketingConsent === true`.
 - The day-13 reminder is suppressed once the trial has ended.
 - Farms with `convertedAt`, users with `trialEmailOptOutAt`, and users without an email are skipped.
-- Each successful send is recorded in `farms/{farmId}.trialEmailSent.<key>`. Failures are not marked and are retried on the next 6-hour run; a failed send stops later milestones for that farm in the same run.
+- Each successful send is recorded as a timestamp in `farms/{farmId}.trialEmailSent.<key>`.
+- **Catch-up rule:** if several milestones are due at once (after an outage or a late Resend setup), only the **newest due milestone** is sent. Every earlier due milestone is recorded as `"skipped"` in `trialEmailSent` and never sent, so the welcome → feeds → recipe → expiry narrative is not batched into one inbox dump.
+- A failed newest send is not marked and is retried on the next 6-hour run; earlier due milestones were already recorded as skipped.
 - Resend sends use a per-farm/trial-start/milestone `Idempotency-Key` (24-hour idempotency window).
-- All due unsent milestones are sent in order. If the scheduler is down for a while, a farm can receive multiple catch-up emails in one run (the day-13 reminder is still suppressed after trial end).
 - Every email includes a signed unsubscribe link and operator postal address; Resend requests include `List-Unsubscribe` and `List-Unsubscribe-Post` headers. The unsubscribe endpoint is `email_unsubscribe`.
 
 ## Schedule at a glance
@@ -84,7 +85,7 @@ Hi {first_name},
 
 Once your feeds and targets are in, save a recipe that uses your own feed data. That is the point where the trial stops being a demo.
 
-You will see pass/fail checks against each nutrient target, cost per head, cost per kilo and the margin on the group.
+You will see nutrient checks against each target, cost per head, cost per kilo and the margin on the group.
 
 Questions or feedback? Email marcin.ufniarz@savvyworker.com.
 
@@ -233,7 +234,7 @@ In HTML the Unsubscribe text links to the signed URL; in plain text the full URL
 ## Before the first send
 
 - [ ] Review and approve the copy in `functions/trial_email_content.py` (this document is generated from it).
-- [ ] Create the Resend account, verify the sending domain, and set `RESEND_API_KEY` and `EMAIL_FROM` (optional `EMAIL_REPLY_TO`) in the project's local env file.
+- [ ] Create the Resend account, verify the sending domain, and set `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO` in the project's local env file. `EMAIL_REPLY_TO` is required by the scheduler and is currently set to `marcin.ufniarz@savvyworker.com` (the same address shown in the day-7 email).
 - [ ] Redeploy `trial_email_job` after adding the env values. A live test send to an owned address is then runnable from a due trial farm.
 - [ ] Confirm the signed unsubscribe endpoint URL in `EMAIL_UNSUBSCRIBE_URL` and the secret in `EMAIL_UNSUBSCRIBE_SECRET` match the deployed function (already set and live-tested on both projects).
 

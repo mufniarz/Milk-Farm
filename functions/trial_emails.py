@@ -15,10 +15,12 @@ TRIAL_STATUSES = ("trial", "grace", "dormant")
 REQUIRED_ENV = (
     "RESEND_API_KEY",
     "EMAIL_FROM",
+    "EMAIL_REPLY_TO",
     "EMAIL_UNSUBSCRIBE_SECRET",
     "EMAIL_UNSUBSCRIBE_URL",
     "APP_URL",
 )
+SKIPPED_MARKER = "skipped"
 
 
 class EmailSendError(Exception):
@@ -40,7 +42,7 @@ def _email_config():
     return {
         "api_key": os.environ["RESEND_API_KEY"],
         "from_email": os.environ["EMAIL_FROM"],
-        "reply_to": os.environ.get("EMAIL_REPLY_TO") or None,
+        "reply_to": os.environ["EMAIL_REPLY_TO"],
         "app_url": os.environ["APP_URL"],
         "unsubscribe_secret": os.environ["EMAIL_UNSUBSCRIBE_SECRET"],
         "unsubscribe_base": os.environ["EMAIL_UNSUBSCRIBE_URL"],
@@ -61,6 +63,7 @@ def plan_due_milestones(farm, user, now):
     of the trial-expiry state job. The day-13 reminder is suppressed once the
     trial has actually ended. Marketing milestones (day 21+) require explicit
     consent; a converted farm or an opted-out user gets nothing.
+    The caller sends only the newest due key and marks older due keys skipped.
     """
     if farm.get("planStatus") not in TRIAL_STATUSES:
         return []
@@ -144,19 +147,24 @@ def _send_via_resend(
 
 
 def _process_farm(db, farm_snapshot, now, config, send_email):
-    """Send all eligible due milestones for one farm and record each success."""
+    """Send the newest due milestone; mark older due milestones as skipped.
+
+    Sending every due key after an outage would batch the welcome, feed-import
+    and first-recipe emails together. Skipped keys are stored as the string
+    "skipped" in trialEmailSent so they count as handled and never re-due.
+    """
     farm_id = farm_snapshot.id
     farm = farm_snapshot.to_dict() or {}
     owner_uid = farm.get("ownerUid") or ""
     if not owner_uid:
-        return {"farmId": farm_id, "sent": [], "error": None}
+        return {"farmId": farm_id, "sent": [], "skipped": [], "error": None}
     user_doc = db.collection("users").document(owner_uid).get()
     if not user_doc.exists:
-        return {"farmId": farm_id, "sent": [], "error": None}
+        return {"farmId": farm_id, "sent": [], "skipped": [], "error": None}
     user = user_doc.to_dict() or {}
     due = plan_due_milestones(farm, user, now)
     if not due:
-        return {"farmId": farm_id, "sent": [], "error": None}
+        return {"farmId": farm_id, "sent": [], "skipped": [], "error": None}
 
     email = user.get("email") or ""
     started = _as_utc(farm.get("trialStartedAt"))
@@ -169,40 +177,53 @@ def _process_farm(db, farm_snapshot, now, config, send_email):
         return {
             "farmId": farm_id,
             "sent": [],
+            "skipped": [],
             "error": "unsubscribe_url_unavailable",
         }
 
-    sent = []
-    error = None
-    for key in due:
-        milestone = milestone_by_key(key)
-        rendered = render_trial_email(
-            milestone,
-            first_name=_first_name(user),
-            app_url=config["app_url"],
+    older = due[:-1]
+    key = due[-1]
+    if older:
+        farm_snapshot.reference.update(
+            {f"trialEmailSent.{old_key}": SKIPPED_MARKER for old_key in older}
+        )
+
+    milestone = milestone_by_key(key)
+    rendered = render_trial_email(
+        milestone,
+        first_name=_first_name(user),
+        app_url=config["app_url"],
+        unsubscribe_url=unsubscribe_url,
+    )
+    idempotency_key = (
+        f"rationprofit-trial-{farm_id}-{int(started.timestamp())}-{key}"
+    )
+    try:
+        send_email(
+            config,
+            to=email,
+            subject=rendered["subject"],
+            html_body=rendered["html"],
+            text_body=rendered["text"],
+            idempotency_key=idempotency_key,
             unsubscribe_url=unsubscribe_url,
         )
-        idempotency_key = (
-            f"rationprofit-trial-{farm_id}-{int(started.timestamp())}-{key}"
-        )
-        try:
-            send_email(
-                config,
-                to=email,
-                subject=rendered["subject"],
-                html_body=rendered["html"],
-                text_body=rendered["text"],
-                idempotency_key=idempotency_key,
-                unsubscribe_url=unsubscribe_url,
-            )
-        except EmailSendError as exc:
-            error = str(exc)
-            break
-        farm_snapshot.reference.update(
-            {f"trialEmailSent.{key}": firestore.SERVER_TIMESTAMP}
-        )
-        sent.append(key)
-    return {"farmId": farm_id, "sent": sent, "error": error}
+    except EmailSendError as exc:
+        return {
+            "farmId": farm_id,
+            "sent": [],
+            "skipped": older,
+            "error": str(exc),
+        }
+    farm_snapshot.reference.update(
+        {f"trialEmailSent.{key}": firestore.SERVER_TIMESTAMP}
+    )
+    return {
+        "farmId": farm_id,
+        "sent": [key],
+        "skipped": older,
+        "error": None,
+    }
 
 
 def _run_trial_email_job(db, now, config, send_email=_send_via_resend):
