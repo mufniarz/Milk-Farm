@@ -921,6 +921,7 @@
     "YOU": "Tu",
     "INVITATIONS_TITLE": "Inviti in sospeso",
     "NO_PENDING": "Nessun invito in sospeso.",
+    "SENT_ON": "Inviato il {{date}}",
     "EXPIRES_ON": "Scade il {{date}}",
     "INVITED_BY": "Invitato da {{name}}",
     "OWNER_ONLY_MANAGE": "Solo il titolare dell'azienda può gestire questo invito.",

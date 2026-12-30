@@ -921,6 +921,7 @@
     "YOU": "You",
     "INVITATIONS_TITLE": "Pending invitations",
     "NO_PENDING": "No pending invitations.",
+    "SENT_ON": "Sent {{date}}",
     "EXPIRES_ON": "Expires {{date}}",
     "INVITED_BY": "Invited by {{name}}",
     "OWNER_ONLY_MANAGE": "Only the farm owner can manage this invitation.",

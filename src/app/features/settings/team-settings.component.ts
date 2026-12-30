@@ -224,6 +224,11 @@ import { FarmRole } from '../../core/models/user.model';
                 <div class="member-name">{{ invite.email }}</div>
                 <div class="invite-meta">
                   <span class="role-badge">{{ roleKey(invite.role) | translate }}</span>
+                  @if (invite.createdAt) {
+                    <span>
+                      {{ 'TEAM.SENT_ON' | translate: { date: (invite.createdAt | date: 'mediumDate') } }}
+                    </span>
+                  }
                   @if (invite.expiresAt) {
                     <span>
                       {{ 'TEAM.EXPIRES_ON' | translate: { date: (invite.expiresAt | date: 'mediumDate') } }}
