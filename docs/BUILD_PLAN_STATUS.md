@@ -81,6 +81,11 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 - Live Stripe Checkout, Customer Portal, signed webhook, plan/entitlement
   enforcement and the operator Enterprise plan path. Production is configured
   for live Stripe; staging is test mode.
+- **Live billing rehearsal completed 30 Dec 2026:** operator confirmed the
+  Manage billing link works on the live Customer Portal with an active
+  subscription. The $39 Starter subscription was canceled and fully refunded;
+  the webhook moved the Contento Familia farm to grace/read-only. An earlier
+  29 Dec live purchase on the production test farm was also fully refunded.
 - Shared production tenancy for new signups, trial expiry (trial → grace →
   dormant) and the nightly seat-limit recompute.
 
@@ -100,14 +105,6 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 ### Phase 2 — billing residuals
 
 - No self-service plan switching between paid tiers.
-- **Live purchase and refund verified 29 Dec 2026 (record corrected 30 Dec):**
-  the production test farm completed a live $39 Starter Checkout. The webhook
-  recorded `trial_converted` + `subscription_active`, the subscription was
-  canceled nine minutes later, and the charge was fully refunded with a credit
-  note. The remaining rehearsal item is the **live Customer Portal while a
-  subscription is active** — the recorded live-portal check was done without an
-  active subscription, test-mode portal evidence was accepted for launch, and
-  no portal call was logged during the active window.
 - A BillingStatus role/plan-action spec was added; checkout/portal callable
   behavior and `hasFeature` reactivity still lack frontend specs.
 - Stripe handles payment retries/dunning; the app maps `past_due` and keeps
@@ -189,7 +186,6 @@ business decisions and the real constraint on reaching the 50-trial gate.
    stop genuinely different email addresses.
 3. **Legal:** schedule the outstanding lawyer review and plan the dormant-data
    deletion work before the 24-month retention deadline.
-4. **Week-one rehearsal:** the live purchase, conversion webhook, cancellation
-   and full refund already happened on 29 Dec 2026. Only the live Customer
-   Portal with an active subscription remains unconfirmed. For the first real
-   cohort, also check day-3/day-7 email and the trial expiry transition.
+4. **Week-one rehearsal:** the live purchase, portal, conversion webhook,
+   cancellation and full refund are complete. For the first real cohort, check
+   day-3/day-7 email and the trial expiry transition.
