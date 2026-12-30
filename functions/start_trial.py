@@ -24,6 +24,7 @@ def start_trial(req: https_fn.CallableRequest):
     data = req.data or {}
     consent = data.get("marketingConsent") is True
     farm_name = str(data.get("farmName") or "").strip()
+    display_name = str(data.get("displayName") or "").strip()[:100]
     currency = data.get("currency") if data.get("currency") in ("USD", "EUR") else "USD"
     language = data.get("language") if data.get("language") in ("en", "it") else "en"
 
@@ -69,7 +70,8 @@ def start_trial(req: https_fn.CallableRequest):
         "createdAt": firestore.SERVER_TIMESTAMP,
     })
     batch.set(user_ref, {
-        "email": email, "displayName": (req.auth.token or {}).get("name", ""),
+        "email": email,
+        "displayName": display_name or (req.auth.token or {}).get("name", ""),
         "marketingConsent": consent, "trialUsedAt": firestore.SERVER_TIMESTAMP,
         "farmId": farm_id, "language": language, "createdAt": firestore.SERVER_TIMESTAMP,
         "usAttestationAt": firestore.SERVER_TIMESTAMP,

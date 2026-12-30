@@ -26,7 +26,9 @@ export class AuthService {
   /** Convenience computed signals */
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
   readonly farmId = computed(() => this._userProfile()?.farmId ?? '');
-  readonly displayName = computed(() => this._currentUser()?.displayName ?? '');
+  readonly displayName = computed(
+    () => this._userProfile()?.displayName || this._currentUser()?.displayName || '',
+  );
 
   constructor() {
     // Subscribe to auth state changes
@@ -57,16 +59,23 @@ export class AuthService {
     await this.authPort.updateProfile(credential.user, { displayName });
     // Phase 1A: Auth only here. The server owns farm, membership, profile and
     // sample data. If this call fails the user lands on the retry screen.
-    await this.startTrial(marketingConsent, farmName, currency, language, usAttestation);
+    await this.startTrial(marketingConsent, farmName, currency, language, usAttestation, displayName);
     this.router.navigate(['/dashboard']);
   }
 
-  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR', language?: 'en' | 'it', usAttestation = false): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
-    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR'; language?: 'en' | 'it'; usAttestation?: boolean }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
+  async startTrial(marketingConsent: boolean, farmName?: string, currency?: 'USD' | 'EUR', language?: 'en' | 'it', usAttestation = false, displayName?: string): Promise<{ farmId: string; isNew: boolean; trialEndsAt: number }> {
+    const callable = httpsCallable<{ marketingConsent: boolean; farmName?: string; currency?: 'USD' | 'EUR'; language?: 'en' | 'it'; usAttestation?: boolean; displayName?: string }, { farmId: string; isNew: boolean; trialEndsAt: number }>(
       this.functions,
       'start_trial',
     );
-    const result = await callable({ marketingConsent, farmName, currency, language, usAttestation });
+    const result = await callable({ marketingConsent, farmName, currency, language, usAttestation, displayName });
+    // The auth-state listener fires before start_trial creates the profile and
+    // membership. Reload the profile so FarmContextService sees the new farm
+    // without requiring a re-login (and picks up the display name).
+    const uid = this.auth.currentUser?.uid ?? this._currentUser()?.uid;
+    if (uid) {
+      await this.loadUserProfile(uid);
+    }
     return result.data;
   }
 

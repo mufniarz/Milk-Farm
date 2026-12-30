@@ -51,9 +51,17 @@ describe('AuthService', () => {
     authPort.updateProfile.and.returnValue(Promise.resolve());
     await service.register('a@b.com', 'password', 'Trial User', 'My Farm', true);
     expect(authPort.createUser).toHaveBeenCalledWith('a@b.com', 'password');
-    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm', 'USD', 'en', false);
+    expect(startTrialSpy).toHaveBeenCalledWith(true, 'My Farm', 'USD', 'en', false, 'Trial User');
     expect(firestorePort.doc).not.toHaveBeenCalled();
     expect(firestorePort.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('displayName prefers the reloaded user profile and falls back to the auth user', () => {
+    (service as any)._userProfile.set({ displayName: 'Profile Name' });
+    expect(service.displayName()).toBe('Profile Name');
+    (service as any)._userProfile.set(null);
+    (service as any)._currentUser.set({ displayName: 'Auth Name' });
+    expect(service.displayName()).toBe('Auth Name');
   });
 
   it('register propagates startTrial rejection', async () => {

@@ -1,7 +1,9 @@
 """Phase 1A start_trial and expiry job tests against the Firestore emulator."""
+import json
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -69,6 +71,7 @@ def test_happy_path_then_idempotent_retry():
     assert DB.document(f"farmMembers/farm-{uid}_{uid}").get().exists
     assert DB.document(f"users/{uid}").get().to_dict()["marketingConsent"] is True
     assert DB.document(f"users/{uid}").get().to_dict()["trialUsedAt"]
+    assert DB.document(f"users/{uid}").get().to_dict()["displayName"] == "Trial User"
     # 8 feeds, 1 recipe, 8 recipe lines and 1 group.
     assert len(DB.collection("feeds").where("farmId", "==", f"farm-{uid}").get()) == 8
     recipe = DB.collection("recipes").where("farmId", "==", f"farm-{uid}").get()[0]
@@ -85,6 +88,26 @@ def test_trial_used_without_farm_is_already_exists():
     DB.document(f"users/{uid}").set({"trialUsedAt": datetime.now(timezone.utc)})
     with pytest.raises(https_fn.HttpsError):
         _call(uid)
+
+
+def test_start_trial_prefers_submitted_display_name():
+    uid = f"u-{uuid.uuid4().hex}"
+    _call(uid, {"displayName": "  Ada Farmer  "})
+    assert DB.document(f"users/{uid}").get().to_dict()["displayName"] == "Ada Farmer"
+
+
+def test_firestore_indexes_cover_expiry_job_queries():
+    data = json.loads(
+        (Path(__file__).resolve().parents[2] / "firestore.indexes.json").read_text()
+    )
+    farm_indexes = {
+        tuple(field["fieldPath"] for field in index["fields"])
+        for index in data["indexes"]
+        if index.get("collectionGroup") == "farms"
+        and index.get("queryScope") == "COLLECTION"
+    }
+    assert ("planStatus", "trialEndsAt") in farm_indexes
+    assert ("planStatus", "graceEndsAt") in farm_indexes
 
 
 def test_expiry_trial_to_grace_and_grace_to_dormant():
