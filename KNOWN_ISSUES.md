@@ -127,6 +127,13 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   team-state, role and farm-deletion writes remain server-only; future team
   features must use callables/Admin SDK and must not add client writes to roles
   or status.
+- The feeder **login role is Dashboard-only** and cannot record feed loads. The
+  feeder name selected on Loading is separate farm data entered by an owner,
+  farm admin or consultant. A Loading-only feeder role is proposed in
+  [docs/ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) but is not implemented or
+  approved. Until it is built, a person who must record loads needs the
+  Consultant role; do not invite them expecting feeder access to work. One
+  staging account has the feeder role and no production account does.
 - Ownership transfer is billing-aware but not fully self-healing: if the farm
   has a Stripe customer, the billing contact email is updated after the
   Firestore transfer commits. A Stripe failure leaves the transfer complete and

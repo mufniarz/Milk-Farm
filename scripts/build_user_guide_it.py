@@ -121,7 +121,7 @@ p2 = doc.add_paragraph(); r2 = p2.add_run("Guida utente"); r2.font.size = Pt(30)
 p3 = doc.add_paragraph(); r3 = p3.add_run("Formulazione della razione, gestione del carico e controllo del margine")
 r3.font.size = Pt(13); r3.font.color.rgb = GREY
 p4 = doc.add_paragraph(); p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edizione 1.1  ·  21 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
+r4 = p4.add_run("Edizione 1.2  ·  31 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
 p5 = doc.add_paragraph(); p5.paragraph_format.space_before = Pt(36)
 r5 = p5.add_run("Applicazione: https://nicola-milk-farm.web.app")
 r5.font.size = Pt(10); r5.bold = True; r5.font.color.rgb = GREEN
@@ -170,16 +170,34 @@ for i, text in enumerate(("Ruolo", "Uso tipico", "Accesso")):
     r.bold = True; r.font.size = Pt(9); r.font.color.rgb = RGBColor(0xFF,0xFF,0xFF)
     shade(table.rows[0].cells[i], "2E5B3E")
 for role, use, access in [
-    ("Titolare", "Controllo completo dell'azienda, obiettivi, report e impostazioni.", "Tutte le funzioni."),
-    ("Amministratore", "Gestione quotidiana e modifica degli obiettivi.", "Tutte le funzioni operative ed economiche."),
-    ("Consulente", "Formulazione, scenari e report per l'azienda.", "Alimenti, ricette, scenari, scorte, report; obiettivi in sola lettura."),
-    ("Addetto", "Nessun accesso operativo; il nome è registrato come dato sul carico.", "Solo Dashboard con riepilogo limitato."),
+    ("Titolare", "Controllo completo dell'azienda.", "Tutte le funzioni, comprese Impostazioni, Team, fatturazione, trasferimento della proprietà ed eliminazione dell'azienda."),
+    ("Amministratore", "Gestione quotidiana e amministrazione del team.", "Tutte le funzioni operative ed economiche, deroghe agli obiettivi e Impostazioni; gestione in Team di consulenti e addetti. Nessuna modifica alla fatturazione, trasferimento della proprietà o eliminazione dell'azienda."),
+    ("Consulente", "Formulazione delle razioni, consulenza e operatività quotidiana.", "Alimenti, Ricette, Scenari, IOFC, Precisione, Carico, Gruppi e Scorte; Obiettivi in sola lettura. Impostazioni in sola lettura. Nessuna azione su Team, ruoli o fatturazione."),
+    ("Addetto alimentazione", "Accesso limitato alla Dashboard; non può registrare i carichi.", "Solo Dashboard limitata e Piani e prezzi in sola lettura. Nessun accesso alle pagine operative, Impostazioni, Team o azioni di fatturazione."),
 ]:
     cells = table.add_row().cells
     for i, text in enumerate((role, use, access)):
         cells[i].text = ""
         r = cells[i].paragraphs[0].add_run(text); r.font.size = Pt(9)
 set_col_widths(table, (Cm(2.8), Cm(7.0), Cm(6.8)))
+doc.add_paragraph()
+
+doc.add_heading("Accesso di Addetto alimentazione e Consulente in dettaglio", level=2)
+doc.add_heading("Accesso per Addetto alimentazione", level=3)
+bullets([
+    "Consentito: riepilogo limitato della Dashboard, pagina Piani e prezzi in sola lettura, cambio azienda quando l'account ha più di un'appartenenza attiva, lingua e logout.",
+    "Nessun accesso ad Alimenti, Ricette, Scenari, IOFC, Precisione, Carico, Gruppi, Scorte, Obiettivi, Impostazioni o Team. Gli URL diretti alle pagine operative reindirizzano alla Dashboard.",
+    "Non può avviare il checkout, aprire il portale di fatturazione, invitare o rimuovere membri, cambiare ruoli, trasferire la proprietà o eliminare l'azienda.",
+    "Un account con ruolo Addetto alimentazione non può registrare i carichi. Nella pagina Carico titolare, amministratore o consulente scelgono il nome dell'addetto dall'elenco aziendale; quel nome viene registrato sul carico e non è un accesso.",
+])
+doc.add_heading("Accesso per Consulente", level=3)
+bullets([
+    "Può vedere e modificare Alimenti, Ricette, Scenari, IOFC, Precisione, Carico, Gruppi e Scorte, e può vedere gli Obiettivi. Scenari e Precisione richiedono la funzione corrispondente nel piano.",
+    "Nel Carico può registrare e confermare i carichi, ma non può usare retry, storno, gestione dei fallimenti o presa in carico. Non può registrare carichi non ancora contabilizzati a scorte, modificare le deroghe agli obiettivi o salvare il prezzo latte predefinito.",
+    "Le Impostazioni sono in sola lettura e si aprono da link diretto (non compaiono nel menu del consulente). Il consulente può modificare le proprie preferenze email. Nessun accesso a Team.",
+    "Piani e prezzi mostra il piano attuale, ma il consulente non può avviare il checkout, aprire il portale di fatturazione, invitare o rimuovere membri, cambiare ruoli, trasferire la proprietà o eliminare l'azienda.",
+    "L'accesso operativo dipende anche dalle funzioni incluse nel piano dell'azienda e dagli stati di sola lettura (grace, dormiente o prova scaduta).",
+])
 doc.add_paragraph()
 
 doc.add_heading("Mappa dei menu", level=2)
@@ -200,13 +218,15 @@ for menu, purpose, path in [
     ("Gruppi", "Capi, razione attiva, base di costo", "/groups"),
     ("Scorte", "Giacenze, consegne, correzioni", "/inventory"),
     ("Obiettivi", "Range nutrizionali e deroghe aziendali", "/targets"),
+    ("Impostazioni", "Nome azienda, prezzo latte predefinito, Team e impostazioni account", "/settings"),
+    ("Piani e prezzi", "Piano attuale; checkout e portale di fatturazione solo per il titolare", "/pricing"),
 ]:
     cells = table.add_row().cells
     for i, text in enumerate((menu, purpose, path)):
         cells[i].text = ""
         r = cells[i].paragraphs[0].add_run(text); r.font.size = Pt(9)
 set_col_widths(table, (Cm(3.8), Cm(9.5), Cm(3.3)))
-para("Visibilità: gli addetti vedono solo un riepilogo limitato della Dashboard; le schermate operative ed economiche sono nascoste. I report economici sono disponibili per titolare, amministratore e consulente. La modifica degli obiettivi è riservata a titolare e amministratore; il consulente può leggerli.", size=9, italic=True, color=GREY)
+para("Visibilità: gli account Addetto alimentazione vedono solo la Dashboard limitata e Piani e prezzi in sola lettura; le pagine operative, Impostazioni e Team sono nascoste e gli URL diretti reindirizzano alla Dashboard. I consulenti possono aprire Impostazioni in sola lettura da link diretto, ma non hanno accesso a Team. Modifica delle Impostazioni e Team sono riservati a titolare e amministratore. Checkout e portale di fatturazione restano riservati al titolare.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Lingua e sessione", level=2)
@@ -477,13 +497,13 @@ for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCU
 
 doc.add_paragraph()
 callout("Nota su questa edizione",
-        "Questa guida riflette l'ambiente di staging al 27 novembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")
+        "Questa guida riflette l'ambiente di staging al 27 novembre 2026, con sezioni su ruoli e accessi aggiornate al 31 dicembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")
 
 add_header(sec, "Milk Farm — Guida utente")
-add_footer(sec, "Guida utente Milk Farm · Edizione 1.1 · 21 dicembre 2026")
+add_footer(sec, "Guida utente Milk Farm · Edizione 1.2 · 31 dicembre 2026")
 doc.core_properties.title = "Milk Farm — Guida utente"
 doc.core_properties.subject = "Guida alle funzioni: posizione, scopo e uso"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edizione 1.1, 21 dicembre 2026"
+doc.core_properties.comments = "Edizione 1.2, 31 dicembre 2026"
 doc.save(OUT)
 print(OUT)

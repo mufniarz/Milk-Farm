@@ -10,8 +10,90 @@ implemented team behavior that extends the original 11-page matrix.
 
 - **No access** means the page is not shown in the sidebar and a direct URL is redirected to Dashboard. It is not a read-only page.
 - **View** means read-only; **Edit** means view plus create/update/delete.
-- **Feeder** in this application is a **person name recorded on a load**, not a login that operates the Loading page. The loading sheet is operated by owner, farm admin or consultant. A feeder-role account exists only for Dashboard access in the current design.
+- **Feeder** in this application is a **person name recorded on a load**, not a login that operates the Loading page. The loading sheet is operated by owner, farm admin or consultant. A feeder-role account exists only for Dashboard access in the current design; current access is documented under **Access summary** below.
 - **Owner and Farm admin are identical within the 11 pages.** Owner-only capabilities (ownership transfer, farm deletion, billing) are outside this page surface and this matrix. Member management is also outside this page matrix; owners and farm admins have different invite rights, defined under **Team management** below.
+
+## Access summary — feeder and consultant (implemented 31 December 2026)
+
+This records the access enforced by the current UI guards and Firestore rules.
+It is the plain-language reference for farm owners and team members. The
+page-by-page matrix below remains the more detailed per-action reference.
+
+### Feeder account (current role)
+
+**Allowed**
+
+- The restricted Dashboard summary. Operational counts and quick actions are
+  not shown.
+- Plans & pricing: current plan status only. There are no checkout or
+  billing-portal controls for this role.
+- Switching active farm when the account has more than one active membership.
+
+**Not available**
+
+- Feeds, Recipes, the recipe builder, Scenarios, IOFC, Accuracy, Loading,
+  Groups, Inventory and Targets. The sidebar hides them and direct URLs
+  redirect to Dashboard. The loading failure queue is also unavailable.
+- Settings and Team.
+- Recording, confirming, retrying or writing off a load; inviting, removing
+  or changing team members; ownership transfer; farm deletion; starting
+  checkout or opening the billing portal.
+
+**Feeder account is not the feeder name on a load.** On Loading, an owner,
+farm admin or consultant selects a name from the farm's feeder list. That name
+is stored on the load as data and is not a login. A feeder-role account is a
+separate, restricted login and cannot record loads in the current build.
+
+### Consultant
+
+**Allowed**
+
+- Dashboard counts and quick actions.
+- Feeds, Recipes (including the builder), IOFC, Accuracy, Loading and Groups;
+  Scenarios when the farm has that feature.
+- Loading: enter called/loaded/refusal quantities, save drafts and confirm
+  loads. The loading failure queue is visible.
+- Inventory: view stock, add items, record deliveries and make corrections.
+- Targets: read-only.
+- Settings: read-only, reachable by direct URL but not shown in the sidebar.
+  A consultant can still update their own email preferences.
+- Plans & pricing: current plan status only; no checkout or billing-portal
+  controls.
+
+**Not available**
+
+- Editing or reverting target overrides, or saving the default IOFC milk
+  price.
+- Loading recovery actions: retry single/all, write off, mark handled or
+  acknowledge. Registering unposted inventory loads is also unavailable.
+- Team: inviting or resending/canceling invitations, changing roles, removing
+  members, transferring ownership or deleting the farm.
+- Billing actions and any Settings editing.
+
+Consultant access to Scenarios and Accuracy depends on the farm's feature
+entitlements, and all operational writes depend on the farm being in a
+writeable lifecycle state. A consultant is an operational role, not a
+read-only reporting role.
+
+### Proposed Loading-only feeder role (not implemented)
+
+The product review recommends making a feeder login able to record what they
+fed. **That role does not exist yet.** The current feeder role remains
+Dashboard-only. The proposed target scope, pending product approval, is:
+
+- allow a signed-in feeder-role account to use Loading to view the current
+  draft, enter called/loaded/refusal quantities, save a draft and confirm a
+  load, with the read-only farm data needed to render that flow;
+- keep Feeds, Recipes, Scenarios, IOFC, Accuracy, Groups, Inventory, Targets,
+  Settings and Team unavailable, and keep failure retry, write-off and
+  unposted-inventory recovery with owner/admin;
+- add explicit attribution for the signed-in feeder on a load (for example a
+  `feederUid` or equivalent) and the matching Firestore rules/callable checks,
+  tests and migration plan.
+
+No such permission model, rules change or invite-role migration has been
+implemented. The invite screen and user guide therefore describe the current
+Dashboard-only access until that work is approved and shipped.
 
 ## Post-launch addendum (30 Dec 2026)
 

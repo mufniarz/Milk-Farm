@@ -936,6 +936,7 @@
     "CANCEL_FAILED": "Impossibile annullare l'invito. Riprova.",
     "CHANGE_ROLE": "Cambia ruolo",
     "ROLE_CHANGE_CONFIRM": "Cambiare il ruolo di {{name}} da {{from}} a {{to}}? L'accesso cambierà immediatamente.",
+    "ROLE_CHANGE_ACCESS_CONFIRM": "Accesso {{role}}: {{access}}",
     "ROLE_CHANGED": "{{name}} ora è {{role}}.",
     "ROLE_CHANGE_FAILED": "Impossibile cambiare il ruolo. Riprova.",
     "REMOVE": "Rimuovi",
@@ -965,7 +966,12 @@
     "ROLE_FARM_ADMIN": "Amministratore azienda",
     "ROLE_CONSULTANT": "Consulente",
     "ROLE_FEEDER": "Addetto alimentazione",
-    "ROLE_MEMBER": "Membro del team"
+    "ROLE_MEMBER": "Membro del team",
+    "ROLE_ACCESS_TITLE": "Cosa può fare questo ruolo",
+    "ROLE_ACCESS_OWNER": "Accesso completo: tutte le pagine e impostazioni, Team, fatturazione, trasferimento della proprietà ed eliminazione dell'azienda.",
+    "ROLE_ACCESS_FARM_ADMIN": "Tutte le pagine operative, deroghe agli obiettivi e Impostazioni, più la gestione in Team di consulenti e addetti. Nessuna modifica alla fatturazione, trasferimento della proprietà o eliminazione dell'azienda.",
+    "ROLE_ACCESS_CONSULTANT": "Tutte le pagine operative tranne deroghe agli obiettivi e modifica del prezzo latte predefinito; retry, storno e recupero delle scorte non contabilizzate restano riservati a titolare e amministratore. Impostazioni in sola lettura. Nessuna azione su Team o fatturazione.",
+    "ROLE_ACCESS_FEEDER": "Solo riepilogo Dashboard e Piani e prezzi in sola lettura. Nessuna pagina operativa, Impostazioni, Team o azione di fatturazione; non può registrare i carichi."
   },
   "ACCEPT_INVITE": {
     "LOADING": "Caricamento invito...",

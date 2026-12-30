@@ -1,7 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { TeamService } from '../../core/services/team.service';
@@ -127,6 +127,27 @@ describe('TeamSettingsComponent', () => {
     expect(component.canSend()).toBeTrue();
   });
 
+  it('documents what the selected invitation role can access', () => {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      TEAM: {
+        ROLE_ACCESS_TITLE: 'What this role can access',
+        ROLE_ACCESS_CONSULTANT: 'Consultant access test',
+        ROLE_ACCESS_FEEDER: 'Feeder access test',
+      },
+    });
+    fixture.detectChanges();
+
+    let note = fixture.nativeElement.querySelector('#team-invite-role-access');
+    expect(note.textContent).toContain('What this role can access');
+    expect(note.textContent).toContain('Consultant access test');
+
+    component.inviteRole.set('feeder');
+    fixture.detectChanges();
+    note = fixture.nativeElement.querySelector('#team-invite-role-access');
+    expect(note.textContent).toContain('Feeder access test');
+  });
+
   it('sends an invitation through the callable and reloads the team', async () => {
     teamService.sendInvitation.and.returnValue(
       Promise.resolve({
@@ -225,6 +246,39 @@ describe('TeamSettingsComponent', () => {
     expect(component.error()).toBe('');
     expect(component.actionMemberUid()).toBe('');
     expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the target role access in the role-change confirmation', async () => {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      TEAM: {
+        ROLE_OWNER: 'Owner',
+        ROLE_FARM_ADMIN: 'Farm admin',
+        ROLE_CONSULTANT: 'Consultant',
+        ROLE_FEEDER: 'Feeder',
+        ROLE_CHANGE_CONFIRM:
+          "Change {{name}}'s role from {{from}} to {{to}}? Their access changes immediately.",
+        ROLE_CHANGE_ACCESS_CONFIRM: '{{role}} access: {{access}}',
+        ROLE_ACCESS_FEEDER: 'Feeder access test',
+      },
+    });
+    fixture.detectChanges();
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    teamService.updateMemberRole.and.returnValue(
+      Promise.resolve({
+        uid: 'u-consultant',
+        role: 'feeder',
+        roleLabel: 'Feeder',
+        email: 'consultant@example.test',
+        unchanged: false,
+      }),
+    );
+
+    await component.changeRole(teamData().members[1], 'feeder');
+    fixture.detectChanges();
+
+    const prompt = confirmSpy.calls.mostRecent().args[0] as string;
+    expect(prompt).toContain('Feeder access: Feeder access test');
   });
 
   it('removes a member only after confirmation and reports a cleared seat hold', async () => {

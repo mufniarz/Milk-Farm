@@ -167,3 +167,15 @@ const ROLE_KEYS: Record<FarmRole, string> = {
 export function teamRoleKey(role: FarmRole): string {
   return ROLE_KEYS[role] ?? 'TEAM.ROLE_MEMBER';
 }
+
+const ROLE_ACCESS_KEYS: Record<FarmRole, string> = {
+  owner: 'TEAM.ROLE_ACCESS_OWNER',
+  farmAdmin: 'TEAM.ROLE_ACCESS_FARM_ADMIN',
+  consultant: 'TEAM.ROLE_ACCESS_CONSULTANT',
+  feeder: 'TEAM.ROLE_ACCESS_FEEDER',
+};
+
+/** Translation key for the access summary shown when a role is assigned. */
+export function teamRoleAccessKey(role: FarmRole): string {
+  return ROLE_ACCESS_KEYS[role] ?? 'TEAM.ROLE_MEMBER';
+}

@@ -936,6 +936,7 @@
     "CANCEL_FAILED": "Could not cancel the invitation. Please try again.",
     "CHANGE_ROLE": "Change role",
     "ROLE_CHANGE_CONFIRM": "Change {{name}}'s role from {{from}} to {{to}}? Their access changes immediately.",
+    "ROLE_CHANGE_ACCESS_CONFIRM": "{{role}} access: {{access}}",
     "ROLE_CHANGED": "{{name}} is now {{role}}.",
     "ROLE_CHANGE_FAILED": "Could not change the role. Please try again.",
     "REMOVE": "Remove",
@@ -965,7 +966,12 @@
     "ROLE_FARM_ADMIN": "Farm admin",
     "ROLE_CONSULTANT": "Consultant",
     "ROLE_FEEDER": "Feeder",
-    "ROLE_MEMBER": "Team member"
+    "ROLE_MEMBER": "Team member",
+    "ROLE_ACCESS_TITLE": "What this role can access",
+    "ROLE_ACCESS_OWNER": "Full access: all pages and settings, Team, billing, ownership transfer and farm deletion.",
+    "ROLE_ACCESS_FARM_ADMIN": "All operational pages, target overrides and Settings, plus Team management of consultants and feeders. No billing changes, ownership transfer or farm deletion.",
+    "ROLE_ACCESS_CONSULTANT": "All operational pages except target overrides and default milk price changes; Loading retry/write-off and unposted-inventory recovery are owner/admin-only. Settings is read-only. No Team or billing actions.",
+    "ROLE_ACCESS_FEEDER": "Dashboard summary only, plus read-only Plans & pricing. No operational pages, Settings, Team or billing actions; cannot record feed loads."
   },
   "ACCEPT_INVITE": {
     "LOADING": "Loading invitation...",

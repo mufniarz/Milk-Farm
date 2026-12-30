@@ -19,6 +19,7 @@ import {
   TeamData,
   TeamInvitation,
   TeamMember,
+  teamRoleAccessKey,
   teamRoleKey,
 } from '../../core/models/team.model';
 import { FarmRole } from '../../core/models/user.model';
@@ -144,6 +145,10 @@ import { FarmRole } from '../../core/models/user.model';
                 {{ (sending() ? 'TEAM.INVITE_SENDING' : 'TEAM.INVITE_SEND') | translate }}
               </button>
             </form>
+            <p class="banner" id="team-invite-role-access" role="note">
+              <strong>{{ 'TEAM.ROLE_ACCESS_TITLE' | translate }}:</strong>
+              {{ roleAccessKey(inviteRole()) | translate }}
+            </p>
           }
 
           <h3 class="section-title">{{ 'TEAM.MEMBERS_TITLE' | translate }}</h3>
@@ -412,6 +417,7 @@ export class TeamSettingsComponent {
   readonly notice = signal('');
   readonly error = signal('');
   readonly roleKey = teamRoleKey;
+  readonly roleAccessKey = teamRoleAccessKey;
 
   readonly canSend = computed(() => {
     const team = this.team();
@@ -593,12 +599,19 @@ export class TeamSettingsComponent {
       return;
     }
     const name = member.displayName || member.email;
+    const roleLabel = this.translate.instant(this.roleKey(role));
+    const roleAccess = this.translate.instant(this.roleAccessKey(role));
     const confirmed = window.confirm(
       this.translate.instant('TEAM.ROLE_CHANGE_CONFIRM', {
         name,
         from: this.translate.instant(this.roleKey(member.role)),
-        to: this.translate.instant(this.roleKey(role)),
-      }),
+        to: roleLabel,
+      }) +
+        '\n\n' +
+        this.translate.instant('TEAM.ROLE_CHANGE_ACCESS_CONFIRM', {
+          role: roleLabel,
+          access: roleAccess,
+        }),
     );
     if (!confirmed) return;
     this.actionMemberUid.set(member.uid);
