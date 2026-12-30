@@ -228,3 +228,16 @@ cooldown exception, deleting the matching
 `trialIdentityUses/{emailHash}` document lets the user retry; deleting
 `users/{uid}.trialUsedAt` allows the same UID to start a trial again. Both are
 manual data interventions, not a supported self-service path.
+
+## Farm name and client-writable farm fields (30 Dec 2026)
+
+The `/settings` page (visible to owner and farm admin) can rename the active
+farm. Firestore client writes to `farms/{farmId}` are restricted to the
+top-level fields `name` and `onboarding`; plan, planStatus, featureGrants,
+currency, trial dates, billing state and ownerUid are Admin SDK / webhook-only.
+The rule change is deployed to staging and production and covered by rules
+tests. Any future field that a browser must write needs to be added to the
+rule's affected-keys allowlist and to the rules tests.
+
+Inviting and managing members is not implemented yet; `/settings` does not
+yet provide a team or invitation flow. Self-service invitations remain Phase 3.

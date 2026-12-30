@@ -26,7 +26,7 @@ pricing page and email-hash cooldown — are now shipped.
 | Cancellation winback emails (+7/+30/+90 days) | Phase 0 decisions; also cancellation-specific messaging | `trial_email_content.py` covers the 10 trial milestones only. No cancellation, winback or invite email code exists. Cancellation does set `cancelledAt` and moves the farm to grace, so the data exists. | Cancelled customers get no winback sequence. This is separate from the approved trial-email sequence, which is fully configured. |
 | Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails are blocked on Phase 3 (no invitation flow). Cancellation emails are absent. | Needed with member management and winback. |
 | Self-service paid-plan upgrade/downgrade | Phase 2 exit scope: "upgrade/downgrade" | Checkout is intentionally limited to `trial`, `grace` or `dormant` farms. Active paid farms can only use the Portal, and the Portal configuration has `subscription_update` disabled. Webhooks can apply plan changes, but users cannot switch plans themselves. | Paid customers cannot self-service move between Starter and Professional. Decide whether this is deferred or is a Phase 2 gap. |
-| Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | No frontend spec covers `billing-status`, plan picker, checkout/portal actions or `hasFeature` reactivity. Backend billing tests exist. | Code is live without UI regression coverage for the money path. |
+| Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | The pricing spec now checks the billing panel renders for authenticated users, but no frontend spec covers the plan picker, checkout/portal actions or `hasFeature` reactivity. Backend billing tests exist. | Code is live without UI regression coverage for the money path. |
 
 ## Phase status
 
@@ -44,8 +44,13 @@ pricing page and email-hash cooldown — are now shipped.
   from 30 Dec 2026; existing operator trials were not backfilled.
 - Public `/pricing` page with the three live tiers, USD monthly/annual prices,
   trial CTAs and an Enterprise contact-sales email. It is bilingual (English
-  and Italian), works signed-out, and sends signed-in visitors to the
-  dashboard billing panel.
+  and Italian) and works signed-out. Signed-in visitors now get the billing
+  panel in-place (current plan, plan picker, upgrade and Manage billing)
+  instead of a round-trip CTA back to the dashboard.
+- Farm settings (`/settings`) for owner and farm admin: rename the active farm,
+  with read-only display for other member roles. The farm update rule was
+  narrowed to `name` and `onboarding`, closing a browser-side path that could
+  otherwise rewrite plan, trial, currency or feature grants.
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.
 - Live Stripe Checkout, Customer Portal, signed webhook, plan/entitlement
@@ -86,6 +91,11 @@ implementation. The data model already has `invited`/`active`/`revoked`
 member statuses, roles, `invitedBy`, an owner membership, and the
 `seatLimitExceeded` nightly recompute. The `phase3Members` flag is unused in
 the app. This phase is explicitly post-launch.
+
+There is currently **no self-service way to invite anyone**: signup creates
+only the owner membership, member creation is server-only, and the settings
+page covers farm-name editing only. A manual Admin SDK membership edit is the
+only interim path and is not a substitute for an invitation flow.
 
 ### Phase 4 — shared multi-tenant
 
