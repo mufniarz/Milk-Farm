@@ -546,7 +546,10 @@ test('user profile updates are field-whitelisted server-owned data stays immutab
   await assertFails(updateDoc(doc(owner, 'users', 'owner'), { marketingConsent: true }));
   await assertFails(updateDoc(doc(owner, 'users', 'owner'), { trialEmailOptOutAt: null }));
   await assertFails(updateDoc(doc(owner, 'users', 'owner'), { usAttestationAt: null }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { createdAt: new Date() }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { marketingConsentAt: new Date() }));
   await assertFails(updateDoc(doc(owner, 'users', 'owner'), { farmId: 'f2' }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { language: 'fr' }));
   await assertFails(
     updateDoc(doc(owner, 'users', 'owner'), { email: 'someone-else@example.com' }),
   );
@@ -609,6 +612,26 @@ test('farm memberships cannot be updated or deleted by clients', async () => {
   const member = dbFor('member');
   await assertFails(updateDoc(doc(member, 'farmMembers', 'f1_member'), { role: 'owner' }));
   await assertFails(deleteDoc(doc(member, 'farmMembers', 'f1_member')));
+});
+
+test('system config and server-only farm paths are client-write-denied', async () => {
+  const owner = dbFor('owner');
+  await assertFails(setDoc(doc(owner, 'system', 'featureFlags'), { phase2Billing: false }));
+  await assertFails(setDoc(doc(owner, 'system', 'planCatalog'), { starter: { price: 0 } }));
+  await assertFails(setDoc(doc(owner, 'farms', 'f1', 'billing', 'account'), {
+    stripeCustomerId: 'cus_attacker',
+  }));
+  await assertFails(setDoc(doc(owner, 'farms', 'f1', 'targetOverrides', 'dry'), {
+    groupId: 'dry',
+    nutrients: {},
+  }));
+  await assertFails(setDoc(doc(owner, 'farms', 'f1', 'auditLog', 'forged'), {
+    action: 'forged',
+  }));
+  await assertFails(setDoc(doc(owner, 'invitations', 'token1'), {
+    farmId: 'f1',
+    role: 'owner',
+  }));
 });
 
 test('an owner can rename the farm and update onboarding, but cannot change billing state', async () => {
@@ -965,6 +988,130 @@ test('analytics events are server-written only', async () => {
 test('a recipe cannot be moved to another farm', async () => {
   const member = dbFor('member');
   await assertFails(updateDoc(doc(member, 'recipes', 'r1'), { farmId: 'f2' }));
+});
+
+test('a feeding cannot be moved to another farm', async () => {
+  const member = dbFor('member');
+  await assertFails(updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), { farmId: 'f2' }));
+});
+
+test('grace and dormant deny updates and deletes for every lifecycle-gated collection', async () => {
+  const farms = ['f-trial-active', 'f-trial-grace', 'f-trial-dormant'];
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    for (const farmId of farms) {
+      await setDoc(doc(adminDb, 'farms', farmId, 'groups', 'existing-group'), { name: 'G' });
+      await setDoc(doc(adminDb, 'farms', farmId, 'feeders', 'existing-feeder'), {
+        farmId,
+        name: 'F',
+      });
+      await setDoc(doc(adminDb, 'farms', farmId, 'feedings', 'existing-feeding-update'), {
+        farmId,
+        status: 'draft',
+      });
+      await setDoc(doc(adminDb, 'farms', farmId, 'feedings', 'existing-feeding-delete'), {
+        farmId,
+        status: 'draft',
+      });
+      await setDoc(doc(adminDb, 'farms', farmId, 'milkRecords', 'existing-milk'), {
+        farmId,
+        milkKg: 10,
+      });
+      await setDoc(doc(adminDb, 'feeds', `existing-feed-${farmId}`), {
+        farmId,
+        name: 'Feed',
+        category: 'forage',
+        pricePerKg: 0.1,
+        moisturePct: 70,
+        isAvailable: true,
+        nutrients: {},
+      });
+      await setDoc(doc(adminDb, 'recipes', `existing-recipe-${farmId}`), {
+        farmId,
+        name: 'Recipe',
+      });
+      await setDoc(doc(adminDb, 'recipes', `existing-feed-recipe-${farmId}`), {
+        farmId,
+        name: 'Recipe with feed lines',
+      });
+      await setDoc(
+        doc(adminDb, 'recipes', `existing-feed-recipe-${farmId}`, 'feeds', 'line1'),
+        { feedId: 'feed' },
+      );
+    }
+  });
+
+  const db = dbFor('owner');
+  const resources = [
+    {
+      name: 'group',
+      ref: (farmId) => doc(db, 'farms', farmId, 'groups', 'existing-group'),
+      update: { name: 'Updated' },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'feeder',
+      ref: (farmId) => doc(db, 'farms', farmId, 'feeders', 'existing-feeder'),
+      update: { name: 'Updated' },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'milk record',
+      ref: (farmId) => doc(db, 'farms', farmId, 'milkRecords', 'existing-milk'),
+      update: { milkKg: 99 },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'feed',
+      ref: (farmId) => doc(db, 'feeds', `existing-feed-${farmId}`),
+      update: { name: 'Updated' },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'recipe',
+      ref: (farmId) => doc(db, 'recipes', `existing-recipe-${farmId}`),
+      update: { name: 'Updated' },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'recipe feed line',
+      ref: (farmId) => doc(db, 'recipes', `existing-feed-recipe-${farmId}`, 'feeds', 'line1'),
+      update: { feedId: 'updated' },
+      deleteAfterUpdate: true,
+    },
+    {
+      name: 'feeding (update path)',
+      ref: (farmId) => doc(db, 'farms', farmId, 'feedings', 'existing-feeding-update'),
+      update: { status: 'confirmed' },
+      deleteAfterUpdate: false,
+    },
+    {
+      name: 'feeding (delete path)',
+      ref: (farmId) => doc(db, 'farms', farmId, 'feedings', 'existing-feeding-delete'),
+      update: null,
+      deleteAfterUpdate: true,
+    },
+  ];
+
+  for (const resource of resources) {
+    for (const farmId of farms) {
+      if (resource.update) {
+        if (farmId === 'f-trial-active') {
+          await assertSucceeds(updateDoc(resource.ref(farmId), resource.update));
+        } else {
+          await assertFails(updateDoc(resource.ref(farmId), resource.update));
+        }
+      }
+      if (resource.deleteAfterUpdate) {
+        if (farmId === 'f-trial-active') {
+          await assertSucceeds(deleteDoc(resource.ref(farmId)));
+        } else {
+          await assertFails(deleteDoc(resource.ref(farmId)));
+        }
+      }
+    }
+  }
 });
 
 test('scenarios read is feature-gated: starter denied, professional allowed', async () => {
