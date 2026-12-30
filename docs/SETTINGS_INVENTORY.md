@@ -39,6 +39,12 @@ card is described below.
 - Live staging verification: marketing consent changed from false to true,
   saved with a server timestamp, and persisted after reload. A globally
   unsubscribed staging account showed the opt-out message and no toggle.
+- **Recorded trade-off:** accounts that used the global unsubscribe link must
+  contact support to re-opt-in. This is more protective than GDPR requires
+  (withdrawal must be as easy as granting consent; it does not require opt-in
+  parity). It prevents accidental re-enrollment. Revisit if support requests to
+  receive email again become a pattern; an explicit re-consent confirmation in
+  Settings could replace support mediation without silently re-enrolling users.
 
 ## Candidates for the next pass
 

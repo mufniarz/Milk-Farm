@@ -120,6 +120,12 @@ therefore default-deny.
   emissions, with a request-sequence guard against stale responses. This was
   verified live on staging by changing a trial farm to grace while `/pricing`
   was open (the panel and banner both updated), then restoring trial.
+  - **Efficiency note:** `farmRevision` is intentionally broad — any farm
+    document change refetches billing status. That is negligible at current
+    volume; if farm-document update volume grows, split it into per-field-family
+    revision signals (plan/planStatus/featureGrants for billing, name for the
+    sidebar, onboarding for the checklist). The sequence guard stays necessary
+    regardless of trigger scope.
 
 ## Test and deployment evidence
 
