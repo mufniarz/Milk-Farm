@@ -27,7 +27,7 @@ because of SECURITY-002 — do not widen the allowlist without reviewing this
 entry. The farm settings page exposes only `name` and the audited milk-price
 callable.
 
-**Tests:** rules suite **47/47**, including new assertions that plan,
+**Tests:** rules suite **50/50**, including new assertions that plan,
 planStatus, featureGrants and combined field tampering fail while name and
 onboarding updates succeed.
 
@@ -59,10 +59,11 @@ matching the authenticated email.
 
 **Consequence for future UI:** email preferences and display-name editing must
 use a callable (or a future approved self-service rule) rather than arbitrary
-client profile writes. The planned email-preference section is recorded in
-[docs/SETTINGS_INVENTORY.md](docs/SETTINGS_INVENTORY.md).
+client profile writes. The email-preference card now uses
+`set_email_preferences`; display-name editing remains unimplemented and is
+recorded in [docs/SETTINGS_INVENTORY.md](docs/SETTINGS_INVENTORY.md).
 
-**Tests:** rules suite **47/47**, including allowed profile sync and rejected
+**Tests:** rules suite **50/50**, including allowed profile sync and rejected
 trial/consent/farm/email/uid tampering plus create allowlist checks.
 
 ## [RESOLVED] SECURITY-004 — Server-owned analytics event types were client-writable (30 Dec 2026)
@@ -83,11 +84,11 @@ generic callable accepts only the five client-emitted types:
 `feed_created`, `feed_imported`, `recipe_saved`, `group_created`,
 `targets_viewed`. The other allowlisted types are server-owned:
 `trial_started`, `trial_expired`, `trial_converted`, `subscription_active` and
-`first_own_recipe_saved`; `checkout_started` currently has no emitter and is
-classified server-only. The dedicated first-value callable still verifies the
-recipe before emitting.
+`first_own_recipe_saved`; `checkout_started` is now emitted server-side by
+`create_checkout_session`. The dedicated first-value callable still verifies
+the recipe before emitting.
 
-**Tests:** rules suite **47/47** and backend **144 passed**, including
+**Tests:** rules suite **50/50** and backend **147 passed**, including
 rejection of every server-owned type through the generic callable and direct
 client-write denial. Production analytics checked on 30 Dec 2026 had only
 expected `server` and `stripe` sources.
@@ -107,7 +108,7 @@ delete path for those collections, maintaining the existing role and
 farmId-immutability checks. `feeds` already had it. This does not grant paid
 features; it enforces the read-only promise after trial expiry/cancellation.
 
-**Tests:** rules suite **47/47**, including active-success and
+**Tests:** rules suite **50/50**, including active-success and
 grace/dormant-denial cases for each collection and recipe feed lines.
 
 ## Open security-adjacent items (not regressions)
@@ -120,8 +121,9 @@ grace/dormant-denial cases for each collection and recipe feed lines.
 - Self-service invitations and member management are not implemented (Phase 3).
   Membership create/update/delete are server-only; any invitation/accept flow
   must use callables/Admin SDK and must not add client writes to roles/status.
-- In-app email preferences are not implemented. The server-owned
-  `marketingConsent` and `trialEmailOptOutAt` fields require a consent-safe
-  callable when that UI is added.
+- Marketing-consent self-service is implemented through
+  `set_email_preferences` and the Settings email-preferences card. Accounts
+  that used the global unsubscribe link (`trialEmailOptOutAt`) cannot re-enable
+  email from Settings and are directed to contact support.
 - The dormant-data deletion job is not implemented; the retention policy is
   recorded in [docs/legal/README.md](docs/legal/README.md).

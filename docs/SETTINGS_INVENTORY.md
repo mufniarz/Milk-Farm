@@ -1,11 +1,12 @@
 # Settings — current scope and candidates
 
-**Audited:** 30 December 2026. The sidebar **Settings** page (`/settings`) is
-for farm-scoped settings and is editable by the owner and farm admin; other
-members: consultants can open it directly read-only, while feeders are
-redirected by `operatorGuard`. All signed-in users have a **Plans & pricing**
-sidebar link, which opens the billing panel on `/pricing`. The duplicate Plan
-panel was removed from the dashboard.
+**Audited:** 30 December 2026. The sidebar **Settings** page (`/settings`)
+contains farm-scoped settings editable by the owner and farm admin; consultants
+can open it directly read-only, while feeders are redirected by
+`operatorGuard`. It also contains a personal **Email preferences** card for the
+signed-in user. All signed-in users have a **Plans & pricing** sidebar link,
+which opens the billing panel on `/pricing`. The duplicate Plan panel was
+removed from the dashboard.
 
 ## What Settings contains now
 
@@ -13,32 +14,35 @@ panel was removed from the dashboard.
 |---|---|---|---|---|
 | Farm name | Farm | `farms/{farmId}.name`, client update limited by rules to `name` and `onboarding` | Sidebar farm label and the Settings page itself | Owner / farm admin |
 | IOFC milk price default | Farm | `farms/{farmId}.milkPricePerKg` via `set_farm_milk_price` callable (audit entry `farm.milk_price_changed`) | Default for new IOFC calculations | Owner / farm admin |
+| Email preferences | Account | `users/{uid}.marketingConsent` + `marketingConsentAt` via `set_email_preferences` callable; `trialEmailOptOutAt` is the global unsubscribe marker | Trial email scheduler (marketing milestones); Settings | Signed-in user (any role that can open Settings) |
 
 These are the only existing farm-level settings with a backing store today.
 The milk-price default was previously editable only on the IOFC page; Settings
-now exposes the same audited callable.
+now exposes the same audited callable. The account-level email preferences
+card is described below.
+
+## Email preferences — implemented (30 Dec 2026)
+
+- The Settings page now has an **Email preferences** card. It shows the
+  signed-in user's `marketingConsent` and writes changes through the
+  `set_email_preferences` callable; the callable writes only server-owned
+  `marketingConsent` and `marketingConsentAt` fields.
+- Users who declined marketing at signup (including Google signups) can opt in
+  later, and can opt out with the same toggle. No client-side write to consent
+  fields was added, and the rulesets continue to deny them.
+- Accounts that used the global unsubscribe link (`trialEmailOptOutAt`) see an
+  opt-out message instead of a toggle, with a contact-support link. The
+  callable refuses marketing opt-in for those accounts. Re-subscribing after a
+  global unsubscribe still requires contacting support.
+- `start_trial` records `marketingConsentAt` at signup and the unsubscribe
+  handler updates it on global opt-out.
+- Live staging verification: marketing consent changed from false to true,
+  saved with a server timestamp, and persisted after reload. A globally
+  unsubscribed staging account showed the opt-out message and no toggle.
 
 ## Candidates for the next pass
 
-### 1. Email preferences — recommended next quick win
-
-- **Marketing consent** — `users/{uid}.marketingConsent` is captured at signup
-  and gates days 21+. Google signups always get `false`; there is no in-app way
-  to change it.
-- **Trial-email opt-out** — the signed unsubscribe link writes
-  `trialEmailOptOutAt` and clears `marketingConsent`. There is no in-app view of
-  the current state.
-- An in-app Email preferences section needs a small callable for consent
-  changes, clear wording about transactional vs marketing mail, and should
-  preserve the existing unsubscribe semantics. This is worth doing before
-  marketing volume grows. Since the security hardening, `marketingConsent`,
-  `trialEmailOptOutAt` and related fields are server-owned; do not implement it
-  as a raw client write.
-- This ranks ahead of display-name editing: a user who declined marketing email
-  at signup has no self-service way to opt in later, while existing users
-  already have a usable display name.
-
-### 2. Account profile
+### 1. Account profile
 
 - **Display name** — `users/{uid}.displayName` and the Firebase Auth display
   name are set at registration, but there is no update method or UI. The
@@ -55,7 +59,7 @@ now exposes the same audited callable.
   could reuse the existing reset flow. Google-only accounts should show their
   provider instead.
 
-### 3. Language
+### 2. Language
 
 - The UI language switch already exists in the toolbar and auth screens and is
   persisted per browser in `localStorage` (`rationprofit.lang`).
@@ -67,7 +71,7 @@ now exposes the same audited callable.
   then either make the toolbar update the profile or remove the unused profile
   assumption.
 
-### 4. Team and invitations
+### 3. Team and invitations
 
 - Members, invitations, roles, ownership transfer and farm deletion are Phase 3
   and are not implemented. Settings has no team section yet because there is no
@@ -83,7 +87,7 @@ now exposes the same audited callable.
   - ownership transfer;
   - owner-initiated farm deletion with typed-name confirmation.
 
-### 5. Read-only/contextual items (not editable settings)
+### 4. Read-only/contextual items (not editable settings)
 
 - **Currency** — USD/EUR is fixed at farm creation and must not be an editable
   setting after billing starts. Show it read-only if needed.
@@ -96,7 +100,7 @@ now exposes the same audited callable.
   the sidebar footer; they can be repeated in Settings if a Privacy/Data section
   is added.
 
-### 6. Not yet backed by a feature
+### 5. Not yet backed by a feature
 
 - Notification preferences (no notification system).
 - Account deletion or self-serve data export (not implemented).
@@ -105,10 +109,10 @@ now exposes the same audited callable.
 
 ## Suggested order
 
-1. **Email preferences** — small callable; closes the consent-management gap
-   and is the actual next quick win.
-2. **Account display name** — small, uses existing profile/Auth fields; a
+1. **Account display name** — small, uses existing profile/Auth fields; a
    nice-to-have rather than urgent.
+2. **Full billing-frontend coverage** — checkout/portal callable paths and
+   `hasFeature` reactivity; role/plan visibility is now covered.
 3. **Team & invitations** — larger Phase 3 feature; start when a paying team or
    a quiet week before traffic makes it worthwhile.
 4. Revisit language sync and data/privacy controls when email localization and

@@ -34,10 +34,13 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 
 ## Security write-rule audit (30 Dec 2026)
 
-- **[RESOLVED] SECURITY-002 — farm update rule was too permissive.** Owners/farm-admins could write any farm field, including `plan`, `planStatus`, `trialEndsAt`, `graceEndsAt`, `featureGrants` and `currency`. Client writes are now limited to `name` and `onboarding`; all billing/entitlement fields are server-only. **Rules 47/47.**
-- **[RESOLVED] SECURITY-003 — user profile writes were not field-whitelisted.** A browser could rewrite `trialUsedAt`, `marketingConsent`, `trialEmailOptOutAt`, `usAttestationAt` and other server-owned profile data. Updates are now limited to login/profile-sync fields; create has its own allowlist and farm-ownership check. **Rules 47/47.**
-- **[RESOLVED] SECURITY-004 — server-owned analytics event types were client-writable.** Direct client analytics writes were possible and the generic `record_trial_event` callable accepted conversion/lifecycle types. `analyticsEvents` is now server-written only and the generic callable accepts only the five client-emitted types. **Backend 144, rules 47/47.**
-- **[RESOLVED] SECURITY-005 — grace/dormant write protection was missing beyond feeds.** Recipes, recipe feed lines, groups, feeders, feedings and milk records were still client-writable in read-only lifecycle states. They now require `isWriteableState`, with regression tests. **Rules 47/47.**
+- **[RESOLVED] SECURITY-002 — farm update rule was too permissive.** Owners/farm-admins could write any farm field, including `plan`, `planStatus`, `trialEndsAt`, `graceEndsAt`, `featureGrants` and `currency`. Client writes are now limited to `name` and `onboarding`; all billing/entitlement fields are server-only. **Rules 50/50.**
+- **[RESOLVED] SECURITY-003 — user profile writes were not field-whitelisted.** A browser could rewrite `trialUsedAt`, `marketingConsent`, `trialEmailOptOutAt`, `usAttestationAt` and other server-owned profile data. Updates are now limited to login/profile-sync fields; create has its own allowlist and farm-ownership check. **Rules 50/50.**
+- **[RESOLVED] SECURITY-004 — server-owned analytics event types were client-writable.** Direct client analytics writes were possible and the generic `record_trial_event` callable accepted conversion/lifecycle types. `analyticsEvents` is now server-written only and the generic callable accepts only the five client-emitted types. **Backend 147, rules 50/50.**
+- **[RESOLVED] SECURITY-005 — grace/dormant write protection was missing beyond feeds.** Recipes, recipe feed lines, groups, feeders, feedings and milk records were still client-writable in read-only lifecycle states. They now require `isWriteableState`, with regression tests. **Rules 50/50.**
+- **Coverage confirmations (30 Dec follow-up):** lifecycle gating applies to create, update and delete for every affected collection (feeds, recipes, recipe feed lines, groups, feeders, feedings, milk records), with per-collection create/update/delete tests. `users/{uid}` tests cover `trialUsedAt`, `marketingConsent`, `trialEmailOptOutAt`, `usAttestationAt`, `createdAt`, `farmId`, `email`, `uid` and `language`. `system/featureFlags`, `system/planCatalog`, farm `billing/account`, `targetOverrides`, `auditLog` and top-level `invitations` writes are denied and tested.
+- **Funnel and live-state follow-ups:** `checkout_started` is now emitted server-side by `create_checkout_session` and included in the gate report (`checkoutStarted`). The billing panel refetches on farm-document changes via `farmRevision`; the trial banner and onboarding checklist already subscribe to the farm document. Live staging verification moved a trial farm to grace and back without reload, updating both the pricing panel and banner.
+- **Email preferences:** the Settings email-preferences card now uses `set_email_preferences` for marketing consent (`marketingConsent` + `marketingConsentAt`); signup/unsubscribe timestamps are recorded, and globally unsubscribed accounts see a message and are blocked from marketing opt-in at the callable.
 - Full exploit summaries, evidence and open security-adjacent items: [KNOWN_ISSUES.md](../KNOWN_ISSUES.md). Collection-by-collection audit: [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md). No external production trials existed during the exposure window; production analytics showed only expected `server` and `stripe` sources.
 
 ## Phase status
@@ -68,8 +71,10 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
   sidebar and updates immediately after saving. The farm update rule was
   narrowed to `name` and `onboarding`, closing a browser-side path that could
   otherwise rewrite plan, trial, currency or feature grants.
-- Settings scope and the next candidates (email preferences, account display
-  name, team/invitations) are recorded in
+- Settings also includes the personal Email preferences card for marketing
+  consent via `set_email_preferences`; the global unsubscribe state is
+  respected. Settings scope and the next candidates (account display name,
+  full billing-frontend coverage, team/invitations) are recorded in
   [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md).
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.

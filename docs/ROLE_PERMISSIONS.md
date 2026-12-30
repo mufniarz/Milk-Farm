@@ -22,6 +22,10 @@ This document is the intended access model, not a description of current code. I
   members but hides checkout and portal actions for consultants and farm
   admins; those callables are owner-only. The UI gating is covered by a
   `BillingStatusComponent` Karma spec.
+- **Email preferences:** the Email preferences card is personal to the signed-in
+  user and is not restricted by farm role. It is available to any role that can
+  open Settings (owner, farm admin and consultant); feeders are still redirected
+  from Settings by `operatorGuard`.
 
 ## Intended matrix
 

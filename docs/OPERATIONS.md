@@ -272,3 +272,23 @@ The exploit summaries and test evidence are in
 [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md). When adding any client-writable
 field or collection, update the rule allowlist and its rules tests; add new
 server-only analytics types to `SERVER_EVENT_TYPES`, never to the client list.
+
+## Email preferences, checkout event and live billing state (30 Dec 2026)
+
+- `set_email_preferences` is a self-service callable for the signed-in user. It
+  writes only `users/{uid}.marketingConsent` and a server
+  `marketingConsentAt` timestamp. If `trialEmailOptOutAt` is present (the user
+  used the global unsubscribe link), marketing opt-in is rejected; Settings
+  shows an opt-out message and a contact-support link instead of a toggle.
+- `start_trial` now records `marketingConsentAt` at signup, and the unsubscribe
+  handler updates it when a user unsubscribes from all emails.
+- `create_checkout_session` records a best-effort, server-sourced
+  `checkout_started` analytics event after a Checkout session is created. The
+  gate report includes `checkout_started` in its server-reliable list and
+  reports `checkoutStarted`; an analytics write failure does not block Checkout.
+- The pricing billing panel now refetches when the farm document changes
+  (`FarmContextService.farmRevision`), with a request-sequence guard. Trial
+  banner and onboarding checklist already subscribe to the farm document.
+- Deployed functions: `create_checkout_session`, `set_email_preferences`,
+  `start_trial`, `email_unsubscribe`. No Firestore-rules change in this
+  follow-up.
