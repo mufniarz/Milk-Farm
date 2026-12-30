@@ -156,3 +156,51 @@ to extract each page and assert:
 - 18 pages;
 - no page under 120 characters;
 - `Nessuna soluzione fattibile (impossibile)` on the calculation page.
+
+## Gate report credentials and exclusions (30 Dec 2026)
+
+`scripts/compute_gate_report.py` defaults to production project
+`rationprofit-prod`. It authenticates as
+`gate-report-reader@rationprofit-prod.iam.gserviceaccount.com`, a dedicated
+read-only account with `roles/datastore.viewer` at project level and no other
+project roles. The service account has **no key**: the organization enforces
+`constraints/iam.disableServiceAccountKeyCreation`.
+
+Production access is short-lived impersonation:
+
+1. The operator signs in with `firebase login`; the script reads the Firebase
+   CLI token file (repo `.firebase-config/configstore/firebase-tools.json`
+   first, then the home configstore path), refreshes it using the public
+   firebase-tools OAuth client constants, and requests a 600-second token for
+   `gate-report-reader`.
+2. The operator identity must hold `roles/iam.serviceAccountTokenCreator` on
+   that service account. It is currently granted at service-account level only
+   to `user:marcin.ufniarz@savvyworker.com`. The IAM Credentials API is
+   enabled. New grants can take about a minute to propagate.
+
+Run from the repository root with the Functions Python environment:
+
+```bash
+functions/venv/bin/python scripts/compute_gate_report.py \
+  --start 2027-01-01 --end 2027-01-31 --format md
+```
+
+Operator test trials are not marked in the data, so exclude them explicitly
+with repeatable `--exclude-farm FARM_ID` flags. Current production operator
+trials are `farm-1hFtmrEyQSR7FBlK2hORzoNRiqw2` and
+`farm-zZH4fqWM1aXHWyly27uhAYEerHs1`. For a first cohort starting in January
+2027 those December trials fall outside the cohort window; if a report starts
+on 30 Dec, exclude them. With a 30 Dec-only window the report shows 2 trials
+without exclusions and 0 with both exclusions. The report includes `project`
+and `excludedFarms` in JSON and Markdown.
+
+Staging still uses the existing local staging service-account key:
+
+```bash
+functions/venv/bin/python scripts/compute_gate_report.py \
+  --project nicola-milk-farm --start 2026-12-01 --end 2026-12-31
+```
+
+`--credentials PATH` overrides either default and refuses a key whose
+`project_id` does not match `--project`. If production login fails, run
+`XDG_CONFIG_HOME="$PWD/.firebase-config" npx firebase login` and retry.
