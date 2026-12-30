@@ -253,3 +253,14 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 - **Not verified:** the fresh **Google** new-user `/setup` flow and an existing **Google** user sign-in were not exercised live because no Google test credentials were available; the code paths remain for manual verification. Inbox receipt of the two original test welcome emails is also an operator check.
 - **Cleanup/state:** `phase1Trial` is false on staging and production; production `phase2Billing` remains true. Three disposable staging test accounts/farms remain from the verification (all opted out of trial email); the primary one is `starter`/`grace` after the test subscription cancellation. Their local credentials are in gitignored `.backups/optiona-account*.json`. Production received the signup and welcome-timing fixes in hosting and functions; its public signup flag remains false.
 - **Tests:** backend **128 passed** (including an index regression test); Karma **107/107**; staging and production builds succeeded.
+
+## Composite index audit (30 Dec 2026)
+
+- Audited every Firestore query pattern in `functions/`, `scripts/` and the client services against `firestore.indexes.json`, then executed 21 application-equivalent query patterns (limit 1, read-only) against both staging and production with the server Firestore client. This step is necessary because the emulator does not enforce composite-index scope the way production does.
+- Found one additional gap beyond the expiry indexes: `_handle_stripe_event`'s fallback `collection_group("billing").where("stripeSubscriptionId", "==", ...)` requires a `COLLECTION_GROUP_ASC` single-field index for `billing.stripeSubscriptionId`. Added a `fieldOverrides` entry (COLLECTION + COLLECTION_GROUP) and deployed it to both projects. The index was still building at the time this note was written; re-run the live audit once it is ready.
+- All other patterns passed on both projects, including the new `farms` expiry indexes, feeds/recipes/feedings/milkRecords/inventoryTransactions/scenarios/farmMembers/feeding-failure client queries, and the collection-group feeding-failure queries. Re-run this live audit whenever query shapes change.
+
+## Google SSO production attempt (30 Dec 2026)
+
+- Operator signed in with Google as `info@socialstarplus.com` on production. Production `phase1Trial` was (and remains) `false`; the intended gate in `AuthService.loginWithGoogle` signs the new Google Auth user out and the login page shows `Trial signup is not open yet.` (the error renders via `error()` in the login template).
+- Firebase Auth has the resulting `google.com` user, but there is no `users/{uid}` profile, farm or membership. No trial was created, so the email scheduler had nothing to send. This is the gate, not an OAuth failure. The account can be reused after the flag is enabled: retry Google sign-in → `/setup` → attestation → `start_trial`. Production flag was not changed in this step.
