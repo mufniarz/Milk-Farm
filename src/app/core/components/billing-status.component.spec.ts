@@ -39,6 +39,7 @@ describe('BillingStatusComponent', () => {
             activeFarmId: signal(''),
             activeRole: role,
             currencySymbol: signal('$'),
+            farmRevision: signal(0),
           },
         },
       ],

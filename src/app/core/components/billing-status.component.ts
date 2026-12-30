@@ -100,23 +100,29 @@ export class BillingStatusComponent {
   readonly portalNote = signal('');
   readonly selectedPlan = signal<PaidPlan>('starter');
   readonly selectedCycle = signal<Cycle>('monthly');
+  private statusRequest = 0;
 
   constructor() {
     effect(() => {
       const farmId = this.farmContext.activeFarmId();
+      this.farmContext.farmRevision();
       if (!farmId) {
         this.status.set(null);
         return;
       }
+      const request = ++this.statusRequest;
       const callable = httpsCallable<{ farmId: string }, BillingStatus>(this.functions, 'get_billing_status');
       callable({ farmId })
         .then((r) => {
+          if (request !== this.statusRequest) return;
           this.status.set(r.data);
           if (r.data.plan === 'professional' || r.data.plan === 'starter') {
             this.selectedPlan.set(r.data.plan);
           }
         })
-        .catch(() => this.status.set(null));
+        .catch(() => {
+          if (request === this.statusRequest) this.status.set(null);
+        });
     });
   }
 

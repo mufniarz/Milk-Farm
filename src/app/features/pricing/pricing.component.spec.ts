@@ -27,6 +27,7 @@ describe('PricingComponent', () => {
             activeFarmId: signal(''),
             activeRole: signal(null),
             currencySymbol: signal('$'),
+            farmRevision: signal(0),
           },
         },
       ],

@@ -35,6 +35,7 @@ export class FarmContextService {
   private _featureGrants = signal<Record<string, boolean>>({});
   private _currency = signal<'USD' | 'EUR'>('EUR');
   private _grantsLoaded = signal(false);
+  private _farmRevision = signal(0);
   private farmSub?: Subscription;
 
   private loadedForUid = '';
@@ -49,6 +50,8 @@ export class FarmContextService {
   /** Display symbol for the active farm currency ($ for USD, € otherwise). */
   readonly currencySymbol = computed(() => (this._currency() === 'USD' ? '$' : '\u20AC'));
   readonly grantsLoaded = this._grantsLoaded.asReadonly();
+  /** Increments on every farm-document emission; billing uses it to refetch live state. */
+  readonly farmRevision = this._farmRevision.asReadonly();
 
   readonly activeRole = computed<FarmRole | null>(() => {
     const active = this._activeFarmId();
@@ -100,10 +103,12 @@ export class FarmContextService {
           this._featureGrants.set(data?.featureGrants || {});
           this._currency.set(data?.currency === 'USD' ? 'USD' : 'EUR');
           this._grantsLoaded.set(true);
+          this._farmRevision.update((value) => value + 1);
         },
         error: () => {
           this._featureGrants.set({});
           this._grantsLoaded.set(true);
+          this._farmRevision.update((value) => value + 1);
         },
       });
     });
