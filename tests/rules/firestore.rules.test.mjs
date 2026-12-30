@@ -513,6 +513,36 @@ test('registration farm and owner-membership creation is server-only', async () 
   );
 });
 
+test('an owner can rename the farm and update onboarding, but cannot change plan or grants', async () => {
+  const owner = dbFor('owner');
+
+  await assertSucceeds(updateDoc(doc(owner, 'farms', 'f1'), { name: 'Renamed Farm' }));
+  await assertSucceeds(
+    updateDoc(doc(owner, 'farms', 'f1'), { 'onboarding.dismissedAt': new Date() }),
+  );
+
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { plan: 'professional' }));
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { planStatus: 'trial' }));
+  await assertFails(
+    updateDoc(doc(owner, 'farms', 'f1'), { featureGrants: { all: true, scenarios: true } }),
+  );
+  await assertFails(
+    updateDoc(doc(owner, 'farms', 'f1'), { name: 'Sneaky', plan: 'professional' }),
+  );
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { name: '' }));
+});
+
+test('a farm admin can rename the farm; consultant and feeder cannot', async () => {
+  const farmAdmin = dbFor('member');
+  await assertSucceeds(updateDoc(doc(farmAdmin, 'farms', 'f1'), { name: 'Admin Rename' }));
+
+  const consultant = dbFor('consultant');
+  await assertFails(updateDoc(doc(consultant, 'farms', 'f1'), { name: 'Consultant Rename' }));
+
+  const feeder = dbFor('feeder');
+  await assertFails(updateDoc(doc(feeder, 'farms', 'f1'), { name: 'Feeder Rename' }));
+});
+
 
 test('an admin can read a scenario', async () => {
   const member = dbFor('member');

@@ -1,8 +1,10 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Functions } from '@angular/fire/functions';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { FarmContextService } from '../../core/services/farm-context.service';
 import { PricingComponent } from './pricing.component';
 
 describe('PricingComponent', () => {
@@ -18,6 +20,15 @@ describe('PricingComponent', () => {
         provideRouter([]),
         provideTranslateService({ lang: 'en' }),
         { provide: AuthService, useValue: authStub },
+        { provide: Functions, useValue: {} },
+        {
+          provide: FarmContextService,
+          useValue: {
+            activeFarmId: signal(''),
+            activeRole: signal(null),
+            currencySymbol: signal('$'),
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(PricingComponent);
@@ -42,18 +53,20 @@ describe('PricingComponent', () => {
   });
 
   it('sends guest trial CTAs to register and Enterprise to the sales inbox', () => {
-    expect(component.trialRoute()).toBe('/register');
-    expect(fixture.nativeElement.querySelector('#pricing-start-trial')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#pricing-start-trial').getAttribute('href')).toBe('/register');
+    expect(fixture.nativeElement.querySelectorAll('.plan-cta').length).toBe(3);
     const salesLink = fixture.nativeElement.querySelector('a[href^="mailto:"]');
     expect(salesLink?.getAttribute('href')).toBe(component.enterpriseMailto);
   });
 
-  it('sends authenticated users to the dashboard and hides the public header', () => {
+  it('shows the billing panel and no round-trip CTA for authenticated users', () => {
     authStub.isAuthenticated.set(true);
     fixture.detectChanges();
-    expect(component.trialRoute()).toBe('/dashboard');
-    expect(component.ctaKeyFor(component.plans[0])).toBe('PRICING.GO_TO_DASHBOARD');
     expect(fixture.nativeElement.querySelector('.public-header')).toBeNull();
-    expect(fixture.nativeElement.querySelector('#pricing-start-trial').getAttribute('href')).toBe('/dashboard');
+    expect(fixture.nativeElement.querySelector('#your-plan')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('mf-billing-status')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#pricing-manage-plan')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#pricing-start-trial')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.plan-cta').length).toBe(1);
   });
 });

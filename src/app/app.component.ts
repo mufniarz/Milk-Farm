@@ -129,6 +129,12 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <span matListItemTitle>{{ 'NAV.TARGETS' | translate }}</span>
             </a>
             }
+            @if (canManageFarm()) {
+              <a mat-list-item routerLink="/settings" routerLinkActive="active-link">
+                <mat-icon matListItemIcon>settings</mat-icon>
+                <span matListItemTitle>{{ 'NAV.SETTINGS' | translate }}</span>
+              </a>
+            }
           </mat-nav-list>
 
           <div class="sidenav-footer">
@@ -320,6 +326,10 @@ export class AppComponent {
   private farmContext = inject(FarmContextService);
   private language = inject(LanguageService);
   readonly canOperate = computed(() => this.farmContext.canOperate());
+  readonly canManageFarm = computed(() => {
+    const role = this.farmContext.activeRole();
+    return role === 'owner' || role === 'farmAdmin';
+  });
 
   hasFeature(feature: string): boolean {
     return this.farmContext.hasFeature(feature);

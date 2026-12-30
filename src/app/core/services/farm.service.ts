@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { Firestore, doc, getDoc } from '@angular/fire/firestore';
+import { Firestore, doc, getDoc, updateDoc } from '@angular/fire/firestore';
 import { Functions, httpsCallable } from '@angular/fire/functions';
 import { FarmContextService } from './farm-context.service';
 
-/** Small farm-settings facade; currently only the milk-price default. */
+/** Farm-level read/settings helpers for the active farm. */
 @Injectable({ providedIn: 'root' })
 export class FarmService {
   private firestore = inject(Firestore);
@@ -17,6 +17,26 @@ export class FarmService {
     if (!snapshot.exists()) return null;
     const value = snapshot.data()['milkPricePerKg'];
     return typeof value === 'number' ? value : null;
+  }
+
+  async getFarmName(): Promise<string | null> {
+    const farmId = this.farmContext.activeFarmId();
+    if (!farmId) return null;
+    const snapshot = await getDoc(doc(this.firestore, 'farms', farmId));
+    if (!snapshot.exists()) return null;
+    const value = snapshot.data()['name'];
+    return typeof value === 'string' ? value : '';
+  }
+
+  async updateFarmName(value: string): Promise<string> {
+    const farmId = this.farmContext.activeFarmId();
+    if (!farmId) throw new Error('No active farm');
+    const name = value.trim();
+    if (!name || name.length > 100) {
+      throw new Error('Farm name must be between 1 and 100 characters');
+    }
+    await updateDoc(doc(this.firestore, 'farms', farmId), { name });
+    return name;
   }
 
   async setMilkPricePerKg(value: number): Promise<void> {

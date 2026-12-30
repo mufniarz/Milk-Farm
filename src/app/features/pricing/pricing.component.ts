@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { LanguageService } from '../../core/services/language.service';
+import { BillingStatusComponent } from '../../core/components/billing-status.component';
 
 interface PricingPlan {
   id: 'starter' | 'professional' | 'enterprise';
@@ -22,7 +23,14 @@ interface PricingPlan {
 @Component({
   selector: 'mf-pricing',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    TranslatePipe,
+    BillingStatusComponent,
+  ],
   template: `
     <div class="pricing-page" id="pricing-page">
       @if (!auth.isAuthenticated()) {
@@ -48,12 +56,23 @@ interface PricingPlan {
         <section class="hero">
           <p class="eyebrow">{{ 'PRICING.EYEBROW' | translate }}</p>
           <h1>{{ 'PRICING.TITLE' | translate }}</h1>
-          <p class="lede">{{ 'PRICING.SUBTITLE' | translate }}</p>
+          <p class="lede">{{ (auth.isAuthenticated() ? 'PRICING.SUBTITLE_MANAGE' : 'PRICING.SUBTITLE') | translate }}</p>
           <div class="hero-actions">
-            <a mat-flat-button color="primary" class="hero-cta" [routerLink]="trialRoute()" id="pricing-start-trial">
-              {{ trialCtaKey() | translate }}
-            </a>
-            @if (!auth.isAuthenticated()) {
+            @if (auth.isAuthenticated()) {
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                class="hero-cta"
+                id="pricing-manage-plan"
+                (click)="scrollToYourPlan()"
+              >
+                {{ 'PRICING.MANAGE_PLAN' | translate }}
+              </button>
+            } @else {
+              <a mat-flat-button color="primary" class="hero-cta" routerLink="/register" id="pricing-start-trial">
+                {{ 'PRICING.START_TRIAL' | translate }}
+              </a>
               <a mat-stroked-button class="hero-secondary" routerLink="/login">{{ 'PRICING.SIGN_IN' | translate }}</a>
             }
           </div>
@@ -61,7 +80,9 @@ interface PricingPlan {
 
         <section class="pricing-content" id="pricing-plans" [attr.aria-label]="'PRICING.PLANS_LABEL' | translate">
           @if (auth.isAuthenticated()) {
-            <p class="dashboard-note">{{ 'PRICING.DASHBOARD_NOTE' | translate }}</p>
+            <section id="your-plan" class="your-plan" [attr.aria-label]="'PRICING.YOUR_PLAN' | translate">
+              <mf-billing-status />
+            </section>
           }
 
           <div class="plans">
@@ -87,8 +108,8 @@ interface PricingPlan {
                   </ul>
                   @if (plan.enterprise) {
                     <a mat-stroked-button class="plan-cta" [href]="enterpriseMailto">{{ ctaKeyFor(plan) | translate }}</a>
-                  } @else {
-                    <a mat-stroked-button class="plan-cta" [routerLink]="trialRoute()">{{ ctaKeyFor(plan) | translate }}</a>
+                  } @else if (!auth.isAuthenticated()) {
+                    <a mat-stroked-button class="plan-cta" routerLink="/register">{{ ctaKeyFor(plan) | translate }}</a>
                   }
                 </mat-card-content>
               </mat-card>
@@ -134,7 +155,8 @@ interface PricingPlan {
     .hero-secondary { color: #ffffff !important; border-color: rgba(255,255,255,0.55) !important; }
 
     .pricing-content { position: relative; max-width: 1120px; margin: -48px auto 0; padding: 0 24px 56px; }
-    .dashboard-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #e8f5ee; color: #1f5f45; font-size: 14px; }
+    .your-plan { scroll-margin-top: 80px; }
+    .your-plan + .plans { margin-top: 12px; }
     .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
     .plan-card { display: flex; flex-direction: column; background: #ffffff; border-radius: 16px !important; }
     .plan-card mat-card-content { display: flex; flex: 1; flex-direction: column; padding: 24px; }
@@ -225,16 +247,12 @@ export class PricingComponent {
     this.language.use(lang);
   }
 
-  trialRoute(): string {
-    return this.auth.isAuthenticated() ? '/dashboard' : '/register';
-  }
-
-  trialCtaKey(): string {
-    return this.auth.isAuthenticated() ? 'PRICING.GO_TO_DASHBOARD' : 'PRICING.START_TRIAL';
-  }
-
   ctaKeyFor(plan: PricingPlan): string {
     if (plan.enterprise) return plan.ctaKey ?? '';
-    return this.auth.isAuthenticated() ? 'PRICING.GO_TO_DASHBOARD' : 'PRICING.PLAN_TRIAL_CTA';
+    return 'PRICING.PLAN_TRIAL_CTA';
+  }
+
+  scrollToYourPlan(): void {
+    document.getElementById('your-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

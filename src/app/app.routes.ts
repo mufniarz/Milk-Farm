@@ -71,6 +71,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/settings/farm-settings.component').then(
+        (m) => m.FarmSettingsComponent
+      ),
+  },
+  {
     path: 'feeds',
     canActivate: [authGuard, operatorGuard],
     loadComponent: () =>

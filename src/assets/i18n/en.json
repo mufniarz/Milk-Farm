@@ -814,10 +814,11 @@
     "EYEBROW": "RationProfit plans",
     "TITLE": "Clear pricing for your dairy.",
     "SUBTITLE": "Start with a 14-day free trial. No credit card required.",
+    "SUBTITLE_MANAGE": "Compare plans and manage your subscription from here.",
     "START_TRIAL": "Start 14-day free trial",
     "SIGN_IN": "Sign in",
-    "GO_TO_DASHBOARD": "Go to dashboard",
-    "DASHBOARD_NOTE": "Choose or manage your plan from the billing panel on your dashboard.",
+    "MANAGE_PLAN": "Manage your plan",
+    "YOUR_PLAN": "Your plan",
     "PLANS_LABEL": "Plans",
     "PLAN_TRIAL_CTA": "Start free trial",
     "STARTER": {
@@ -858,5 +859,19 @@
     "NOTE": "Available to businesses in the United States. Prices are in USD per farm; annual billing is charged once a year at ten times the monthly price.",
     "PRIVACY": "Privacy Policy",
     "TERMS": "Terms of Service"
+  },
+  "SETTINGS": {
+    "TITLE": "Farm settings",
+    "SUBTITLE": "Manage how your farm appears in RationProfit.",
+    "FARM_NAME_TITLE": "Farm name",
+    "FARM_NAME_HELP": "This name appears in your account, emails and reports.",
+    "FARM_NAME_LABEL": "Farm name",
+    "SAVE": "Save changes",
+    "SAVING": "Saving...",
+    "SAVED": "Farm name saved.",
+    "SAVE_FAILED": "Could not save the farm name. Please try again.",
+    "LOAD_FAILED": "Could not load the farm settings.",
+    "READ_ONLY": "Only the farm owner or a farm admin can change the farm name.",
+    "NO_FARM": "No farm is available for this account."
   }
 }

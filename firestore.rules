@@ -102,10 +102,17 @@ service cloud.firestore {
             || isMember(farmId));
       // Phase 1A: server-only creation via the start_trial callable.
       allow create: if false;
+      // Clients may only rename the farm or record onboarding progress.
+      // Plan, trial, currency and feature grants are Admin SDK / webhook-only.
       allow update: if isAuthenticated()
         && (resource.data.ownerUid == request.auth.uid
             || hasRole(farmId, ['owner', 'farmAdmin']))
-        && request.resource.data.ownerUid == resource.data.ownerUid;
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'onboarding'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
+            || (request.resource.data.name is string
+                && request.resource.data.name.size() > 0
+                && request.resource.data.name.size() <= 100));
       allow delete: if false;
 
       // ── Target overrides (callable-written, member-readable) ──
