@@ -77,6 +77,7 @@ def test_happy_path_then_idempotent_retry():
     recipe = DB.collection("recipes").where("farmId", "==", f"farm-{uid}").get()[0]
     assert len(recipe.reference.collection("feeds").get()) == 8
     assert len(DB.collection(f"farms/farm-{uid}/groups").get()) == 1
+    assert DB.document(f"feeds/farm-{uid}-sample-feed-00").get().to_dict()["name"] == "Farm corn silage"
     # Retry-after-commit: idempotent return, not trialUsedAt error.
     retry = _call(uid, {"marketingConsent": True})
     assert retry["isNew"] is False and retry["farmId"] == f"farm-{uid}"
@@ -94,6 +95,21 @@ def test_start_trial_prefers_submitted_display_name():
     uid = f"u-{uuid.uuid4().hex}"
     _call(uid, {"displayName": "  Ada Farmer  "})
     assert DB.document(f"users/{uid}").get().to_dict()["displayName"] == "Ada Farmer"
+
+
+@pytest.mark.parametrize("language,expected", [
+    ("en", "Farm corn silage"),
+    ("it", "mais trinciato aziendale"),
+])
+def test_sample_feed_names_follow_signup_language(language, expected):
+    uid = f"u-{uuid.uuid4().hex}"
+    _call(uid, {"language": language})
+    farm = f"farm-{uid}"
+    assert DB.document(f"feeds/{farm}-sample-feed-00").get().to_dict()["name"] == expected
+    line = DB.document(
+        f"recipes/{farm}-sample-recipe-lattazione/feeds/{farm}-sample-recipe-lattazione-line-00"
+    ).get().to_dict()
+    assert line["feedName"] == expected
 
 
 def test_firestore_indexes_cover_expiry_job_queries():

@@ -76,7 +76,7 @@ def start_trial(req: https_fn.CallableRequest):
         "farmId": farm_id, "language": language, "createdAt": firestore.SERVER_TIMESTAMP,
         "usAttestationAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
-    seed_sample_data(batch, farm_id, db)
+    seed_sample_data(batch, farm_id, db, language)
     batch.commit()
 
     # Phase 1B measurement: record the trial start event (Admin write, bypasses rules).

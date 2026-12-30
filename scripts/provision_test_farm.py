@@ -88,7 +88,7 @@ def main():
         "createdAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
     if not args.no_sample:
-        seed_sample_data(batch, farm_id, db)
+        seed_sample_data(batch, farm_id, db, args.language)
     batch.commit()
     print(f"provisioned {args.farm_name} ({farm_id}) for {args.email}: currency={args.currency}, language={args.language}")
 
