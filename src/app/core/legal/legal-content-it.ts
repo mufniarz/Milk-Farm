@@ -1,7 +1,7 @@
 import { LegalDoc } from './legal-content';
 
 const privacyIt = `
-<p><strong>Ultimo aggiornamento:</strong> 27 dicembre 2026</p>
+<p><strong>Ultimo aggiornamento:</strong> 30 dicembre 2026</p>
 <p>Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (numero di registrazione dell&rsquo;Illinois 72245318) (&ldquo;noi&rdquo;, &ldquo;ci&rdquo;) &egrave; il titolare del trattamento dei dati personali descritti nella presente informativa. Contatto: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
 <p>Forniamo un&rsquo;applicazione web per la formulazione delle razioni e la gestione dell&rsquo;alimentazione (il &ldquo;Servizio&rdquo;). La presente informativa spiega quali dati personali trattiamo, perch&eacute;, per quanto tempo e quali diritti hai.</p>
 
@@ -37,7 +37,7 @@ const privacyIt = `
 <p>Agiamo come titolare per i dati di account, fatturazione, sito web, marketing e utilizzo. Per i contenuti dell&rsquo;azienda che carichi (alimenti, ricette, gruppi, carichi, ecc.), tu o la tua azienda siete titolari e noi agiamo come responsabile del trattamento ai sensi del nostro Data Processing Agreement (&ldquo;DPA&rdquo;). Se i contenuti dell&rsquo;azienda includono dati personali di dipendenti o addetti, sei responsabile di una base giuridica per condividerli con noi. Una copia del DPA &egrave; disponibile nell&rsquo;app o su richiesta.</p>
 
 <h2>4. Condivisione e responsabili</h2>
-<p>Condividiamo i dati personali con Google Firebase / Google Cloud (hosting, autenticazione, database, storage); Stripe (pagamenti, abbonamenti, fatturazione); e Resend (email transazionali). Attualmente non utilizziamo alcun provider di analytics di terze parti. Possiamo inoltre condividere con consulenti professionali ove necessario e con le autorit&agrave; ove richiesto dalla legge. Un elenco aggiornato dei sub-responsabili &egrave; nel DPA. Non vendiamo dati personali.</p>
+<p>Condividiamo i dati personali con Google Firebase / Google Cloud (hosting, autenticazione, database, storage e email transazionali tramite Google Workspace); Stripe (pagamenti, abbonamenti, fatturazione). Attualmente non utilizziamo alcun provider di analytics di terze parti. Possiamo inoltre condividere con consulenti professionali ove necessario e con le autorit&agrave; ove richiesto dalla legge. Un elenco aggiornato dei sub-responsabili &egrave; nel DPA. Non vendiamo dati personali.</p>
 
 <h2>5. Trasferimenti internazionali</h2>
 <p>Alcuni fornitori possono trattare dati al di fuori dello Spazio Economico Europeo. In tal caso ci basiamo sulle Clausole Contrattuali Standard della Commissione Europea (Decisione di esecuzione (UE) 2021/915 o il set applicabile titolare-responsabile), con misure supplementari ove richiesto. Puoi richiederne una copia.</p>

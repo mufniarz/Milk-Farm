@@ -70,9 +70,8 @@ This DPA forms part of the agreement between the Customer (controller) and Savvy
 
 | Sub-processor | Service | Location | Transfer safeguard |
 |---|---|---|---|
-| Google Cloud / Firebase | Hosting, authentication, database, storage | EU/US | Standard Contractual Clauses |
+| Google Cloud / Firebase and Google Workspace | Hosting, authentication, database, storage, and transactional email (Google Workspace SMTP) | EU/US | Standard Contractual Clauses |
 | Stripe | Payments and subscription management | US | Standard Contractual Clauses |
-| Resend | Transactional email | US | Standard Contractual Clauses |
 
 ### Annex 3 — Technical and organisational measures
 - Role-based access control and least-privilege administration

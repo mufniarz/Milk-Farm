@@ -2,6 +2,8 @@
 
 **Status:** English versions finalized on 27 December 2026 and published in-app. These replace the earlier working drafts; all draft markers and bracketed placeholders have been resolved. First-pass Italian translations of the Privacy Policy and Terms are provided in-app and in this directory, but **require review by a qualified legal translator** before they are relied on; the Italian version should prevail for Italian users. A qualified lawyer should still review the finalized text before a public launch.
 
+**Update 30 December 2026:** the email subprocessor disclosure was corrected to match the active transport. The Privacy Policy (English and Italian) and DPA Annex 2 now name Google Workspace SMTP for transactional email; the previous Resend entry was removed because Resend is not in use. The Privacy Policy "last updated" date was advanced to 30 December 2026.
+
 | Document | File | Language |
 |---|---|---|
 | Privacy Policy | [PRIVACY_POLICY.md](PRIVACY_POLICY.md) · [PRIVACY_POLICY_IT.md](PRIVACY_POLICY_IT.md) | English final; Italian first-pass (professional review required) |

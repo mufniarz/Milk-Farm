@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 27 December 2026
+**Last updated:** 30 December 2026
 
 *For users in Italy, the Italian version of this policy prevails.*
 
@@ -42,7 +42,7 @@ We act as controller for account, billing, website, marketing and usage data. Fo
 
 ## 4. Sharing and processors
 
-We share personal data with Google Firebase / Google Cloud (hosting, authentication, database, storage); Stripe (payments, subscriptions, invoicing); and Resend (transactional email). We do not currently use a third-party analytics provider. We may also share with professional advisers where necessary and with authorities where required by law. A current sub-processor list is in the DPA. We do not sell personal data.
+We share personal data with Google Firebase / Google Cloud (hosting, authentication, database, storage, and transactional email via Google Workspace); Stripe (payments, subscriptions, invoicing). We do not currently use a third-party analytics provider. We may also share with professional advisers where necessary and with authorities where required by law. A current sub-processor list is in the DPA. We do not sell personal data.
 
 ## 5. International transfers
 

@@ -1,6 +1,6 @@
 # Informativa sulla Privacy
 
-**Ultimo aggiornamento:** 27 dicembre 2026
+**Ultimo aggiornamento:** 30 dicembre 2026
 
 *Per gli utenti in Italia prevale la versione italiana della presente informativa.*
 
@@ -42,7 +42,7 @@ Agiamo come titolare per i dati di account, fatturazione, sito web, marketing e 
 
 ## 4. Condivisione e responsabili
 
-Condividiamo i dati personali con Google Firebase / Google Cloud (hosting, autenticazione, database, storage); Stripe (pagamenti, abbonamenti, fatturazione); e Resend (email transazionali). Attualmente non utilizziamo alcun provider di analytics di terze parti. Possiamo inoltre condividere con consulenti professionali ove necessario e con le autorità ove richiesto dalla legge. Un elenco aggiornato dei sub-responsabili è nel DPA. Non vendiamo dati personali.
+Condividiamo i dati personali con Google Firebase / Google Cloud (hosting, autenticazione, database, storage e email transazionali tramite Google Workspace); Stripe (pagamenti, abbonamenti, fatturazione). Attualmente non utilizziamo alcun provider di analytics di terze parti. Possiamo inoltre condividere con consulenti professionali ove necessario e con le autorità ove richiesto dalla legge. Un elenco aggiornato dei sub-responsabili è nel DPA. Non vendiamo dati personali.
 
 ## 5. Trasferimenti internazionali
 

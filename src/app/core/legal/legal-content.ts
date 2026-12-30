@@ -5,7 +5,7 @@ export interface LegalDoc {
 }
 
 const privacy = `
-<p><strong>Last updated:</strong> 27 December 2026</p>
+<p><strong>Last updated:</strong> 30 December 2026</p>
 <p>Savvy Worker Inc., 7445 West Argyle Street, Harwood Heights, Illinois, USA 60706 (Illinois filing number 72245318) (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is the data controller for the personal data described in this policy. Contact: <a href="mailto:marcin.ufniarz@savvyworker.com">marcin.ufniarz@savvyworker.com</a>.</p>
 <p>We provide a web application for dairy ration formulation and feeding management (the &ldquo;Service&rdquo;). This policy explains what personal data we process, why, for how long, and what rights you have.</p>
 
@@ -41,7 +41,7 @@ const privacy = `
 <p>We act as controller for account, billing, website, marketing and usage data. For farm content you upload (feeds, recipes, groups, loads, etc.), you or your farm are controller and we act as processor under our Data Processing Agreement (the &ldquo;DPA&rdquo;). If farm content includes personal data of staff or feeders, you are responsible for a lawful basis to share it with us. A copy of the DPA is available in the app or on request.</p>
 
 <h2>4. Sharing and processors</h2>
-<p>We share personal data with Google Firebase / Google Cloud (hosting, authentication, database, storage); Stripe (payments, subscriptions, invoicing); and Resend (transactional email). We do not currently use a third-party analytics provider. We may also share with professional advisers where necessary and with authorities where required by law. A current sub-processor list is in the DPA. We do not sell personal data.</p>
+<p>We share personal data with Google Firebase / Google Cloud (hosting, authentication, database, storage, and transactional email via Google Workspace); Stripe (payments, subscriptions, invoicing). We do not currently use a third-party analytics provider. We may also share with professional advisers where necessary and with authorities where required by law. A current sub-processor list is in the DPA. We do not sell personal data.</p>
 
 <h2>5. International transfers</h2>
 <p>Some providers may process data outside the European Economic Area. Where they do, we rely on the European Commission&rsquo;s Standard Contractual Clauses (Commission Implementing Decision (EU) 2021/915 or the applicable controller-to-processor set), with supplementary measures where required. You can request a copy.</p>
@@ -210,9 +210,8 @@ const dpa = `
 <table>
 <thead><tr><th>Sub-processor</th><th>Service</th><th>Location</th><th>Transfer safeguard</th></tr></thead>
 <tbody>
-<tr><td>Google Cloud / Firebase</td><td>Hosting, authentication, database, storage</td><td>EU/US</td><td>Standard Contractual Clauses</td></tr>
+<tr><td>Google Cloud / Firebase and Google Workspace</td><td>Hosting, authentication, database, storage, and transactional email (Google Workspace SMTP)</td><td>EU/US</td><td>Standard Contractual Clauses</td></tr>
 <tr><td>Stripe</td><td>Payments and subscription management</td><td>US</td><td>Standard Contractual Clauses</td></tr>
-<tr><td>Resend</td><td>Transactional email</td><td>US</td><td>Standard Contractual Clauses</td></tr>
 </tbody></table>
 
 <h3>Annex 3 &mdash; Technical and organisational measures</h3>
