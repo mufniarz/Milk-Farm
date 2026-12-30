@@ -271,6 +271,18 @@ implemented. The `phase3Members` flag remains unused. No team-management code
 work is queued without a trigger; the remaining deletion-adjacent item is the
 separate 24-month dormant-data job.
 
+**Post-completion hardening (31 Dec 2026):** added an atomic **10 invitation
+emails per farm per UTC day** cap covering new invites and resends, added a
+support banner/link for accounts with no farm, and added an operator log marker
+for every ownership-transfer billing-contact sync failure. The deletion flow
+was re-checked and remains fail-closed: Stripe cancellation happens before the
+Firestore access revocation and aborts on failure. Backend **187 passed**, rules
+**53/53**, Karma **155/155**, and `npm run verify` passed; the affected functions
+and hosting were deployed to both projects. A live Stripe cancellation
+rehearsal has not been run (the live account has no active RationProfit
+subscription); legal reconciliation and the separate 24-month dormant-deletion
+job remain open.
+
 ### Phase 4 — shared multi-tenant
 
 New signups already use the shared production database. No migration path or

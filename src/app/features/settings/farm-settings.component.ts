@@ -36,9 +36,12 @@ import { TeamSettingsComponent } from './team-settings.component';
           </mat-card-content>
         </mat-card>
       } @else if (!farmContext.activeFarmId()) {
-        <mat-card appearance="outlined" class="settings-card">
+        <mat-card appearance="outlined" class="settings-card" id="no-farm-card">
           <mat-card-content>
-            <p class="readonly-note">{{ 'SETTINGS.NO_FARM' | translate }}</p>
+            <p class="readonly-note">
+              {{ 'SETTINGS.NO_FARM' | translate }} {{ 'SETTINGS.NO_FARM_HELP' | translate }}
+              <a class="support-link" href="mailto:marcin.ufniarz@savvyworker.com">{{ 'SETTINGS.CONTACT_SUPPORT' | translate }}</a>
+            </p>
           </mat-card-content>
         </mat-card>
       } @else if (loadFailed()) {

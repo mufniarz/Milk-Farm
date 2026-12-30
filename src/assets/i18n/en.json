@@ -883,6 +883,7 @@
     "MILK_PRICE_SAVE_FAILED": "Could not save the milk price. Please try again.",
     "MILK_PRICE_NOT_SET": "Not set",
     "NO_FARM": "No farm is available for this account.",
+    "NO_FARM_HELP": "If your access to a farm ended and you need help, contact support.",
     "EMAIL_PREFS_TITLE": "Email preferences",
     "EMAIL_PREFS_HELP": "Choose whether RationProfit may send you product updates and offers.",
     "EMAIL_GLOBAL_OPTOUT": "You have unsubscribed from all RationProfit trial and product emails.",

@@ -292,3 +292,83 @@ server-only analytics types to `SERVER_EVENT_TYPES`, never to the client list.
 - Deployed functions: `create_checkout_session`, `set_email_preferences`,
   `start_trial`, `email_unsubscribe`. No Firestore-rules change in this
   follow-up.
+
+## Team management hardening and support notes (31 Dec 2026)
+
+### Farm-deletion billing order is fail-closed
+
+`request_farm_deletion` calls `billing.cancel_billing_for_farm` **before** the
+Firestore transaction that sets `deletionScheduledAt` and revokes memberships.
+A Stripe configuration/API failure or a manual-billing block raises before any
+farm access is revoked. The regression test
+`test_farm_deletion_aborts_when_billing_cannot_be_canceled` asserts that the
+owner membership remains active, no deletion field is written and no email is
+sent. The hard-delete job calls the cancellation helper again before purging a
+claimed farm. Restoring a farm does not reactivate a canceled subscription.
+
+This protects against the catastrophic ordering “access revoked, subscription
+still billing,” but it is **not** a substitute for an integration rehearsal
+against the live Stripe restricted key. The live account had no active
+RationProfit subscriptions as of 31 Dec 2026, so the remaining validation is a
+live test-farm checkout + deletion (or a test-mode run plus confirming the live
+restricted key has `subscriptions:write` and Checkout-session expire
+permissions). No such live rehearsal was performed during the team-management
+build. Do this before the first paying-customer deletion; if the key lacks
+permission, deletion will fail closed and support will need to adjust the key.
+
+### Invitation email cap
+
+Each farm is capped at **10 invitation emails per UTC day**, covering both new
+invitations and resends. The counter is stored server-side in
+`farms/{farmId}/teamState/main` (`invitationEmailDay`, `invitationEmailCount`)
+and is incremented in the same transaction as the invitation create/extend, so
+concurrent requests cannot exceed the cap. The 11th request returns
+`RESOURCE_EXHAUSTED` with “Daily invitation email limit reached for this farm.
+Try again tomorrow.” SMTP/provider failure after the commit still consumes the
+attempt. The cap is per farm, not per user or IP; App Check and broader abuse
+limits remain future work. An operator can reset the counter only as a
+deliberate support exception.
+
+### No-farm and removed-member support state
+
+A removed member and an owner whose farm has been purged both end up
+authenticated with no active farm. The app shell now shows a no-farm notice
+with a support mailto link (for profiles without an active farm), and the
+Settings no-farm card includes the same link. After the 30-day deletion window
+the farm, its data and all memberships are gone, but the Auth/user account,
+`trialUsedAt`, and the trial-identity cooldown remain. Such a user cannot start
+a new trial through `/setup` and cannot buy a plan because Checkout needs an
+existing farm. This is a known support gap: the only self-serve recovery is the
+owner restore link within 30 days. After purge, support must handle the request
+manually; a direct “new farm + paid subscription” flow is not built. The
+no-farm notice should be used to route these users to support, not as a promise
+that self-service recovery exists.
+
+### Ownership-transfer billing-sync failure alert
+
+When `sync_billing_owner_contact` cannot update the Stripe customer email after
+an ownership transfer, the transfer and ownership change remain complete and
+the new owner sees the warning state. Every such failure—including a returned
+`updated: false` (for example a missing email) and a thrown exception—now emits
+an ERROR log line with the marker:
+
+```
+OPERATOR_ALERT ownership_transfer_billing_sync_failed farm=<farmId> transfer=<token> new_owner=<uid> reason=<reason>
+```
+
+Create a Cloud Monitoring log-based alert for that marker (severity `ERROR`)
+and route it to the operator, using the same channel/IAM process described in
+“Alert IAM and channel” above. No such alert policy was configured during the
+build; the existing monitoring setup was itself still awaiting operator
+credentials. Until it is configured, the marker is operator-visible in Cloud
+Logging but does not push a notification. The new owner is told to contact
+support so the Stripe customer email can be corrected manually.
+
+### Ownership-transfer Stripe error logging
+
+The billing-contact update failure path is intentionally non-rolling-back: the
+ownership swap commits first, then the Stripe customer email is moved on a
+best-effort basis. A failed sync is not a reason to leave the farm in a half-
+transferred state. Support should reconcile the Stripe customer email (and any
+billing notices sent to the old owner) before treating the handoff as fully
+complete.

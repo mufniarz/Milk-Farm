@@ -15,6 +15,7 @@ describe('FarmSettingsComponent', () => {
   let farmService: jasmine.SpyObj<FarmService>;
   let teamService: jasmine.SpyObj<TeamService>;
   let role: WritableSignal<FarmRole | null>;
+  let activeFarmId: WritableSignal<string>;
   let profile: WritableSignal<UserProfile | null>;
   let authStub: {
     userProfile: WritableSignal<UserProfile | null>;
@@ -24,6 +25,7 @@ describe('FarmSettingsComponent', () => {
 
   beforeEach(async () => {
     role = signal<FarmRole | null>('owner');
+    activeFarmId = signal('farm-1');
     farmService = jasmine.createSpyObj<FarmService>('FarmService', [
       'getFarmName',
       'getMilkPricePerKg',
@@ -88,7 +90,7 @@ describe('FarmSettingsComponent', () => {
         {
           provide: FarmContextService,
           useValue: {
-            activeFarmId: signal('farm-1'),
+            activeFarmId,
             activeRole: role,
             activeFarmName: signal('Old Farm'),
             loading: signal(false),
@@ -168,5 +170,18 @@ describe('FarmSettingsComponent', () => {
     expect(component.emailOptedOut()).toBeTrue();
     expect(fixture.nativeElement.querySelector('#marketing-consent-input')).toBeNull();
     expect(fixture.nativeElement.querySelector('#email-preferences-save')).toBeNull();
+  });
+
+  it('shows a support path when the account has no active farm', async () => {
+    activeFarmId.set('');
+    role.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('#no-farm-card');
+    expect(card).not.toBeNull();
+    expect(card.querySelector('a.support-link')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#farm-deletion-card')).toBeNull();
   });
 });

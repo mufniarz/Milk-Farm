@@ -507,3 +507,73 @@ of this document.
   `trial_email_job` Cloud Scheduler jobs are ENABLED at the six-hour cadence.
   The live invalid restore preview returns `FAILED_PRECONDITION`, and the live
   `/restore-farm` route and bundle are present.
+
+## Post-completion hardening (31 December 2026)
+
+### Invitation-email abuse cap
+
+- Both `send_invitation` and `resend_invitation` now consume from a server-only
+  **10 invitation emails per farm per UTC day** counter on
+  `farms/{farmId}/teamState/main` (`invitationEmailDay`,
+  `invitationEmailCount`). The check and increment run in the same transaction
+  as the invitation create/extend, so concurrent calls cannot exceed the cap.
+  Resends are included; otherwise an owner could bypass a send-only cap by
+  repeatedly resending one invitation. The 11th request returns
+  `RESOURCE_EXHAUSTED` and no email is sent.
+- Failed validation (wrong role, duplicate, seat limit, read-only farm) happens
+  before the quota increment and does not consume an email. A committed
+  invitation whose SMTP/provider send fails still consumes the attempt.
+- The cap is per farm, not per user or IP, and is not App Check. An attacker
+  controlling multiple farms or accounts can still multiply the allowance;
+  App Check/per-user throttling remains future work. The counter is in a
+  server-only document; clients cannot read or write it.
+
+### Billing-deletion ordering and rehearsal status
+
+- The deletion request calls `cancel_billing_for_farm` before the Firestore
+  transaction. Stripe/config failure or manual billing raises before any
+  membership/deletion field is written; the regression test asserts that the
+  owner remains active, no deletion is scheduled and no email is sent. The
+  purge job re-cancels before hard delete. This is fail-closed, not the
+  “access revoked while Stripe keeps billing” ordering.
+- The remaining uncertainty is live Stripe integration: the production account
+  uses a restricted live key and the live account had **no active RationProfit
+  subscriptions** at the time of this review. A live test-farm checkout +
+  deletion rehearsal has not been performed. If the restricted key lacks
+  subscription-cancel or Checkout-session-expire permission, deletion will fail
+  closed and need operator correction before a paid customer can delete a farm.
+  Do not treat the mocked Stripe tests as evidence of live-key permissions.
+
+### Operator alert for ownership-transfer billing sync failures
+
+- All `sync_billing_owner_contact` failures after an ownership transfer now
+  emit an explicit ERROR log marker:
+  `OPERATOR_ALERT ownership_transfer_billing_sync_failed` with farm, transfer
+  and new-owner identifiers and the reason. This includes non-exception
+  `updated: false` results (for example a missing email), not only thrown
+  errors. The user-facing warning remains and does not roll back ownership.
+- A Cloud Monitoring log-based alert for this marker has **not** been configured
+  yet. The operations note in [OPERATIONS.md](OPERATIONS.md) gives the marker
+  and routing requirement. Until configured, it is visible in Cloud Logging but
+  does not push an operator notification.
+
+### No-farm support path
+
+- An authenticated account with no active farm (removed member, or owner after
+  the farm purged) now sees a shell-wide notice with a support mailto link; the
+  Settings no-farm card includes the same link. This is a support affordance,
+  not a self-service recovery. After the 30-day deletion window the Auth/user
+  account remains, `trialUsedAt` and the abuse cooldown remain, and the user
+  cannot start a new trial or buy a plan without an existing farm. Direct
+  purchase/new-farm flow remains a product gap. Legal/public wording and backup,
+  Stripe and user-account retention caveats still require counsel review.
+
+### Tests and deployment
+
+- Backend **187 passed** (new invitation-cap and operator-alert tests); rules
+  **53/53**; Karma **155/155** (new no-farm support-link test); `npm run verify`
+  passed. `send_invitation`, `resend_invitation` and
+  `confirm_ownership_transfer` plus hosting were deployed to both projects.
+  Staging live check confirms the no-farm banner and support mailto link render
+  for a staging account with no active membership. No live Stripe rehearsal was
+  performed.

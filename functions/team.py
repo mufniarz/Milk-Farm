@@ -45,6 +45,7 @@ from trial_emails import EmailSendError, _email_config, _send_email
 logger = logging.getLogger(__name__)
 
 INVITATION_TTL_DAYS = 7
+INVITATION_EMAIL_DAILY_LIMIT = 10
 FARM_DELETION_GRACE_DAYS = 30
 TEAM_MANAGER_ROLES = ("owner", "farmAdmin")
 INVITABLE_ROLES = ("farmAdmin", "consultant", "feeder")
@@ -223,6 +224,37 @@ def _member_management(actor_role, actor_uid, target_uid, target_role):
     if actor_role == "farmAdmin" and target_role in ("consultant", "feeder"):
         return True, True, ["consultant", "feeder"]
     return False, False, []
+
+
+def _consume_invitation_email_quota(transaction, team_state_ref, now):
+    """Count one outbound invitation email against the farm's daily allowance.
+
+    Covers both new invitations and resends. The counter is server-only and is
+    incremented in the same transaction that creates/extends the invitation, so
+    concurrent requests cannot exceed the cap.
+    """
+    snapshot = team_state_ref.get(transaction=transaction)
+    state = snapshot.to_dict() if snapshot.exists else {}
+    day = now.strftime("%Y-%m-%d")
+    count = (
+        int(state.get("invitationEmailCount") or 0)
+        if state.get("invitationEmailDay") == day
+        else 0
+    )
+    if count >= INVITATION_EMAIL_DAILY_LIMIT:
+        raise _error(
+            https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED,
+            "Daily invitation email limit reached for this farm. Try again tomorrow.",
+        )
+    transaction.set(
+        team_state_ref,
+        {
+            "invitationEmailDay": day,
+            "invitationEmailCount": count + 1,
+            "updatedAt": now,
+        },
+        merge=True,
+    )
 
 
 def _is_writeable(farm, now=None):
@@ -873,6 +905,12 @@ def send_invitation(req: https_fn.CallableRequest):
     farm_ref = db.collection("farms").document(farm_id)
     members_query = db.collection("farmMembers").where("farmId", "==", farm_id)
     invitations_query = db.collection("invitations").where("farmId", "==", farm_id)
+    team_state_ref = (
+        db.collection("farms")
+        .document(farm_id)
+        .collection("teamState")
+        .document("main")
+    )
     token = secrets.token_urlsafe(32)
     now = _now()
     expires_at = now + dt.timedelta(days=INVITATION_TTL_DAYS)
@@ -945,6 +983,7 @@ def send_invitation(req: https_fn.CallableRequest):
                 )
             expired_refs.append(snap.reference)
 
+        _consume_invitation_email_quota(transaction, team_state_ref, now)
         actor_profile = profiles.get(uid, {})
         inviter_name = (
             actor_profile.get("displayName")
@@ -1063,6 +1102,12 @@ def resend_invitation(req: https_fn.CallableRequest):
             )
         _invitation_error(invitation, now)
         farm_id = str(invitation.get("farmId") or "")
+        team_state_ref = (
+            db.collection("farms")
+            .document(farm_id)
+            .collection("teamState")
+            .document("main")
+        )
         actor_member = _member_ref(db, farm_id, uid).get(transaction=transaction)
         actor_member_data = _member_data(actor_member)
         if (
@@ -1122,6 +1167,7 @@ def resend_invitation(req: https_fn.CallableRequest):
             if inviter_profile.exists
             else ""
         )
+        _consume_invitation_email_quota(transaction, team_state_ref, now)
         transaction.update(
             invitation_ref,
             {
@@ -2590,6 +2636,14 @@ def confirm_ownership_transfer(req: https_fn.CallableRequest):
         if sync.get("needed"):
             billing_contact_synced = bool(sync.get("updated"))
             if not billing_contact_synced:
+                logger.error(
+                    "OPERATOR_ALERT ownership_transfer_billing_sync_failed "
+                    "farm=%s transfer=%s new_owner=%s reason=%s",
+                    outcome["farmId"],
+                    transfer_id,
+                    actor_uid,
+                    sync.get("reason") or "unknown",
+                )
                 warning = (
                     "Ownership was transferred, but the billing contact email could not be updated. "
                     "Contact support to finish the billing handoff."
@@ -2601,8 +2655,10 @@ def confirm_ownership_transfer(req: https_fn.CallableRequest):
             "Contact support to finish the billing handoff."
         )
         logger.exception(
-            "Billing contact sync failed after ownership transfer of %s to %s",
+            "OPERATOR_ALERT ownership_transfer_billing_sync_failed "
+            "farm=%s transfer=%s new_owner=%s reason=exception",
             outcome["farmId"],
+            transfer_id,
             actor_uid,
         )
     outcome["billingContactSynced"] = billing_contact_synced

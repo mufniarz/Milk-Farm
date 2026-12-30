@@ -883,6 +883,7 @@
     "MILK_PRICE_SAVE_FAILED": "Impossibile salvare il prezzo del latte. Riprova.",
     "MILK_PRICE_NOT_SET": "Non impostato",
     "NO_FARM": "Nessuna azienda disponibile per questo account.",
+    "NO_FARM_HELP": "Se il tuo accesso a un'azienda è terminato e ti serve assistenza, contatta l'assistenza.",
     "EMAIL_PREFS_TITLE": "Preferenze email",
     "EMAIL_PREFS_HELP": "Scegli se RationProfit può inviarti aggiornamenti sui prodotti e offerte.",
     "EMAIL_GLOBAL_OPTOUT": "Ti sei disiscritto da tutte le email di prova e sui prodotti di RationProfit.",

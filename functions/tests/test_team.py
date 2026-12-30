@@ -1,4 +1,5 @@
 """Team invitation/acceptance callable tests against the Firestore emulator."""
+import logging
 import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -317,6 +318,49 @@ def test_pending_invites_do_not_consume_seats_and_duplicates_are_blocked():
         _send(farm, member_email, "feeder")
     assert existing.value.code == https_fn.FunctionsErrorCode.ALREADY_EXISTS
     assert "already belongs" in existing.value.message.lower()
+
+
+def test_invitation_email_cap_counts_new_invites_and_resends(
+    monkeypatch, fake_email
+):
+    fixed = datetime(2027, 1, 20, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(team_module, "_now", lambda: fixed)
+    farm = _seed_farm()
+    team_state = (
+        DB.collection("farms")
+        .document(farm.farm_id)
+        .collection("teamState")
+        .document("main")
+    )
+    team_state.set(
+        {"invitationEmailDay": "2027-01-20", "invitationEmailCount": 9}
+    )
+
+    first = _send(farm, _email("capfirst"), "consultant")
+    assert team_state.get().to_dict()["invitationEmailCount"] == 10
+
+    with pytest.raises(https_fn.HttpsError) as send_capped:
+        _send(farm, _email("capsecond"), "feeder")
+    assert send_capped.value.code == https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED
+    assert "daily invitation email limit" in send_capped.value.message.lower()
+
+    with pytest.raises(https_fn.HttpsError) as resend_capped:
+        RESEND(
+            _Req(
+                farm.owner_uid,
+                {"invitationId": first["invitationId"]},
+                email=farm.owner_email,
+            )
+        )
+    assert resend_capped.value.code == https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED
+    assert team_state.get().to_dict()["invitationEmailCount"] == 10
+
+    tomorrow = fixed + timedelta(days=1)
+    monkeypatch.setattr(team_module, "_now", lambda: tomorrow)
+    _send(farm, _email("captomorrow"), "consultant")
+    state = team_state.get().to_dict()
+    assert state["invitationEmailDay"] == "2027-01-21"
+    assert state["invitationEmailCount"] == 1
 
 
 def test_invitation_email_failure_keeps_invite_and_warns(monkeypatch):
@@ -1298,7 +1342,9 @@ def test_ownership_transfer_confirmation_swaps_roles_and_syncs_billing(monkeypat
     assert already_accepted.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
 
 
-def test_ownership_transfer_billing_sync_failure_still_transfers_and_warns(monkeypatch):
+def test_ownership_transfer_billing_sync_failure_still_transfers_and_warns(
+    monkeypatch, caplog
+):
     farm = _seed_farm(plan="professional")
     admin_uid, admin_email = _add_member(farm.farm_id, role="farmAdmin")
     transfer = INITIATE_TRANSFER(
@@ -1317,6 +1363,7 @@ def test_ownership_transfer_billing_sync_failure_still_transfers_and_warns(monke
             "reason": "stripe_error",
         },
     )
+    caplog.set_level(logging.ERROR)
     result = CONFIRM_TRANSFER(
         _Req(
             admin_uid,
@@ -1326,6 +1373,10 @@ def test_ownership_transfer_billing_sync_failure_still_transfers_and_warns(monke
     )
     assert result["billingContactSynced"] is False
     assert "billing contact email could not be updated" in result["warning"]
+    assert (
+        "OPERATOR_ALERT ownership_transfer_billing_sync_failed"
+        in caplog.text
+    )
     assert DB.document(
         f"ownershipTransfers/{transfer['transferId']}"
     ).get().to_dict()["status"] == "accepted"

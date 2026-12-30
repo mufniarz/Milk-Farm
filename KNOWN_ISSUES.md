@@ -115,7 +115,9 @@ grace/dormant-denial cases for each collection and recipe feed lines.
 
 - Per-IP trial throttling on `start_trial` is not implemented; the 90-day
   email-hash cooldown is live and blocks the same normalized email, not a
-  genuinely different email.
+  genuinely different email. Invitation emails now have a per-farm cap of 10 per
+  UTC day (new invites and resends), but there is still no per-user/IP limit or
+  App Check enforcement.
 - There is no operator-only script yet to clear a trial cooldown or
   `users/{uid}.trialUsedAt` for a legitimate exception.
 - All six team-management capabilities shipped on 31 Dec 2026: invitations,
@@ -130,7 +132,9 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   Firestore transfer commits. A Stripe failure leaves the transfer complete and
   shows the new owner a warning to contact support; it does not roll back the
   ownership change. No live ownership transfer has been performed in
-  production.
+  production. All sync failures now emit an ERROR log marker
+  (`OPERATOR_ALERT ownership_transfer_billing_sync_failed`); a log-based alert
+  for that marker has not been configured.
 - Marketing-consent self-service is implemented through
   `set_email_preferences` and the Settings email-preferences card. Accounts
   that used the global unsubscribe link (`trialEmailOptOutAt`) cannot re-enable
@@ -145,3 +149,7 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   SMTP and are best-effort; a transport failure is logged and reported to the
   caller, but the request does not roll back. No live deletion was performed in
   production during implementation.
+- A user whose farm was purged cannot self-serve a new trial or purchase: the
+  Auth/user account remains with `trialUsedAt`, no active farm exists, and
+  Checkout requires a farm. The no-farm UI now points to support, but a direct
+  new-farm purchase flow is not built. Support handling is manual.

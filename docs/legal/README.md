@@ -16,6 +16,26 @@ retention wording ("24 months after closure or dormancy") and the Terms'
 30-day export sentence should be reviewed by counsel against this earlier
 owner-requested path.
 
+The three concrete wording conflicts to resolve are:
+
+1. **Terms section 10 / export.** It says the Customer may export data within
+   30 days of termination. The built deletion flow offers a 30-day **restore**
+   window, not a data-export/download feature. Either change the clause to
+   describe restore (with the export omission acknowledged) or build a real
+   export flow before claiming it.
+2. **Privacy/Retention "24 months after closure or dormancy".** The owner-request
+   path purges live farm data 30 days after the request (after the restore
+   window). The public policy should explicitly distinguish owner-requested
+   deletion from the automatic dormancy retention path (24 months, not yet
+   implemented), rather than leaving them to be inferred from one sentence.
+3. **"Deleted" means live farm data, not every record.** Backups are overwritten
+   on the 90-day cycle, Stripe customers/invoices and webhook records are kept
+   for billing/tax obligations, support communications remain for their period,
+   and Auth/user accounts remain after the farm purge. If the policy says data
+   is deleted without these caveats, it overstates the outcome. Whether user
+   accounts should also be deleted when a farm is purged is a separate product
+   and legal decision.
+
 | Document | File | Language |
 |---|---|---|
 | Privacy Policy | [PRIVACY_POLICY.md](PRIVACY_POLICY.md) · [PRIVACY_POLICY_IT.md](PRIVACY_POLICY_IT.md) | English final; Italian first-pass (professional review required) |

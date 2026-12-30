@@ -233,6 +233,13 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
           </mat-toolbar>
 
           <main class="main-content">
+            @if (noFarmNotice()) {
+              <div class="no-farm-notice" role="status">
+                <mat-icon aria-hidden="true">info</mat-icon>
+                <span>{{ 'SETTINGS.NO_FARM' | translate }} {{ 'SETTINGS.NO_FARM_HELP' | translate }}</span>
+                <a href="mailto:marcin.ufniarz@savvyworker.com">{{ 'SETTINGS.CONTACT_SUPPORT' | translate }}</a>
+              </div>
+            }
             <mf-trial-banner />
             <router-outlet />
           </main>
@@ -259,6 +266,30 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
     .sidenav-header {
       padding: 24px 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .no-farm-notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border: 1px solid #f3e1a8;
+      border-radius: 12px;
+      background: #fff8e1;
+      color: #6b4d00;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .no-farm-notice mat-icon {
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      flex: 0 0 auto;
+    }
+    .no-farm-notice a {
+      color: #6b4d00;
+      font-weight: 600;
     }
     .sidenav-farm {
       margin-top: 6px;
@@ -413,6 +444,12 @@ export class AppComponent {
   readonly activeFarmName = this.farmContext.activeFarmName;
   readonly memberships = this.farmContext.memberships;
   readonly activeFarmId = this.farmContext.activeFarmId;
+  readonly noFarmNotice = computed(
+    () =>
+      !this.farmContext.loading() &&
+      !this.farmContext.activeFarmId() &&
+      !!this.authService.userProfile(),
+  );
   readonly canManageFarm = computed(() => {
     const role = this.farmContext.activeRole();
     return role === 'owner' || role === 'farmAdmin';

@@ -58,6 +58,9 @@ Rules enforced by the team callables:
 - An invitation is to one specific lower-case email and one role. A farm admin
   cannot invite another farm admin, resend or cancel an owner-issued farm-admin
   invitation, or manage a role above their own.
+- Invitation emails are capped at **10 per farm per UTC day**, counting both new
+  invitations and resends. This is an abuse control, not a seat limit; the cap
+  is per farm (not per user or IP) and returns a retry-tomorrow error.
 - Invites are blocked while the farm is read-only (grace, dormant, or an expired
   trial) and when active memberships have reached the plan's seat limit.
   Pending invitations do not use seats.
