@@ -22,6 +22,7 @@ from firebase_functions import https_fn
 
 from start_trial import start_trial
 from expiry_job import trial_expiry_job
+from trial_identity import COOLDOWN_DAYS, email_hash
 
 DB = firestore.client()
 
@@ -36,12 +37,14 @@ START = _unwrap(start_trial)
 EXPIRY = _unwrap(trial_expiry_job)
 
 
-def _req(uid, data=None, email="trial@example.com", name="Trial User"):
+def _req(uid, data=None, email=None, name="Trial User"):
+    if email is None:
+        email = f"{uid}@example.com" if uid else "anonymous@example.com"
     auth = None if uid is None else SimpleNamespace(uid=uid, token={"email": email, "name": name})
     return SimpleNamespace(auth=auth, data=data or {})
 
 
-def _call(uid, data=None, email="trial@example.com"):
+def _call(uid, data=None, email=None):
     payload = {"usAttestation": True, **(data or {})}
     return START(_req(uid, payload, email))
 
@@ -49,6 +52,8 @@ def _call(uid, data=None, email="trial@example.com"):
 @pytest.fixture(autouse=True)
 def flag_on():
     DB.document("system/featureFlags").set({"phase1Trial": True}, merge=True)
+    for doc in DB.collection("trialIdentityUses").stream():
+        doc.reference.delete()
 
 
 @pytest.mark.parametrize("mode", ["unauth", "flagoff"])
@@ -183,3 +188,35 @@ def test_start_trial_requires_us_attestation():
     with pytest.raises(https_fn.HttpsError):
         _call(uid, {"usAttestation": False})
     assert not DB.document(f"farms/farm-{uid}").get().exists
+
+
+def test_email_cooldown_blocks_second_account_with_same_normalized_email():
+    first_uid = f"u-{uuid.uuid4().hex}"
+    second_uid = f"u-{uuid.uuid4().hex}"
+    email = "Farmer@Example.com "
+    _call(first_uid, email=email)
+
+    identity = DB.document(f"trialIdentityUses/{email_hash('farmer@example.com')}").get()
+    assert identity.exists
+    assert identity.to_dict()["lastTrialAt"]
+    assert "farmer@example.com" not in identity.to_dict()
+
+    with pytest.raises(https_fn.HttpsError):
+        _call(second_uid, email="  FARMER@example.com")
+    assert not DB.document(f"farms/farm-{second_uid}").get().exists
+    assert not DB.document(f"users/{second_uid}").get().exists
+
+
+def test_email_cooldown_expires_after_90_days_and_refreshes():
+    first_uid = f"u-{uuid.uuid4().hex}"
+    second_uid = f"u-{uuid.uuid4().hex}"
+    email = f"cooldown-{uuid.uuid4().hex}@example.com"
+    _call(first_uid, email=email)
+
+    identity_ref = DB.document(f"trialIdentityUses/{email_hash(email)}")
+    old = datetime.now(timezone.utc) - timedelta(days=COOLDOWN_DAYS + 1)
+    identity_ref.set({"lastTrialAt": old})
+
+    result = _call(second_uid, email=email)
+    assert result["isNew"] is True
+    assert identity_ref.get().to_dict()["lastTrialAt"] > old

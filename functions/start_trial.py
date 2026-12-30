@@ -5,7 +5,7 @@ from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
 from sample_seed import CURRENT_SEED_VERSION, seed_sample_data
-from trial_identity import check_email_cooldown
+from trial_identity import check_email_cooldown, record_trial_identity
 
 TRIAL_DAYS = 14
 
@@ -52,7 +52,7 @@ def start_trial(req: https_fn.CallableRequest):
         raise _error(https_fn.FunctionsErrorCode.ALREADY_EXISTS, "This account has already used the free trial.")
 
     email = (req.auth.token or {}).get("email") if getattr(req.auth, "token", None) else None
-    if email and check_email_cooldown(email):
+    if email and check_email_cooldown(db, email):
         raise _error(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "This email has recently used a trial.")
 
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -77,6 +77,7 @@ def start_trial(req: https_fn.CallableRequest):
         "usAttestationAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
     seed_sample_data(batch, farm_id, db, language)
+    record_trial_identity(batch, db, email, firestore.SERVER_TIMESTAMP)
     batch.commit()
 
     # Phase 1B measurement: record the trial start event (Admin write, bypasses rules).
