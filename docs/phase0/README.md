@@ -285,3 +285,9 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 - Verification: `https://rationprofit.savvyworker.com/register` loads the public registration form with name, farm, currency, email, password, US attestation, and Google sign-in. Public US signup is open.
 - The orphan production Google Auth user for `info@socialstarplus.com` (no profile) can complete signup by retrying Google sign-in and finishing `/setup`. New trials seed English sample data.
 - Remaining after the flip: week-one portal rehearsal, US traffic plan, Resend when volume grows, billing UI specs, and the deferred Phase 3/unit/dormant-deletion items. The trial email scheduler is active in both projects.
+
+## Production Google signups and welcome-email trigger (30 Dec 2026)
+
+- After the production flag opened, two Google signups completed: `info@socialstarplus.com` created trial `farm-1hFtmrEyQSR7FBlK2hORzoNRiqw2` at 11:32 UTC, and `contentofamilia@gmail.com` created `farm-zZH4fqWM1aXHWyly27uhAYEerHs1` at 11:40 UTC. Both are `trial`, `language: en`, USD, with `sampleSeedVersion` 1 and English sample feeds.
+- The production scheduler had last run at 09:25 UTC and was next due at 15:25 UTC, so both farms still had an empty `trialEmailSent` map immediately after signup. A manual `trial_email_job` run at 11:47 UTC logged `Trial email job (smtp): sent 2 across 3 farms; 0 errors`; both day-1 welcomes were accepted by Gmail SMTP. Inbox receipt is the operator's check.
+- The scheduler poll interval (6 hours) means a welcome can take up to 6 hours unless manually triggered. Immediate signup-triggered welcome delivery remains a possible future improvement; no code change was made here.
