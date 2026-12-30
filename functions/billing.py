@@ -219,12 +219,19 @@ def create_checkout_session(req: https_fn.CallableRequest):
     farm_doc = db.collection("farms").document(farm_id).get()
     if not farm_doc.exists:
         raise _error(https_fn.FunctionsErrorCode.NOT_FOUND, "Farm not found.")
-    farm_status = (farm_doc.to_dict() or {}).get("planStatus")
+    farm_data = farm_doc.to_dict() or {}
+    farm_status = farm_data.get("planStatus")
     if farm_status not in ("trial", "grace", "dormant"):
         raise _error(
             https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
             "Checkout is only available for trial, grace or dormant accounts.",
         )
+    # Use the currency the farm is priced in (USD or EUR) rather than letting
+    # Stripe convert the USD list price to whatever currency it infers from the
+    # buyer's location. Legacy farms without a currency default to USD.
+    farm_currency = (farm_data.get("currency") or "USD").upper()
+    if farm_currency not in ("USD", "EUR"):
+        farm_currency = "USD"
     _configure_stripe()
     price_id = _price_id(plan, cycle)
     try:
@@ -232,6 +239,7 @@ def create_checkout_session(req: https_fn.CallableRequest):
         session = stripe.checkout.Session.create(
             mode="subscription",
             customer=customer_id,
+            currency=farm_currency.lower(),
             line_items=[{"price": price_id, "quantity": 1}],
             success_url=f"{_app_url()}/dashboard?checkout=success",
             cancel_url=f"{_app_url()}/dashboard?checkout=cancel",
@@ -241,6 +249,8 @@ def create_checkout_session(req: https_fn.CallableRequest):
             allow_promotion_codes=True,
             automatic_tax={"enabled": True},
             customer_update={"address": "auto", "name": "auto"},
+            adaptive_pricing={"enabled": False},
+            saved_payment_method_options={"payment_method_save": "enabled"},
         )
     except stripe.StripeError:
         raise _error(https_fn.FunctionsErrorCode.INTERNAL, "Could not create checkout session.")

@@ -137,3 +137,64 @@ def test_cancelled_subscription_enters_grace_with_grace_window():
     farm = DB.document(f"farms/{farm_id}").get().to_dict()
     assert farm["planStatus"] == "grace"
     assert farm.get("cancelledAt") and farm.get("graceEndsAt")
+
+
+@pytest.mark.parametrize("farm_currency,expected", [
+    ("EUR", "eur"),
+    ("USD", "usd"),
+    (None, "usd"),
+    ("GBP", "usd"),
+])
+def test_checkout_session_uses_farm_currency_and_disables_adaptive_pricing(
+    monkeypatch, farm_currency, expected
+):
+    import billing as billing_mod
+
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document("system/featureFlags").set({"phase2Billing": True}, merge=True)
+    farm = {
+        "name": farm_id, "ownerUid": uid,
+        "plan": "trial", "planStatus": "trial",
+    }
+    if farm_currency is not None:
+        farm["currency"] = farm_currency
+    DB.document(f"farms/{farm_id}").set(farm)
+    DB.document(f"farmMembers/{farm_id}_{uid}").set(
+        {"farmId": farm_id, "uid": uid, "role": "owner", "status": "active"}
+    )
+    DB.document(f"farms/{farm_id}/billing/account").set(
+        {"stripeCustomerId": "cus_test"}
+    )
+
+    captured = {}
+
+    class SessionStub:
+        id = "cs_test_checkout"
+        url = "https://checkout.stripe.com/test"
+
+    def fake_create(**kwargs):
+        captured.update(kwargs)
+        return SessionStub()
+
+    monkeypatch.setattr(billing_mod, "_configure_stripe", lambda: None)
+    monkeypatch.setattr(billing_mod, "_price_id", lambda plan, cycle: "price_test")
+    monkeypatch.setattr(
+        billing_mod.stripe.checkout.Session, "create", fake_create
+    )
+
+    result = CHECKOUT(_req(uid, farm_id))
+
+    assert result == {
+        "available": True,
+        "url": "https://checkout.stripe.com/test",
+        "sessionId": "cs_test_checkout",
+    }
+    assert captured["customer"] == "cus_test"
+    assert captured["currency"] == expected
+    assert captured["adaptive_pricing"] == {"enabled": False}
+    assert captured["saved_payment_method_options"] == {
+        "payment_method_save": "enabled"
+    }
+    account = DB.document(f"farms/{farm_id}/billing/account").get().to_dict()
+    assert account["checkoutSessionId"] == "cs_test_checkout"
