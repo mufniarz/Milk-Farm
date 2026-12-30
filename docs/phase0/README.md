@@ -257,7 +257,7 @@ Consequence: `scenarios` is the only feature where a server-side gate is meaning
 ## Composite index audit (30 Dec 2026)
 
 - Audited every Firestore query pattern in `functions/`, `scripts/` and the client services against `firestore.indexes.json`, then executed 21 application-equivalent query patterns (limit 1, read-only) against both staging and production with the server Firestore client. This step is necessary because the emulator does not enforce composite-index scope the way production does.
-- Found one additional gap beyond the expiry indexes: `_handle_stripe_event`'s fallback `collection_group("billing").where("stripeSubscriptionId", "==", ...)` requires a `COLLECTION_GROUP_ASC` single-field index for `billing.stripeSubscriptionId`. Added a `fieldOverrides` entry (COLLECTION + COLLECTION_GROUP) and deployed it to both projects. The index was still building at the time this note was written; re-run the live audit once it is ready.
+- Found one additional gap beyond the expiry indexes: `_handle_stripe_event`'s fallback `collection_group("billing").where("stripeSubscriptionId", "==", ...)` requires a `COLLECTION_GROUP_ASC` single-field index for `billing.stripeSubscriptionId`. Added a `fieldOverrides` entry (COLLECTION + COLLECTION_GROUP), deployed it to both projects, and confirmed it READY. The live audit now passes **21/21** query patterns on both staging and production.
 - All other patterns passed on both projects, including the new `farms` expiry indexes, feeds/recipes/feedings/milkRecords/inventoryTransactions/scenarios/farmMembers/feeding-failure client queries, and the collection-group feeding-failure queries. Re-run this live audit whenever query shapes change.
 
 ## Google SSO production attempt (30 Dec 2026)
