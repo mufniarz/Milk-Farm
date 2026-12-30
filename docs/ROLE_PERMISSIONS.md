@@ -11,6 +11,18 @@ This document is the intended access model, not a description of current code. I
 - **Feeder** in this application is a **person name recorded on a load**, not a login that operates the Loading page. The loading sheet is operated by owner, farm admin or consultant. A feeder-role account exists only for Dashboard access in the current design.
 - **Owner and Farm admin are identical within the 11 pages.** Owner-only capabilities (ownership transfer, farm deletion, billing, member management) are outside this page surface and this matrix.
 
+## Post-launch addendum (30 Dec 2026)
+
+- **Settings page:** the new `/settings` page (farm name and IOFC milk-price
+  default) follows the same access model. Owner/farm admin see the sidebar link
+  and can edit; consultants have no sidebar link and can open the route
+  read-only; feeders have no sidebar link and are redirected to Dashboard by
+  `operatorGuard`. Member management and invitations remain unimplemented.
+- **Billing:** the `/pricing` billing panel shows the current plan to active
+  members but hides checkout and portal actions for consultants and farm
+  admins; those callables are owner-only. The UI gating is covered by a
+  `BillingStatusComponent` Karma spec.
+
 ## Intended matrix
 
 | Page | Action | Owner | Farm admin | Consultant | Feeder |
@@ -63,7 +75,7 @@ This document is the intended access model, not a description of current code. I
 
 ## Approved scope
 
-Approved. Page testing proceeds for owner, farm admin and consultant. Feeder checks are limited to Dashboard and confirming no operational access. UI sidebar/route guards were added before page 1. Rule defects are tracked in `KNOWN_ISSUES.md` (SECURITY-001) and scheduled separately; the Guide states intended access only.
+Approved. Page testing proceeds for owner, farm admin and consultant. Feeder checks are limited to Dashboard and confirming no operational access. UI sidebar/route guards were added before page 1. Rule defects are tracked in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) (SECURITY-001 and subsequent audit entries) and scheduled separately; the Guide states intended access only.
 
 ## Approval
 

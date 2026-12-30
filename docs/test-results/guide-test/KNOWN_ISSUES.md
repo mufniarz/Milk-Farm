@@ -1,5 +1,8 @@
 # Known issues — final state (21 Dec 2026)
 
+> Historical guide-test archive. The current security/authorization audit trail
+> is [KNOWN_ISSUES.md](../../../KNOWN_ISSUES.md).
+
 All high-severity UI and security findings are resolved. The only accepted open items are the two coverage smokes (LOADING-002, IOFC-002), the GROUP-002 head-count limitation (accepted as documented), SCENARIO-001 (intended target-override prerequisite), the native prompt UX observation, and manual-only regression gaps. Resolved entries below retain their original ticket text for history; see FIX_TICKETS.md for closure evidence.
 
 # Known issues — guide test run

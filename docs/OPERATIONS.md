@@ -247,3 +247,28 @@ plan changes happen through the billing panel there, not in Settings.
 
 Inviting and managing members is not implemented yet; `/settings` does not
 yet provide a team or invitation flow. Self-service invitations remain Phase 3.
+
+## Client write allowlists after the security audit (30 Dec 2026)
+
+- `farms/{farmId}`: owner/farm-admin may change only `name` and `onboarding`;
+  plan, trial dates, currency and feature grants are server-only.
+- `users/{uid}`: the browser may change only login/profile-sync fields
+  (`displayName`, `language`, `lastLoginAt`, auth-matching `uid`/`email`).
+  `trialUsedAt`, `marketingConsent`, `trialEmailOptOutAt`, `usAttestationAt`,
+  `createdAt` and `farmId` are server-owned. Email preferences need a callable.
+- `analyticsEvents`: no client reads or writes. `record_trial_event` accepts
+  only `feed_created`, `feed_imported`, `recipe_saved`, `group_created` and
+  `targets_viewed`; `trial_started`, `trial_expired`, `trial_converted`,
+  `subscription_active` and `first_own_recipe_saved` are server-only.
+  `checkout_started` has no emitter and is classified server-only.
+- Grace/dormant read-only lifecycle is enforced on feeds, recipes, recipe feed
+  lines, groups, feeders, feedings and milk records.
+- `/settings` requires `operatorGuard`: owner/farm admin edit, consultants can
+  view read-only, feeders are redirected. The sidebar Settings link is only for
+  owner/farm admin.
+
+The exploit summaries and test evidence are in
+[KNOWN_ISSUES.md](../KNOWN_ISSUES.md) and
+[SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md). When adding any client-writable
+field or collection, update the rule allowlist and its rules tests; add new
+server-only analytics types to `SERVER_EVENT_TYPES`, never to the client list.

@@ -3,7 +3,8 @@
 **Audited:** 30 December 2026 against the phased roadmap in
 [BUSINESS_MODEL.md](BUSINESS_MODEL.md) and the recorded decisions in
 [phase0/README.md](phase0/README.md). Updated the same day after the legal
-disclosure correction, public pricing page and email-hash cooldown shipped.
+disclosure correction, public pricing page and email-hash cooldown shipped, and
+after the follow-up security write-rule audit.
 
 ## Bottom line
 
@@ -16,6 +17,9 @@ production has 0 external trials as of this audit.
 The three priority fixes from the first audit — subprocessor disclosure,
 pricing page and email-hash cooldown — are now shipped.
 
+A follow-up write-rule audit also found and fixed three more client-write
+gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-audit-30-dec-2026).
+
 ## Recorded commitments still not implemented
 
 | Item | Plan source | Current state | Risk / trigger |
@@ -26,7 +30,15 @@ pricing page and email-hash cooldown — are now shipped.
 | Cancellation winback emails (+7/+30/+90 days) | Phase 0 decisions; also cancellation-specific messaging | `trial_email_content.py` covers the 10 trial milestones only. No cancellation, winback or invite email code exists. Cancellation does set `cancelledAt` and moves the farm to grace, so the data exists. | Cancelled customers get no winback sequence. This is separate from the approved trial-email sequence, which is fully configured. |
 | Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails are blocked on Phase 3 (no invitation flow). Cancellation emails are absent. | Needed with member management and winback. |
 | Self-service paid-plan upgrade/downgrade | Phase 2 exit scope: "upgrade/downgrade" | Checkout is intentionally limited to `trial`, `grace` or `dormant` farms. Active paid farms can only use the Portal, and the Portal configuration has `subscription_update` disabled. Webhooks can apply plan changes, but users cannot switch plans themselves. | Paid customers cannot self-service move between Starter and Professional. Decide whether this is deferred or is a Phase 2 gap. |
-| Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | The pricing spec now checks the billing panel renders for authenticated users, but no frontend spec covers the plan picker, checkout/portal actions or `hasFeature` reactivity. Backend billing tests exist. | Code is live without UI regression coverage for the money path. |
+| Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | The new `BillingStatusComponent` spec covers plan-picker/Manage-billing visibility for owner versus consultant/farmAdmin and the trial/paid branches. Checkout/portal callable calls and `hasFeature` reactivity still lack frontend specs; backend billing tests exist. | Lower residual risk on the role-gating path, but the billing UI still lacks full regression coverage. |
+
+## Security write-rule audit (30 Dec 2026)
+
+- **[RESOLVED] SECURITY-002 — farm update rule was too permissive.** Owners/farm-admins could write any farm field, including `plan`, `planStatus`, `trialEndsAt`, `graceEndsAt`, `featureGrants` and `currency`. Client writes are now limited to `name` and `onboarding`; all billing/entitlement fields are server-only. **Rules 47/47.**
+- **[RESOLVED] SECURITY-003 — user profile writes were not field-whitelisted.** A browser could rewrite `trialUsedAt`, `marketingConsent`, `trialEmailOptOutAt`, `usAttestationAt` and other server-owned profile data. Updates are now limited to login/profile-sync fields; create has its own allowlist and farm-ownership check. **Rules 47/47.**
+- **[RESOLVED] SECURITY-004 — server-owned analytics event types were client-writable.** Direct client analytics writes were possible and the generic `record_trial_event` callable accepted conversion/lifecycle types. `analyticsEvents` is now server-written only and the generic callable accepts only the five client-emitted types. **Backend 144, rules 47/47.**
+- **[RESOLVED] SECURITY-005 — grace/dormant write protection was missing beyond feeds.** Recipes, recipe feed lines, groups, feeders, feedings and milk records were still client-writable in read-only lifecycle states. They now require `isWriteableState`, with regression tests. **Rules 47/47.**
+- Full exploit summaries, evidence and open security-adjacent items: [KNOWN_ISSUES.md](../KNOWN_ISSUES.md). Collection-by-collection audit: [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md). No external production trials existed during the exposure window; production analytics showed only expected `server` and `stripe` sources.
 
 ## Phase status
 
@@ -51,13 +63,13 @@ pricing page and email-hash cooldown — are now shipped.
   the dashboard.
 - Farm settings (`/settings`) for owner and farm admin: rename the active farm,
   or change the IOFC milk-price default (the existing audited
-  `set_farm_milk_price` callable), with read-only display for other member
-  roles. The active name is shown in the sidebar and updates immediately after
-  saving. The farm update rule was
+  `set_farm_milk_price` callable). Consultants can open the route read-only;
+  feeders are redirected by `operatorGuard`. The active name is shown in the
+  sidebar and updates immediately after saving. The farm update rule was
   narrowed to `name` and `onboarding`, closing a browser-side path that could
   otherwise rewrite plan, trial, currency or feature grants.
-- Settings scope and the next candidates (account display name, email
-  preferences, team/invitations) are recorded in
+- Settings scope and the next candidates (email preferences, account display
+  name, team/invitations) are recorded in
   [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md).
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.
@@ -86,7 +98,8 @@ pricing page and email-hash cooldown — are now shipped.
 - No live-card portal rehearsal: production Checkout reachability was verified
   in live mode, but the live purchase → portal → refund flow has not been
   completed. This is the "week-one portal rehearsal" in the launch report.
-- Frontend billing specs are missing.
+- A BillingStatus role/plan-action spec was added; checkout/portal callable
+  behavior and `hasFeature` reactivity still lack frontend specs.
 - Stripe handles payment retries/dunning; the app maps `past_due` and keeps
   grants until cancellation → grace. No separate dunning implementation is
   required by the plan as written.
@@ -105,6 +118,10 @@ only the owner membership, member creation is server-only, and the settings
 page covers only the farm name and IOFC milk-price default. A manual Admin SDK
 membership edit is the only interim path and is not a substitute for an
 invitation flow.
+
+Solo trials do not need invitations. The practical urgency trigger is the
+first paying customer with a team, or a deliberately chosen quiet window before
+traffic arrives if the team wants to start the Phase 3 build earlier.
 
 ### Phase 4 — shared multi-tenant
 

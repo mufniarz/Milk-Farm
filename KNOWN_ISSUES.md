@@ -1,0 +1,127 @@
+# Known issues — security and authorization audit trail
+
+This is the current record of security-relevant issues and why the rules are
+strict. The historical guide-test issue archive is at
+[docs/test-results/guide-test/KNOWN_ISSUES.md](docs/test-results/guide-test/KNOWN_ISSUES.md).
+
+## [RESOLVED] SECURITY-002 — Farm update rule was too permissive (30 Dec 2026)
+
+**Severity:** Security / High  
+**Status:** Resolved and deployed to staging and production on 30 Dec 2026.
+
+The `farms/{farmId}` update rule allowed an owner or farm-admin browser client
+to write **any** field. Each of these was an independent path to free access:
+
+- `plan` — self-upgrade to a higher paid plan;
+- `featureGrants` — set `{all: true}` to unlock everything;
+- `planStatus` — set `active` to bypass trial expiry;
+- `trialEndsAt` — extend a trial indefinitely;
+- `graceEndsAt` — make the grace period never end;
+- `currency` — change the farm's billing/display currency.
+
+**Fix:** client farm updates are limited to the top-level fields `name` and
+`onboarding`; owner/farm-admin role, `ownerUid` immutability and name length
+(1–100 characters) are still enforced. Plan, trial, billing, currency and
+feature-grant fields are Admin SDK/webhook-only. This strict rule exists
+because of SECURITY-002 — do not widen the allowlist without reviewing this
+entry. The farm settings page exposes only `name` and the audited milk-price
+callable.
+
+**Tests:** rules suite **47/47**, including new assertions that plan,
+planStatus, featureGrants and combined field tampering fail while name and
+onboarding updates succeed.
+
+**Discovery / exploitation:** found by code review during the farm-name
+settings work, not by an existing test. Production had 0 external trials while
+the rule was live; its three farms were operator-created trials. No evidence of
+exploitation was found in the production data checked on 30 Dec 2026.
+
+**Follow-up audit:** [docs/SECURITY_RULES_AUDIT.md](docs/SECURITY_RULES_AUDIT.md)
+
+## [RESOLVED] SECURITY-003 — User profile writes were not field-whitelisted (30 Dec 2026)
+
+**Severity:** Security / High  
+**Status:** Resolved and deployed to staging and production on 30 Dec 2026.
+
+The `users/{uid}` update rule only required the `farmId` to stay unchanged.
+A browser client could also rewrite server-owned profile fields, including
+`trialUsedAt` (the per-account trial marker), `marketingConsent`,
+`trialEmailOptOutAt`, `usAttestationAt` and `createdAt`. The create rule had no
+field allowlist either.
+
+**Fix:** updates are limited to the login/profile-sync fields `uid`,
+`displayName`, `email`, `language` and `lastLoginAt`. `uid` may only be set to
+the authenticated UID; `email` may only be changed to the authenticated email;
+`language` must be `en` or `it`. The farm assignment and all trial, consent,
+opt-out and attestation fields are server-only. Create is limited to the same
+self-service fields plus `farmId` for a farm owned by the user, with the email
+matching the authenticated email.
+
+**Consequence for future UI:** email preferences and display-name editing must
+use a callable (or a future approved self-service rule) rather than arbitrary
+client profile writes. The planned email-preference section is recorded in
+[docs/SETTINGS_INVENTORY.md](docs/SETTINGS_INVENTORY.md).
+
+**Tests:** rules suite **47/47**, including allowed profile sync and rejected
+trial/consent/farm/email/uid tampering plus create allowlist checks.
+
+## [RESOLVED] SECURITY-004 — Server-owned analytics event types were client-writable (30 Dec 2026)
+
+**Severity:** Security / High (gate-metric integrity)  
+**Status:** Resolved and deployed to staging and production on 30 Dec 2026.
+
+The `analyticsEvents` create rule allowed a browser client to write any
+allowlisted type directly, including `trial_started`, `trial_expired`,
+`trial_converted` and `subscription_active`. The generic
+`record_trial_event` callable likewise accepted all allowed types, so a member
+could submit a conversion event. That could corrupt the trial-conversion gate
+metrics even without granting paid access.
+
+**Fix:** all direct client writes to `analyticsEvents` are denied
+(`allow create: if false`); all reads/updates/deletes were already denied. The
+generic callable accepts only the five client-emitted types:
+`feed_created`, `feed_imported`, `recipe_saved`, `group_created`,
+`targets_viewed`. The other allowlisted types are server-owned:
+`trial_started`, `trial_expired`, `trial_converted`, `subscription_active` and
+`first_own_recipe_saved`; `checkout_started` currently has no emitter and is
+classified server-only. The dedicated first-value callable still verifies the
+recipe before emitting.
+
+**Tests:** rules suite **47/47** and backend **144 passed**, including
+rejection of every server-owned type through the generic callable and direct
+client-write denial. Production analytics checked on 30 Dec 2026 had only
+expected `server` and `stripe` sources.
+
+## [RESOLVED] SECURITY-005 — Grace/dormant write gates were missing beyond feeds (30 Dec 2026)
+
+**Severity:** Security / Medium (lifecycle enforcement)  
+**Status:** Resolved and deployed to staging and production on 30 Dec 2026.
+
+The documented read-only lifecycle for `grace` and `dormant` farms was enforced
+on `feeds`, but not on other client-writable farm collections. A browser client
+for an expired or cancelled farm could still create/update/delete recipes,
+recipe feed lines, groups, feeders, feedings and milk records.
+
+**Fix:** `isWriteableState(farmId)` is now required on every create/update/
+delete path for those collections, maintaining the existing role and
+farmId-immutability checks. `feeds` already had it. This does not grant paid
+features; it enforces the read-only promise after trial expiry/cancellation.
+
+**Tests:** rules suite **47/47**, including active-success and
+grace/dormant-denial cases for each collection and recipe feed lines.
+
+## Open security-adjacent items (not regressions)
+
+- Per-IP trial throttling on `start_trial` is not implemented; the 90-day
+  email-hash cooldown is live and blocks the same normalized email, not a
+  genuinely different email.
+- There is no operator-only script yet to clear a trial cooldown or
+  `users/{uid}.trialUsedAt` for a legitimate exception.
+- Self-service invitations and member management are not implemented (Phase 3).
+  Membership create/update/delete are server-only; any invitation/accept flow
+  must use callables/Admin SDK and must not add client writes to roles/status.
+- In-app email preferences are not implemented. The server-owned
+  `marketingConsent` and `trialEmailOptOutAt` fields require a consent-safe
+  callable when that UI is added.
+- The dormant-data deletion job is not implemented; the retention policy is
+  recorded in [docs/legal/README.md](docs/legal/README.md).

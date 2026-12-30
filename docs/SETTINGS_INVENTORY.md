@@ -2,9 +2,10 @@
 
 **Audited:** 30 December 2026. The sidebar **Settings** page (`/settings`) is
 for farm-scoped settings and is editable by the owner and farm admin; other
-members see it read-only if they open it directly. All signed-in users have a
-**Plans & pricing** sidebar link, which opens the billing panel on `/pricing`.
-The duplicate Plan panel was removed from the dashboard.
+members: consultants can open it directly read-only, while feeders are
+redirected by `operatorGuard`. All signed-in users have a **Plans & pricing**
+sidebar link, which opens the billing panel on `/pricing`. The duplicate Plan
+panel was removed from the dashboard.
 
 ## What Settings contains now
 
@@ -19,21 +20,7 @@ now exposes the same audited callable.
 
 ## Candidates for the next pass
 
-### 1. Account profile
-
-- **Display name** — `users/{uid}.displayName` and the Firebase Auth display
-  name are set at registration, but there is no update method or UI. This is a
-  good next Settings item because the dashboard greeting reads it.
-  - Needs an Auth + Firestore update and a refresh of the user profile; the
-    Firestore rules already allow non-farm profile fields to be updated.
-  - Keep email read-only here; changing account email is a separate identity
-    and verification flow.
-- **Email address** — show read-only; changing it needs a re-verification flow.
-- **Security** — for email/password accounts, a “Send password reset” action
-  could reuse the existing reset flow. Google-only accounts should show their
-  provider instead.
-
-### 2. Email preferences
+### 1. Email preferences — recommended next quick win
 
 - **Marketing consent** — `users/{uid}.marketingConsent` is captured at signup
   and gates days 21+. Google signups always get `false`; there is no in-app way
@@ -41,11 +28,32 @@ now exposes the same audited callable.
 - **Trial-email opt-out** — the signed unsubscribe link writes
   `trialEmailOptOutAt` and clears `marketingConsent`. There is no in-app view of
   the current state.
-- An in-app Email preferences section would need a small callable or tightly
-  scoped rule for consent changes, clear wording about transactional vs
-  marketing mail, and should preserve the existing unsubscribe semantics. This
-  is worth doing before marketing volume grows; do not implement it as a raw
-  client write.
+- An in-app Email preferences section needs a small callable for consent
+  changes, clear wording about transactional vs marketing mail, and should
+  preserve the existing unsubscribe semantics. This is worth doing before
+  marketing volume grows. Since the security hardening, `marketingConsent`,
+  `trialEmailOptOutAt` and related fields are server-owned; do not implement it
+  as a raw client write.
+- This ranks ahead of display-name editing: a user who declined marketing email
+  at signup has no self-service way to opt in later, while existing users
+  already have a usable display name.
+
+### 2. Account profile
+
+- **Display name** — `users/{uid}.displayName` and the Firebase Auth display
+  name are set at registration, but there is no update method or UI. The
+  dashboard greeting reads it, and the trial-email greeting has safe fallbacks
+  for missing and email-address-like names. This is a nice-to-have, not urgent.
+  - Needs an Auth + Firestore update and a refresh of the user profile. After
+    the security hardening, client writes are limited to login/profile-sync
+    fields (`displayName`, `language`, `lastLoginAt`, and auth-matching
+    `uid`/`email`); server-owned trial and consent fields cannot be changed.
+  - Keep email read-only here; changing account email is a separate identity
+    and verification flow.
+- **Email address** — show read-only; changing it needs a re-verification flow.
+- **Security** — for email/password accounts, a “Send password reset” action
+  could reuse the existing reset flow. Google-only accounts should show their
+  provider instead.
 
 ### 3. Language
 
@@ -64,6 +72,10 @@ now exposes the same audited callable.
 - Members, invitations, roles, ownership transfer and farm deletion are Phase 3
   and are not implemented. Settings has no team section yet because there is no
   invitation flow to back it.
+- **Urgency:** invitations are not needed for solo farmers, and the first US
+  cohort may be solo. The practical trigger is the first paying customer with a
+  team (or a quiet week before traffic arrives if the team wants to start
+  earlier). It is the biggest remaining feature, but not a traffic blocker.
 - When Phase 3 lands, Settings is the natural home for:
   - members and pending invitations, resend/revoke;
   - role changes (owner/farm admin/consultant/feeder);
@@ -93,10 +105,11 @@ now exposes the same audited callable.
 
 ## Suggested order
 
-1. **Account display name** — small, uses existing profile/Auth fields, makes
-   the Settings page useful beyond the farm record.
-2. **Email preferences** — small backend addition with real consent value.
-3. **Team & invitations** — larger Phase 3 feature; this is also the direct
-   answer to the current “how do we invite others?” gap.
+1. **Email preferences** — small callable; closes the consent-management gap
+   and is the actual next quick win.
+2. **Account display name** — small, uses existing profile/Auth fields; a
+   nice-to-have rather than urgent.
+3. **Team & invitations** — larger Phase 3 feature; start when a paying team or
+   a quiet week before traffic makes it worthwhile.
 4. Revisit language sync and data/privacy controls when email localization and
    account deletion/export are designed.
