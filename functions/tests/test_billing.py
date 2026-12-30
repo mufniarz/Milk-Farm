@@ -198,3 +198,16 @@ def test_checkout_session_uses_farm_currency_and_disables_adaptive_pricing(
     }
     account = DB.document(f"farms/{farm_id}/billing/account").get().to_dict()
     assert account["checkoutSessionId"] == "cs_test_checkout"
+    events = [
+        doc.to_dict()
+        for doc in DB.collection("analyticsEvents").where("farmId", "==", farm_id).stream()
+    ]
+    checkout_events = [event for event in events if event.get("type") == "checkout_started"]
+    assert len(checkout_events) == 1
+    assert checkout_events[0]["source"] == "server"
+    assert checkout_events[0]["uid"] == uid
+    assert checkout_events[0]["data"] == {
+        "plan": "starter",
+        "cycle": "monthly",
+        "checkoutSessionId": "cs_test_checkout",
+    }

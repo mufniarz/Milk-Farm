@@ -1,9 +1,12 @@
 """Billing status + Stripe Checkout/Portal (test mode)."""
+import logging
 import os
 
 import stripe
 from firebase_admin import firestore
 from firebase_functions import https_fn, scheduler_fn, options
+
+logger = logging.getLogger(__name__)
 
 # Seat limits per plan. None = unlimited / not applicable.
 SEAT_LIMITS = {
@@ -255,6 +258,19 @@ def create_checkout_session(req: https_fn.CallableRequest):
     except stripe.StripeError:
         raise _error(https_fn.FunctionsErrorCode.INTERNAL, "Could not create checkout session.")
     account_ref.set({"checkoutSessionId": session.id, "checkoutPlan": plan, "checkoutCycle": cycle}, merge=True)
+    # Funnel signal: a Checkout session was created, regardless of whether it
+    # later completes. Analytics must not block the customer from checking out.
+    try:
+        db.collection("analyticsEvents").add({
+            "uid": uid,
+            "farmId": farm_id,
+            "type": "checkout_started",
+            "ts": firestore.SERVER_TIMESTAMP,
+            "data": {"plan": plan, "cycle": cycle, "checkoutSessionId": session.id},
+            "source": "server",
+        })
+    except Exception:
+        logger.exception("Could not record checkout_started for farm %s", farm_id)
     return {"available": True, "url": session.url, "sessionId": session.id}
 
 

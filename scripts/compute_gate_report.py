@@ -2,7 +2,7 @@
 """Operator script: compute the trial-conversion gate report.
 
 A cohort is "trial_started within [--start, --end]". For each trial farm the
-report counts: total, first value reached, expired, converted.
+report counts: total, first value reached, checkout started, expired, converted.
 
 Production (the default project) obtains short-lived read-only credentials by
 impersonating gate-report-reader@rationprofit-prod.iam.gserviceaccount.com
@@ -186,17 +186,18 @@ def main():
         "excludedFarms": excluded,
         "total": len(trials),
         "metrics": {
-            "serverReliable": ["trial_started", "trial_expired", "trial_converted", "subscription_active"],
+            "serverReliable": ["trial_started", "trial_expired", "trial_converted", "subscription_active", "checkout_started"],
             "clientReported": ["feed_created", "feed_imported", "targets_viewed", "recipe_saved", "group_created"],
             "firstValueSourceOfTruth": "farms/{farmId}.firstOwnRecipeSavedAt",
         },
         "firstValue": 0,
+        "checkoutStarted": 0,
         "expired": 0,
         "converted": 0,
         "farms": [],
     }
     for farm_id in trials:
-        row = {"farmId": farm_id, "firstValue": False, "expired": False, "converted": False}
+        row = {"farmId": farm_id, "firstValue": False, "checkoutStarted": False, "expired": False, "converted": False}
         farm = db.collection("farms").document(farm_id).get()
         if farm.exists and (farm.to_dict() or {}).get("firstOwnRecipeSavedAt"):
             row["firstValue"] = True
@@ -204,11 +205,14 @@ def main():
             t = (doc.to_dict() or {}).get("type")
             if t == "first_own_recipe_saved":
                 row["firstValue"] = True
+            elif t == "checkout_started":
+                row["checkoutStarted"] = True
             elif t == "trial_expired":
                 row["expired"] = True
             elif t in CONVERSION_TYPES:
                 row["converted"] = True
         report["firstValue"] += int(row["firstValue"])
+        report["checkoutStarted"] += int(row["checkoutStarted"])
         report["expired"] += int(row["expired"])
         report["converted"] += int(row["converted"])
         report["farms"].append(row)
@@ -219,11 +223,12 @@ def main():
         print(f"- excluded farms: {', '.join(excluded) if excluded else 'none'}")
         print(f"- total: {report['total']}")
         print(f"- first value: {report['firstValue']}")
+        print(f"- checkout started: {report['checkoutStarted']}")
         print(f"- expired: {report['expired']}")
         print(f"- converted: {report['converted']}")
         print(f"- conversion rate: {report['converted'] / report['total'] * 100:.1f}%" if report["total"] else "- conversion rate: n/a")
         print(f"- first value source of truth: farms/{{farmId}}.firstOwnRecipeSavedAt")
-        print("- server-reliable: trial_started, trial_expired, trial_converted, subscription_active")
+        print("- server-reliable: trial_started, trial_expired, trial_converted, subscription_active, checkout_started")
     else:
         print(json.dumps(report, indent=2))
 
