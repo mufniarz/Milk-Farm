@@ -20,6 +20,8 @@ export interface UserProfile {
   trialUsedAt?: Date;
   /** Explicit opt-in for post-trial email follow-ups. */
   marketingConsent?: boolean;
+  /** Set when the user opts out of trial/onboarding/product emails. */
+  trialEmailOptOutAt?: Date;
 }
 
 /** Roles a user can hold on a farm. */
@@ -78,4 +80,6 @@ export interface Farm {
   seatLimitExceeded?: boolean;
   /** Set once when the first recipe using the user's own feed is saved. */
   firstOwnRecipeSavedAt?: Date;
+  /** Milestone key -> send timestamp for the trial email sequence. */
+  trialEmailSent?: Record<string, Date>;
 }

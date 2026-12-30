@@ -28,6 +28,8 @@ from start_trial import start_trial  # noqa: E402
 from expiry_job import trial_expiry_job  # noqa: E402
 from analytics import record_trial_event, record_first_own_recipe_saved  # noqa: E402
 from billing import create_checkout_session, create_portal_session, get_billing_status, seat_hold_refresh, stripe_webhook  # noqa: E402
+from trial_emails import trial_email_job  # noqa: E402
+from email_unsubscribe import email_unsubscribe  # noqa: E402
 
 
 @https_fn.on_call(
