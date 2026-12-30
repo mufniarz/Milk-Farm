@@ -232,7 +232,7 @@ manual data interventions, not a supported self-service path.
 ## Farm name and client-writable farm fields (30 Dec 2026)
 
 The `/settings` page (visible to owner and farm admin) can rename the active
-farm. Firestore client writes to `farms/{farmId}` are restricted to the
+farm; the active name is displayed in the sidebar. Firestore client writes to `farms/{farmId}` are restricted to the
 top-level fields `name` and `onboarding`; plan, planStatus, featureGrants,
 currency, trial dates, billing state and ownerUid are Admin SDK / webhook-only.
 The rule change is deployed to staging and production and covered by rules

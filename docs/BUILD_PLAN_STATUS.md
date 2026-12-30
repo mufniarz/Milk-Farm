@@ -48,7 +48,8 @@ pricing page and email-hash cooldown — are now shipped.
   panel in-place (current plan, plan picker, upgrade and Manage billing)
   instead of a round-trip CTA back to the dashboard.
 - Farm settings (`/settings`) for owner and farm admin: rename the active farm,
-  with read-only display for other member roles. The farm update rule was
+  with read-only display for other member roles. The active name is shown in
+  the sidebar and updates immediately after saving. The farm update rule was
   narrowed to `name` and `onboarding`, closing a browser-side path that could
   otherwise rewrite plan, trial, currency or feature grants.
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
