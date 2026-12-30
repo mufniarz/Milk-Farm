@@ -61,6 +61,21 @@ export class FarmContextService {
     return role === 'owner' || role === 'farmAdmin' || role === 'consultant';
   });
 
+  /** Display name of the active farm, refreshed when a rename is saved. */
+  readonly activeFarmName = computed(() => {
+    const active = this._activeFarmId();
+    return this._memberships().find((m) => m.farmId === active)?.farmName ?? '';
+  });
+
+  /** Reflect a successful farm rename without a full membership reload. */
+  updateMembershipFarmName(farmId: string, name: string): void {
+    this._memberships.update((members) =>
+      members.map((member) =>
+        member.farmId === farmId ? { ...member, farmName: name } : member,
+      ),
+    );
+  }
+
   /** Operational pages are limited to owner, farm admin and consultant. */
   readonly canOperate = computed(() => this.canWrite());
 

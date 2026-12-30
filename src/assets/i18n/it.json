@@ -864,7 +864,7 @@
     "TITLE": "Impostazioni azienda",
     "SUBTITLE": "Gestisci come appare la tua azienda in RationProfit.",
     "FARM_NAME_TITLE": "Nome azienda",
-    "FARM_NAME_HELP": "Questo nome compare nel tuo account, nelle email e nei report.",
+    "FARM_NAME_HELP": "Questo nome viene mostrato nella barra laterale e identifica la tua azienda in RationProfit.",
     "FARM_NAME_LABEL": "Nome azienda",
     "SAVE": "Salva modifiche",
     "SAVING": "Salvataggio...",

@@ -864,7 +864,7 @@
     "TITLE": "Farm settings",
     "SUBTITLE": "Manage how your farm appears in RationProfit.",
     "FARM_NAME_TITLE": "Farm name",
-    "FARM_NAME_HELP": "This name appears in your account, emails and reports.",
+    "FARM_NAME_HELP": "This name is shown in your sidebar and identifies your farm in RationProfit.",
     "FARM_NAME_LABEL": "Farm name",
     "SAVE": "Save changes",
     "SAVING": "Saving...",

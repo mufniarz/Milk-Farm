@@ -36,6 +36,7 @@ export class FarmService {
       throw new Error('Farm name must be between 1 and 100 characters');
     }
     await updateDoc(doc(this.firestore, 'farms', farmId), { name });
+    this.farmContext.updateMembershipFarmName(farmId, name);
     return name;
   }
 

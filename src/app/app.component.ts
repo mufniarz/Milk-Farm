@@ -44,6 +44,9 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon class="logo-icon">agriculture</mat-icon>
               <span class="logo-text">RationProfit</span>
             </div>
+            @if (activeFarmName()) {
+              <div class="sidenav-farm" [attr.title]="activeFarmName()">{{ activeFarmName() }}</div>
+            }
           </div>
 
           <mat-nav-list>
@@ -221,6 +224,16 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
       padding: 24px 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
+    .sidenav-farm {
+      margin-top: 6px;
+      padding-left: 44px;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .logo-container {
       display: flex;
@@ -326,6 +339,7 @@ export class AppComponent {
   private farmContext = inject(FarmContextService);
   private language = inject(LanguageService);
   readonly canOperate = computed(() => this.farmContext.canOperate());
+  readonly activeFarmName = this.farmContext.activeFarmName;
   readonly canManageFarm = computed(() => {
     const role = this.farmContext.activeRole();
     return role === 'owner' || role === 'farmAdmin';
