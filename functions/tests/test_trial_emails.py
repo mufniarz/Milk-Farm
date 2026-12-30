@@ -1,4 +1,4 @@
-"""Trial email sequence, rendering, Resend request and unsubscribe tests."""
+"""Trial email sequence, rendering, SMTP/Resend request and unsubscribe tests."""
 import json
 import os
 import urllib.parse
@@ -27,10 +27,13 @@ from trial_email_content import MILESTONES, milestone_by_key, render_trial_email
 from trial_emails import (
     EmailSendError,
     _build_resend_payload,
+    _build_smtp_message,
     _email_config,
     _process_farm,
     _run_trial_email_job,
+    _send_email,
     _send_via_resend,
+    _send_via_smtp,
     plan_due_milestones,
 )
 
@@ -43,6 +46,19 @@ CONFIG = {
     "app_url": "https://app.example.test",
     "unsubscribe_secret": "test-unsubscribe-secret",
     "unsubscribe_base": "https://unsubscribe.example.test/email_unsubscribe",
+}
+
+SMTP_CONFIG = {
+    "provider": "smtp",
+    "from_email": "RationProfit <hello@example.test>",
+    "reply_to": "reply@example.test",
+    "app_url": "https://app.example.test",
+    "unsubscribe_secret": "test-unsubscribe-secret",
+    "unsubscribe_base": "https://unsubscribe.example.test/email_unsubscribe",
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": "587",
+    "smtp_user": "hello@example.test",
+    "smtp_password": "app-password",
 }
 
 
@@ -215,19 +231,145 @@ def test_resend_request_uses_idempotency_key(monkeypatch):
     assert captured["payload"]["headers"]["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
 
 
-def test_email_config_is_disabled_until_all_required_env_is_set(monkeypatch):
-    for name in trial_emails.REQUIRED_ENV:
+def test_smtp_message_has_headers_and_deterministic_message_id():
+    kwargs = dict(
+        to="owner@example.test",
+        subject="Subject",
+        html_body="<p>Hi</p>",
+        text_body="Hi",
+        idempotency_key="key-123",
+        unsubscribe_url="https://unsubscribe.example.test/u?uid=u1&token=abc",
+    )
+    message = _build_smtp_message(SMTP_CONFIG, **kwargs)
+    again = _build_smtp_message(SMTP_CONFIG, **kwargs)
+    assert message["From"] == "RationProfit <hello@example.test>"
+    assert message["To"] == "owner@example.test"
+    assert message["Reply-To"] == "reply@example.test"
+    assert message["Subject"] == "Subject"
+    assert message["List-Unsubscribe"] == (
+        "<https://unsubscribe.example.test/u?uid=u1&token=abc>"
+    )
+    assert message["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert message["Message-ID"].startswith("<")
+    assert message["Message-ID"].endswith("@example.test>")
+    assert message["Message-ID"] == again["Message-ID"]
+    assert "Hi" in message.get_body(preferencelist=("plain",)).get_content()
+    assert "<p>Hi</p>" in message.get_body(preferencelist=("html",)).get_content()
+
+
+def test_smtp_sender_connects_starttls_logs_in_and_sends(monkeypatch):
+    calls = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            calls["connect"] = (host, port)
+            calls["timeout"] = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            calls["closed"] = True
+
+        def ehlo(self):
+            calls["ehlo"] = calls.get("ehlo", 0) + 1
+
+        def starttls(self, context=None):
+            calls["starttls"] = context is not None
+
+        def login(self, user, password):
+            calls["login"] = (user, password)
+
+        def send_message(self, message):
+            calls["message"] = message
+
+    monkeypatch.setattr(trial_emails.smtplib, "SMTP", FakeSMTP)
+    message_id = _send_via_smtp(
+        SMTP_CONFIG,
+        to="owner@example.test",
+        subject="Subject",
+        html_body="<p>Hi</p>",
+        text_body="Hi",
+        idempotency_key="key-123",
+        unsubscribe_url="https://unsubscribe.example.test/u?uid=u1&token=abc",
+    )
+    assert calls["connect"] == ("smtp.gmail.com", 587)
+    assert calls["starttls"] is True
+    assert calls["login"] == ("hello@example.test", "app-password")
+    assert calls["closed"] is True
+    assert calls["message"]["Subject"] == "Subject"
+    assert message_id == calls["message"]["Message-ID"]
+
+
+def test_send_email_dispatches_on_provider(monkeypatch):
+    calls = {}
+
+    def fake_smtp(config, **kwargs):
+        calls["smtp"] = config["provider"]
+        return "smtp-id"
+
+    def fake_resend(config, **kwargs):
+        calls["resend"] = config["provider"]
+        return "resend-id"
+
+    monkeypatch.setattr(trial_emails, "_send_via_smtp", fake_smtp)
+    monkeypatch.setattr(trial_emails, "_send_via_resend", fake_resend)
+    kwargs = dict(
+        to="owner@example.test",
+        subject="Subject",
+        html_body="<p>Hi</p>",
+        text_body="Hi",
+        idempotency_key="key-123",
+        unsubscribe_url="https://unsubscribe.example.test/u?uid=u1&token=abc",
+    )
+    assert _send_email(SMTP_CONFIG, **kwargs) == "smtp-id"
+    assert _send_email({**CONFIG, "provider": "resend"}, **kwargs) == "resend-id"
+    assert calls == {"smtp": "smtp", "resend": "resend"}
+    with pytest.raises(EmailSendError):
+        _send_email({"provider": "unsupported"}, **kwargs)
+
+
+def test_email_config_selects_provider_and_requires_its_keys(monkeypatch):
+    names = set(trial_emails.COMMON_REQUIRED_ENV)
+    for required in trial_emails.PROVIDER_REQUIRED_ENV.values():
+        names.update(required)
+    for name in names:
         monkeypatch.delenv(name, raising=False)
     config, missing = _email_config()
     assert config is None
-    assert missing == list(trial_emails.REQUIRED_ENV)
+    assert "EMAIL_PROVIDER" in missing
 
-    for name in trial_emails.REQUIRED_ENV:
+    for name in trial_emails.COMMON_REQUIRED_ENV:
+        monkeypatch.setenv(name, "test-value")
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
+    config, missing = _email_config()
+    assert config is None
+    assert set(missing) == set(trial_emails.PROVIDER_REQUIRED_ENV["smtp"])
+    for name in trial_emails.PROVIDER_REQUIRED_ENV["smtp"]:
         monkeypatch.setenv(name, "test-value")
     config, missing = _email_config()
     assert missing == []
-    assert config["app_url"] == "test-value"
+    assert config["provider"] == "smtp"
+    assert config["smtp_user"] == "test-value"
+    assert config["smtp_password"] == "test-value"
+    assert config["from_email"] == "test-value"
     assert config["reply_to"] == "test-value"
+    assert "api_key" not in config
+
+    monkeypatch.setenv("EMAIL_PROVIDER", "resend")
+    config, missing = _email_config()
+    assert config is None
+    assert missing == ["RESEND_API_KEY"]
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    config, missing = _email_config()
+    assert missing == []
+    assert config["provider"] == "resend"
+    assert config["api_key"] == "re_test"
+
+    monkeypatch.setenv("EMAIL_PROVIDER", "unsupported")
+    config, missing = _email_config()
+    assert config is None
+    assert "EMAIL_PROVIDER" in missing
 
 
 def test_process_farm_sends_once_marks_the_map_and_does_not_repeat():

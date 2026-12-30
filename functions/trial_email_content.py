@@ -1,9 +1,9 @@
 """Copy and rendering for the trial email sequence.
 
 The copy lives in one place so it can be reviewed and changed. The copy was
-approved by the operator on 30 Dec 2026; the footer postal address is pending a
-decision. The scheduler decides which rows are due and which require
-marketingConsent.
+approved by the operator on 30 Dec 2026; the operator confirmed the current
+Harwood Heights address should remain in the footer. The scheduler decides which
+rows are due and which require marketingConsent.
 """
 from html import escape
 

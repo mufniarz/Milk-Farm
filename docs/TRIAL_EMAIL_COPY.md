@@ -1,8 +1,8 @@
 # Trial email copy — approved
 
-Status: **copy approved by the operator on 30 Dec 2026.** Ten review copies were sent to `marcin.ufniarz@savvyworker.com` via Gmail SMTP; the production scheduler has not sent any email and remains disabled pending Resend configuration and a postal-address decision. Source of truth: `functions/trial_email_content.py`.
+Status: **copy approved by the operator on 30 Dec 2026; operator confirmed keeping the current Harwood Heights address.** Ten review copies were sent to `marcin.ufniarz@savvyworker.com` via Gmail SMTP. The production scheduler is now active on both projects using Gmail/Workspace SMTP (`smtp.gmail.com:587`); the first live day-1 emails were sent to the disposable test farms. Resend remains the later transport option. Source of truth: `functions/trial_email_content.py`.
 
-The Resend account, verified sender/domain and `RESEND_API_KEY` / `EMAIL_FROM` config are still external; `EMAIL_REPLY_TO` is required and currently set to `marcin.ufniarz@savvyworker.com`. English-only for the US-first launch; Italian copy review is deferred.
+Current transport is Gmail/Workspace SMTP (`EMAIL_PROVIDER=smtp`); `EMAIL_FROM`/`SMTP_USER` and `EMAIL_REPLY_TO` are `marcin.ufniarz@savvyworker.com`. Resend is retained but not configured. English-only for the US-first launch; Italian copy review is deferred.
 
 ## Delivery rules
 
@@ -231,10 +231,10 @@ Every email ends with:
 
 In HTML the Unsubscribe text links to the signed URL; in plain text the full URL follows `Unsubscribe:`.
 
-## Before the first send
+## Send checklist
 
 - [x] Review and approve the copy in `functions/trial_email_content.py` (this document is generated from it). Approved 30 Dec 2026.
-- [ ] Decide on the postal address for the footer. The current footer uses the Harwood Heights residential address; a USPS-registered PO Box or a USPS-compliant private mailbox (CMRA) in Savvy Worker Inc.'s name is an acceptable CAN-SPAM alternative. The same address also appears in the Privacy Policy/Terms and in-app legal content.
-- [ ] Create the Resend account, verify the sending domain, and set `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO` in the project's local env file. `EMAIL_REPLY_TO` is required by the scheduler and is currently set to `marcin.ufniarz@savvyworker.com` (the same address shown in the day-7 email).
-- [ ] Redeploy `trial_email_job` after adding the env values. A live test send to an owned address is then runnable from a due trial farm.
-- [ ] Confirm the signed unsubscribe endpoint URL in `EMAIL_UNSUBSCRIBE_URL` and the secret in `EMAIL_UNSUBSCRIBE_SECRET` match the deployed function (already set and live-tested on both projects).
+- [x] Postal address: operator confirmed on 30 Dec 2026 to keep the current Harwood Heights residential address in the footer. No change.
+- [x] Gmail/Workspace SMTP configured (`EMAIL_PROVIDER=smtp`, `smtp.gmail.com:587`, `EMAIL_FROM`/`SMTP_USER` = `marcin.ufniarz@savvyworker.com`, `EMAIL_REPLY_TO` = the same monitored address, app password in gitignored env). Scheduler deployed to staging and production; manual runs logged `sent 1 across 1 farms; 0 errors`, and the test farms recorded `trialEmailSent.day1`.
+- [x] Confirm the signed unsubscribe endpoint URL in `EMAIL_UNSUBSCRIBE_URL` and the secret in `EMAIL_UNSUBSCRIBE_SECRET` match the deployed function (live-tested on both projects).
+- [ ] Later, for a Resend switch: create the Resend account, verify the sending domain, set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and a verified `EMAIL_FROM`, then redeploy `trial_email_job`.

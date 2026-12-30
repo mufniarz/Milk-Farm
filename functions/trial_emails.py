@@ -1,9 +1,14 @@
-"""Trial email sequence: Resend delivery and the six-hour scheduler."""
+"""Trial email sequence: SMTP or Resend delivery and the six-hour scheduler."""
 import datetime as dt
+import hashlib
 import json
 import os
+import smtplib
+import ssl
 import urllib.error
 import urllib.request
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, parseaddr
 
 from firebase_admin import firestore
 from firebase_functions import options, scheduler_fn
@@ -12,19 +17,23 @@ from email_unsubscribe import make_unsubscribe_url
 from trial_email_content import MILESTONES, milestone_by_key, render_trial_email
 
 TRIAL_STATUSES = ("trial", "grace", "dormant")
-REQUIRED_ENV = (
-    "RESEND_API_KEY",
+COMMON_REQUIRED_ENV = (
+    "EMAIL_PROVIDER",
     "EMAIL_FROM",
     "EMAIL_REPLY_TO",
     "EMAIL_UNSUBSCRIBE_SECRET",
     "EMAIL_UNSUBSCRIBE_URL",
     "APP_URL",
 )
+PROVIDER_REQUIRED_ENV = {
+    "smtp": ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"),
+    "resend": ("RESEND_API_KEY",),
+}
 SKIPPED_MARKER = "skipped"
 
 
 class EmailSendError(Exception):
-    """Raised when Resend rejects or cannot receive a message."""
+    """Raised when an email transport rejects or cannot receive a message."""
 
 
 def _as_utc(value):
@@ -36,17 +45,38 @@ def _as_utc(value):
 
 
 def _email_config():
-    missing = [name for name in REQUIRED_ENV if not os.environ.get(name)]
+    provider = os.environ.get("EMAIL_PROVIDER", "").strip().lower()
+    missing = [
+        name for name in COMMON_REQUIRED_ENV if not os.environ.get(name)
+    ]
+    if provider not in PROVIDER_REQUIRED_ENV:
+        if "EMAIL_PROVIDER" not in missing:
+            missing.append("EMAIL_PROVIDER")
+        return None, missing
+    missing += [
+        name for name in PROVIDER_REQUIRED_ENV[provider]
+        if not os.environ.get(name)
+    ]
     if missing:
         return None, missing
-    return {
-        "api_key": os.environ["RESEND_API_KEY"],
+    config = {
+        "provider": provider,
         "from_email": os.environ["EMAIL_FROM"],
         "reply_to": os.environ["EMAIL_REPLY_TO"],
         "app_url": os.environ["APP_URL"],
         "unsubscribe_secret": os.environ["EMAIL_UNSUBSCRIBE_SECRET"],
         "unsubscribe_base": os.environ["EMAIL_UNSUBSCRIBE_URL"],
-    }, []
+    }
+    if provider == "smtp":
+        config.update({
+            "smtp_host": os.environ["SMTP_HOST"],
+            "smtp_port": os.environ["SMTP_PORT"],
+            "smtp_user": os.environ["SMTP_USER"],
+            "smtp_password": os.environ["SMTP_PASS"],
+        })
+    elif provider == "resend":
+        config["api_key"] = os.environ["RESEND_API_KEY"]
+    return config, []
 
 
 def _first_name(user):
@@ -146,6 +176,77 @@ def _send_via_resend(
         raise EmailSendError(f"Resend request failed: {exc}") from exc
 
 
+def _build_smtp_message(
+    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
+):
+    from_name, from_addr = parseaddr(config["from_email"])
+    from_addr = from_addr or config.get("smtp_user") or ""
+    domain = (
+        from_addr.rsplit("@", 1)[-1]
+        if "@" in from_addr
+        else "rationprofit.savvyworker.com"
+    )
+    local_part = hashlib.sha256(
+        idempotency_key.encode("utf-8")
+    ).hexdigest()[:32]
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = formataddr((from_name or "RationProfit", from_addr))
+    message["To"] = to
+    message["Reply-To"] = config["reply_to"]
+    message["Date"] = formatdate(localtime=True)
+    message["Message-ID"] = f"<{local_part}@{domain}>"
+    message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+    message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    message.set_content(text_body)
+    message.add_alternative(html_body, subtype="html")
+    return message
+
+
+def _send_via_smtp(
+    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
+):
+    message = _build_smtp_message(
+        config,
+        to=to,
+        subject=subject,
+        html_body=html_body,
+        text_body=text_body,
+        idempotency_key=idempotency_key,
+        unsubscribe_url=unsubscribe_url,
+    )
+    context = ssl.create_default_context()
+    try:
+        port = int(config["smtp_port"])
+        if port == 465:
+            smtp = smtplib.SMTP_SSL(
+                config["smtp_host"], port, timeout=30, context=context
+            )
+        else:
+            smtp = smtplib.SMTP(config["smtp_host"], port, timeout=30)
+        with smtp:
+            smtp.ehlo()
+            if port != 465:
+                smtp.starttls(context=context)
+                smtp.ehlo()
+            smtp.login(config["smtp_user"], config["smtp_password"])
+            smtp.send_message(message)
+    except smtplib.SMTPAuthenticationError as exc:
+        raise EmailSendError("SMTP authentication failed.") from exc
+    except (smtplib.SMTPException, OSError, TimeoutError, ValueError) as exc:
+        raise EmailSendError(f"SMTP send failed: {exc}") from exc
+    return message["Message-ID"] or ""
+
+
+def _send_email(config, **kwargs):
+    provider = config.get("provider")
+    if provider == "smtp":
+        return _send_via_smtp(config, **kwargs)
+    if provider == "resend":
+        return _send_via_resend(config, **kwargs)
+    raise EmailSendError(f"Unsupported email provider: {provider}")
+
+
 def _process_farm(db, farm_snapshot, now, config, send_email):
     """Send the newest due milestone; mark older due milestones as skipped.
 
@@ -226,7 +327,7 @@ def _process_farm(db, farm_snapshot, now, config, send_email):
     }
 
 
-def _run_trial_email_job(db, now, config, send_email=_send_via_resend):
+def _run_trial_email_job(db, now, config, send_email=_send_email):
     """Process trial/grace/dormant farms once. Returns a summary for logs/tests."""
     sent_total = 0
     farms_seen = 0
@@ -279,7 +380,11 @@ def trial_email_job(event):
         firestore.client(), dt.datetime.now(dt.timezone.utc), config
     )
     print(
-        f"Trial email job: sent {summary['sent']} across "
+        f"Trial email job ({config['provider']}): sent {summary['sent']} across "
         f"{summary['farmsProcessed']} farms; {len(summary['errors'])} errors."
     )
+    for error in summary["errors"]:
+        print(
+            f"Trial email job error ({error['farmId']}): {error['error']}"
+        )
     return summary
