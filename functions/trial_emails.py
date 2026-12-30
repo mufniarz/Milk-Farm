@@ -206,6 +206,13 @@ def _build_smtp_message(
 def _send_via_smtp(
     config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
 ):
+    """Send through SMTP without provider-side idempotency.
+
+    The scheduler sends first and marks trialEmailSent after SMTP accepts the
+    message. A Firestore failure after SMTP acceptance can therefore produce one
+    duplicate on retry. Acceptable at launch volume; the Resend path retains its
+    Idempotency-Key.
+    """
     message = _build_smtp_message(
         config,
         to=to,
