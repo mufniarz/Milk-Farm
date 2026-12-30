@@ -174,11 +174,15 @@ of this document.
 ### Authorization and seat enforcement
 
 - Every team callable requires authentication, except the public
-  `get_invitation` preview, which requires a 256-bit invitation token. All
-  mutating callables check an active owner or farm-admin membership.
+  `get_invitation` preview, which requires a 256-bit invitation token. The
+  invitation-management callables check an active owner or farm-admin
+  membership. Invitation acceptance is validated by the invitation token plus
+  the matching authenticated email; ownership confirmation is validated by its
+  token plus the target's authenticated UID and email (and an active non-owner
+  membership).
 - Owners may invite `farmAdmin`, `consultant` or `feeder`. Farm admins may
   invite only `consultant` or `feeder`. A farm operator cannot invite `owner`;
-  ownership transfer is not implemented.
+  ownership transfer is a separate, two-step owner callable flow.
 - Farm admins can resend/cancel only consultant/feeder invitations. The
   owner-issued farm-admin invitation is read-only to them, enforced in the
   callable rather than only by hiding buttons.
@@ -244,10 +248,10 @@ of this document.
   auth stack. Invitation acceptance relies on possession of the emailed 256-bit
   link plus a matching Auth email. Revisit if email ownership assurance needs to
   increase across the app.
-- Role changes, member revocation, ownership transfer and farm deletion are not
-  implemented. They must remain callable/Admin-only writes; no client write to
-  `farmMembers` or `invitations` should be added for them. Ownership transfer
-  and deletion need their own audited, owner-only design.
+- Role changes, member revocation, ownership transfer and farm deletion were
+  not implemented in the 1A release. Role changes, revocation and ownership
+  transfer shipped in the 1B follow-up below. Farm deletion remains open and
+  must remain a callable/Admin-only, audited, owner-only design.
 
 ### Verification and deployment
 
@@ -262,3 +266,123 @@ of this document.
   invalid-token smoke test returns `NOT_FOUND`. Staging and production hosting
   include the new Team and `/accept-invite` UI. The savvy-worker dairy page's
   team-seat claims were restored in commit `396083a` and verified live.
+
+## Team-management 1B follow-up (31 December 2026)
+
+### Boundary and rules
+
+- Added explicit `allow read, write: if false` rules for top-level
+  `ownershipTransfers/{transferId}` and the farm subcollection
+  `farms/{farmId}/teamState/{docId}`. Both are Admin-SDK/callable-only.
+  `ownershipTransfers` holds one-purpose 256-bit confirmation tokens; the
+  transfer preview is public by token and all state changes are callables.
+  `teamState/main` is an internal serialization document and is never exposed.
+- `farmMembers` client writes remain false. Role changes, removal and ownership
+  transfer all use Admin SDK transactions with audit entries. No client write
+  was widened to accommodate them.
+- Rules tests are now **52/52**, including explicit read, create, update and
+  delete denials for the new server-only paths.
+
+### Role changes and removal
+
+- `update_member_role` accepts only active owner/farm-admin callers. The owner
+  can set a non-owner active member to farmAdmin/consultant/feeder; a farm admin
+  can operate only on consultants/feeders and only assign consultant/feeder.
+  Neither can change their own role, change the owner role, or target a
+  non-active member. The owner role is changed only by ownership transfer.
+- `revoke_member` accepts only active owner/farm-admin callers. The owner can
+  revoke any active non-owner except themselves; a farm admin can revoke only
+  consultants/feeders. The owner cannot be revoked through this callable, and
+  self-removal is blocked. The membership document is preserved with
+  `status: 'revoked'`, `revokedAt`/`revokedBy`; re-inviting that email
+  reactivates the same document.
+- Removing a member who is the target of a still-pending ownership transfer is
+  blocked (`Cancel the pending ownership transfer before removing this
+  member`). After the transaction commits, the downgrade seat hold is recomputed
+  immediately so a freed seat clears the hold and reapplies current-plan grants
+  where applicable.
+- If the removed member's profile active farm is the removed farm, the profile
+  is moved to another active membership or the field is cleared. This is a
+  server-owned `users/{uid}.farmId` write; a client cannot change another
+  user's profile.
+
+### Ownership transfer
+
+- `initiate_ownership_transfer` is active-owner-only and requires
+  `farms/{farmId}.ownerUid == caller` plus an active owner membership. The
+  target must be an active non-owner member with an email; one pending transfer
+  per farm. The token is 256 bits, expires after seven days, and is stored as
+  `ownershipTransfers/{token}` with farm/from/to/email/status/expiry fields.
+  Resend (owner only) extends expiry and reuses the token; cancel (owner only)
+  marks it revoked. A second pending transfer is rejected; expired pending
+  documents are marked expired when a new one is created.
+- A per-farm `teamState/main` revision is read and incremented inside the
+  initiation transaction so two concurrent initiations cannot both create a
+  pending transfer. The same document serializes seat-changing accept/revoke
+  transactions; concurrent acceptance of the last seat cannot exceed the limit.
+- `confirm_ownership_transfer` requires a signed-in account whose UID and email
+  match the transfer target. It transactionally re-reads the transfer (status
+  and expiry), the farm, both memberships, the target profile and all farm
+  memberships. It requires exactly one active owner (the current owner), the
+  target to be active and non-owner, and the farm's ownerUid to match. It then
+  swaps the old owner to farmAdmin, promotes the target to owner, updates
+  `farms/{farmId}.ownerUid`, moves the target's active farm to this farm, marks
+  the transfer accepted and writes an audit entry. Replays fail; a pending
+  transfer cannot be confirmed after cancel/expiry or after the farm/target
+  state no longer matches.
+- The emailed link goes to `/confirm-ownership?token=...`. Signed-out targets
+  are sent through `/login?returnUrl=...`; login accepts only same-app absolute
+  paths (not protocol-relative) before returning them to the confirmation page.
+  Attestation and plan/trial dates carry over with the farm; no new trial or
+  attestation is created.
+- **Billing contact handoff:** after the Firestore commit, if a Stripe customer
+  exists, `sync_billing_owner_contact` updates the Stripe customer email to the
+  new owner's account email. The farm's subscription, payment method, plan and
+  trial dates stay with the farm and carry over. Stripe failure is logged and
+  returned as a warning to the confirmation page; it does not roll back or
+  disguise the completed ownership transfer. The helper is unit-tested with
+  mocked Stripe; a farm without a Stripe customer is a no-op.
+
+### Ownership and billing residuals
+
+- No App Check or per-IP rate limiting was added to team callables.
+- Invites and transfer confirmations rely on possession of a 256-bit emailed
+  link plus a matching authenticated email. Email verification is not separately
+  enforced by the existing auth stack.
+- Ownership transfer of a trial farm changes `ownerUid`, so future schedulers
+  that resolve the owner from that field will address the new owner. Operators
+  should keep that in mind when reading trial-email evidence. The one pending
+  transfer and active-target invariants are enforced at confirm time.
+- If Stripe contact sync fails, the new owner sees a blocking warning state
+  instructing them to contact support; the Firestore transfer is complete and
+  the transfer record retains the accepted state. Support should reconcile the
+  Stripe customer email before assuming billing notices reached the new owner.
+- Farm deletion remains unimplemented and is the only remaining Phase 3 team
+  feature. It will need its own owner-only confirmation, soft-delete/restore
+  policy and hard-delete job; the 24-month dormant deletion job is separate.
+
+### Verification and deployment
+
+- Backend **174 passed**; rules **52/52**; Karma **146/146**; `npm run verify`
+  passed. The 1B tests cover role/removal permissions, self and owner
+  protection, preserved revoked documents, reactivation on re-invite, immediate
+  seat-hold release, profile active-farm cleanup, ownership request/preview,
+  one-pending enforcement, resend/cancel/expiry, confirmation role/ownerUid
+  swap, billing sync success/failure, and the pending-transfer removal guard.
+- Staging live rehearsal (31 Dec): promoted the existing team E2E member from
+  consultant to farm admin; the target's already-open browser gained the
+  Settings nav and Team controls without reload. The owner initiated a transfer
+  (`emailSent: true`); a fresh browser opened `/confirm-ownership`, clicked
+  Sign in, returned via `/login?returnUrl=...`, confirmed, and landed on the
+  dashboard. The target's open browser gained owner-only controls and the old
+  owner's open browser lost them immediately (both matched `ownerUid`). The new
+  owner removed the former owner through the UI: the roster dropped to one
+  member, the former owner's open browser lost the farm/team card and showed
+  "No farm is available", and no pending transfer remained.
+- Production 1B functions are ACTIVE and the production ruleset is
+  `767a8405-4608-414c-bcbc-5285d69a903a`; the public invalid-token ownership
+  preview returns `NOT_FOUND`, and the live `/confirm-ownership` route and bundle
+  are present. No production ownership transfer, role change or member removal
+  was performed during verification. The staging test farm is now owned by the
+  team E2E test account; the former test owner was removed from that staging
+  farm only.

@@ -632,6 +632,35 @@ test('team invitations are server-only: clients cannot read, update or delete th
   await assertFails(getDoc(doc(anonymous, 'invitations', 'token-read')));
 });
 
+test('ownership transfers and team seat state are server-only', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'ownershipTransfers', 'transfer-read'), {
+      farmId: 'f1',
+      fromUid: 'owner',
+      toUid: 'member',
+      toEmail: 'member@example.test',
+      status: 'pending',
+    });
+    await setDoc(doc(db, 'farms', 'f1', 'teamState', 'main'), {
+      teamRevision: 3,
+    });
+  });
+  const owner = dbFor('owner');
+
+  await assertFails(getDoc(doc(owner, 'ownershipTransfers', 'transfer-read')));
+  await assertFails(
+    updateDoc(doc(owner, 'ownershipTransfers', 'transfer-read'), {
+      status: 'accepted',
+    }),
+  );
+  await assertFails(deleteDoc(doc(owner, 'ownershipTransfers', 'transfer-read')));
+  await assertFails(getDoc(doc(owner, 'farms', 'f1', 'teamState', 'main')));
+  await assertFails(
+    setDoc(doc(owner, 'farms', 'f1', 'teamState', 'main'), { teamRevision: 99 }),
+  );
+});
+
 test('system config and server-only farm paths are client-write-denied', async () => {
   const owner = dbFor('owner');
   await assertFails(setDoc(doc(owner, 'system', 'featureFlags'), { phase2Billing: false }));

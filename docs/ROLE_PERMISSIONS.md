@@ -2,7 +2,9 @@
 
 **STATUS: APPROVED by product owner on 20 December 2026 (review decision A).**
 
-This document is the intended access model, not a description of current code. It is the reference for page tests and Guide copy.
+This document is the intended access model and the reference for page tests and
+Guide copy. The post-launch addenda and Team management section record the
+implemented team behavior that extends the original 11-page matrix.
 
 ## Definitions
 
@@ -28,7 +30,7 @@ This document is the intended access model, not a description of current code. I
   open Settings (owner, farm admin and consultant); feeders are still redirected
   from Settings by `operatorGuard`.
 
-## Team management (implemented 31 Dec 2026)
+## Team management (implemented 31 Dec 2026; farm deletion remains open)
 
 The Settings → Team card is the team-management surface. It is available to an
 active **owner** or **farm admin**; consultants and feeders have no Team access.
@@ -44,12 +46,12 @@ collection reads.
 | Resend or cancel a consultant/feeder invitation | Yes | Yes | No | No |
 | Accept an invitation for the invited email | Yes, if invited | Yes, if invited | Yes, if invited | Yes, if invited |
 | Switch active farm when the account has more than one active membership | Yes | Yes | Yes | Yes |
-| Change an existing member's role | Not implemented | Not implemented | No | No |
-| Revoke an active member | Not implemented | Not implemented | No | No |
-| Transfer ownership | Not implemented; owner-only by design | No | No | No |
+| Change another active member's role | Yes: farmAdmin/consultant/feeder | Yes: consultant/feeder only | No | No |
+| Remove another active member | Yes: any non-owner | Yes: consultant/feeder only | No | No |
+| Transfer ownership | Initiates to an active non-owner; target must confirm | No | No | No |
 | Delete the farm | Not implemented; owner-only by design | No | No | No |
 
-Rules enforced by the invite callables:
+Rules enforced by the team callables:
 
 - The owner role cannot be invited. An ownership transfer flow is required before
   a farm can have a different owner.
@@ -71,10 +73,29 @@ Rules enforced by the invite callables:
 - Active-farm selection is persisted in the server-owned `users/{uid}.farmId`
   through `set_active_farm`, which verifies active membership. The client listens
   to its own membership documents so role/status changes refresh the shell.
+- Role changes are owner-managed for any non-owner, and farm-admin-managed only
+  for consultants/feeders. Nobody can change their own role. The owner role is
+  never changed by the role callable; ownership transfer is the only path.
+- Removing a member sets `status: 'revoked'` and preserves the document for
+  audit. The owner cannot remove themselves or another owner; a farm admin can
+  remove only consultants/feeders. Re-inviting a revoked member reactivates the
+  same membership document. Removing a member who is the target of a pending
+  ownership transfer is blocked until that transfer is canceled. If the member's
+  active farm was the revoked farm, their profile is moved to another active
+  membership or cleared.
+- Ownership transfer is a two-step, owner-initiated flow: one pending transfer
+  per farm, a seven-day email link to the target, owner-side resend/cancel, and
+  target confirmation while signed in as the target account. Confirmation swaps
+  the old owner to farmAdmin and the target to owner in one transaction, updates
+  `farms/{farmId}.ownerUid`, moves the target's active farm to the farm and
+  writes an audit entry. If the farm has a Stripe customer, the billing contact
+  email is updated to the new owner's account email after the commit; a Stripe
+  failure is surfaced as a warning rather than a false failure.
 
-Remaining team-management work: change an existing member's role, revoke an
-active member, ownership transfer and owner-initiated farm deletion. Existing
-client rules keep all membership, invitation and role writes server-only.
+Remaining team-management work: owner-initiated farm deletion (typed-name
+confirmation, soft-delete/restore window, hard-delete job and member notice).
+Existing client rules keep all membership, invitation, transfer, team-state and
+role writes server-only.
 
 ## Intended matrix
 

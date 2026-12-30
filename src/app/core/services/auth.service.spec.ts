@@ -13,6 +13,7 @@ describe('AuthService', () => {
   let firestorePort: jasmine.SpyObj<FirebaseFirestorePort>;
   let startTrialSpy: jasmine.Spy;
   let routerNavigateSpy: jasmine.Spy;
+  let routerNavigateByUrlSpy: jasmine.Spy;
 
   const userDoc = (exists: boolean, data: any) =>
     ({ exists: () => exists, data: () => data }) as any;
@@ -33,7 +34,10 @@ describe('AuthService', () => {
         { provide: Auth, useValue: { onAuthStateChanged: (cb: any) => { cb(null); return () => {}; } } },
         { provide: Firestore, useValue: {} },
         { provide: Functions, useValue: {} },
-        { provide: Router, useValue: { navigate: jasmine.createSpy() } },
+        {
+          provide: Router,
+          useValue: { navigate: jasmine.createSpy(), navigateByUrl: jasmine.createSpy() },
+        },
         { provide: FirebaseAuthPort, useValue: authPort },
         { provide: FirebaseFirestorePort, useValue: firestorePort },
       ],
@@ -44,6 +48,7 @@ describe('AuthService', () => {
       Promise.resolve({ farmId: 'farm-u1', isNew: true, trialEndsAt: 0 }),
     );
     routerNavigateSpy = TestBed.inject(Router).navigate as jasmine.Spy;
+    routerNavigateByUrlSpy = TestBed.inject(Router).navigateByUrl as jasmine.Spy;
   });
 
   it('register creates the Auth user and calls startTrial without client Firestore writes', async () => {
@@ -155,5 +160,50 @@ describe('AuthService', () => {
     await service.signOutForInvitation();
     expect(authPort.signOut).toHaveBeenCalled();
     expect(routerNavigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('login honors a safe internal return path after sign-in', async () => {
+    authPort.signInWithEmail.and.returnValue(
+      Promise.resolve({ user: { uid: 'u2', email: 'target@example.test' } } as any),
+    );
+    await service.loginWithEmail(
+      'target@example.test',
+      'password',
+      '/confirm-ownership?token=abc',
+    );
+
+    expect(routerNavigateByUrlSpy).toHaveBeenCalledWith(
+      '/confirm-ownership?token=abc',
+    );
+    expect(routerNavigateSpy).not.toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('rejects protocol-relative post-login redirects', async () => {
+    authPort.signInWithEmail.and.returnValue(
+      Promise.resolve({ user: { uid: 'u2', email: 'target@example.test' } } as any),
+    );
+    await service.loginWithEmail(
+      'target@example.test',
+      'password',
+      '//evil.example.test/phish',
+    );
+
+    expect(routerNavigateByUrlSpy).not.toHaveBeenCalled();
+    expect(routerNavigateSpy).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('Google login honors a safe internal return path for an existing user', async () => {
+    authPort.signInWithGoogle.and.returnValue(
+      Promise.resolve({ user: { uid: 'u2', email: 'target@example.test' } } as any),
+    );
+    firestorePort.getDoc.and.returnValue(
+      Promise.resolve(userDoc(true, { farmId: 'farm-1' })),
+    );
+    await service.loginWithGoogle('/confirm-ownership?token=abc');
+
+    expect(routerNavigateByUrlSpy).toHaveBeenCalledWith(
+      '/confirm-ownership?token=abc',
+    );
+    expect(routerNavigateSpy).not.toHaveBeenCalledWith(['/dashboard']);
   });
 });

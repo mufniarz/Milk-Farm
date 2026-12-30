@@ -21,6 +21,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'confirm-ownership',
+    loadComponent: () =>
+      import('./features/team/confirm-ownership.component').then(
+        (m) => m.ConfirmOwnershipComponent,
+      ),
+  },
+  {
     path: 'register',
     canActivate: [guestGuard, trialSignupGuard],
     loadComponent: () =>

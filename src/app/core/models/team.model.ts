@@ -9,6 +9,9 @@ export interface TeamMember {
   email: string;
   role: FarmRole;
   joinedAt: number | null;
+  canChangeRole: boolean;
+  canRevoke: boolean;
+  availableRoles: TeamAssignableRole[];
 }
 
 export interface TeamInvitation {
@@ -38,6 +41,16 @@ export interface TeamData {
   callerRole: FarmRole;
   members: TeamMember[];
   invitations: TeamInvitation[];
+  pendingOwnershipTransfer: OwnershipTransfer | null;
+}
+
+export interface OwnershipTransfer {
+  id: string;
+  toUid: string;
+  toEmail: string;
+  toName: string;
+  createdAt: number | null;
+  expiresAt: number | null;
 }
 
 export interface InvitationPreview {
@@ -57,6 +70,49 @@ export interface SendInvitationResult {
   role: TeamAssignableRole;
   expiresAt: number | null;
   emailSent: boolean;
+  warning: string | null;
+}
+
+export interface UpdateMemberRoleResult {
+  uid: string;
+  role: FarmRole;
+  roleLabel: string;
+  email: string;
+  unchanged: boolean;
+}
+
+export interface RevokeMemberResult {
+  ok: boolean;
+  uid: string;
+  role: FarmRole;
+  roleLabel: string;
+  email: string;
+  seatLimitExceeded: boolean | null;
+  grantsApplied: boolean;
+}
+
+export interface OwnershipTransferPreview {
+  farmName: string;
+  fromOwnerName: string;
+  toName: string;
+  toEmail: string;
+  expiresAt: number | null;
+}
+
+export interface OwnershipTransferRequestResult {
+  transferId: string;
+  toEmail: string;
+  expiresAt: number | null;
+  emailSent: boolean;
+  warning: string | null;
+}
+
+export interface OwnershipTransferConfirmResult {
+  farmId: string;
+  farmName: string;
+  previousOwnerUid: string;
+  newOwnerUid: string;
+  billingContactSynced: boolean | null;
   warning: string | null;
 }
 

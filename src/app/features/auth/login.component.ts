@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -268,6 +268,7 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   readonly language = inject(LanguageService);
   private firestorePort = inject(FirebaseFirestorePort);
+  private route = inject(ActivatedRoute);
   signupEnabled = signal(false);
 
   email = '';
@@ -287,7 +288,11 @@ export class LoginComponent implements OnInit {
     this.error.set('');
 
     try {
-      await this.authService.loginWithEmail(this.email, this.password);
+      await this.authService.loginWithEmail(
+        this.email,
+        this.password,
+        this.returnUrl(),
+      );
     } catch (e: any) {
       this.error.set(e.message || 'Login failed');
     } finally {
@@ -309,12 +314,16 @@ export class LoginComponent implements OnInit {
     this.error.set('');
 
     try {
-      await this.authService.loginWithGoogle();
+      await this.authService.loginWithGoogle(this.returnUrl());
     } catch (e: any) {
       this.error.set(e.message || 'Google login failed');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private returnUrl(): string | undefined {
+    return this.route.snapshot.queryParamMap.get('returnUrl') ?? undefined;
   }
 
 }

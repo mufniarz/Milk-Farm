@@ -211,3 +211,47 @@ def test_checkout_session_uses_farm_currency_and_disables_adaptive_pricing(
         "cycle": "monthly",
         "checkoutSessionId": "cs_test_checkout",
     }
+
+
+def test_sync_billing_owner_contact_updates_stripe_customer_email(monkeypatch):
+    import billing as billing_mod
+    from billing import sync_billing_owner_contact
+
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"users/{uid}").set({"email": "newowner@example.test"})
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": uid})
+    DB.document(f"farms/{farm_id}/billing/account").set(
+        {"stripeCustomerId": "cus_transfer_test"}
+    )
+    calls = {}
+
+    class FakeCustomer:
+        @staticmethod
+        def modify(customer_id, **kwargs):
+            calls["customer_id"] = customer_id
+            calls.update(kwargs)
+            return {}
+
+    monkeypatch.setattr(billing_mod, "_configure_stripe", lambda: None)
+    monkeypatch.setattr(
+        billing_mod, "stripe", SimpleNamespace(Customer=FakeCustomer)
+    )
+    result = sync_billing_owner_contact(DB, farm_id, uid)
+
+    assert result == {"needed": True, "updated": True, "reason": None}
+    assert calls == {
+        "customer_id": "cus_transfer_test",
+        "email": "newowner@example.test",
+    }
+
+
+def test_sync_billing_owner_contact_is_noop_without_a_stripe_customer():
+    from billing import sync_billing_owner_contact
+
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"users/{uid}").set({"email": "newowner@example.test"})
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": uid})
+    result = sync_billing_owner_contact(DB, farm_id, uid)
+    assert result == {"needed": False, "updated": False, "reason": "no_customer"}

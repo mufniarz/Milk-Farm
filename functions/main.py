@@ -33,12 +33,19 @@ from email_unsubscribe import email_unsubscribe  # noqa: E402
 from email_preferences import set_email_preferences  # noqa: E402
 from team import (  # noqa: E402
     accept_invitation,
+    cancel_ownership_transfer,
+    confirm_ownership_transfer,
     get_invitation,
+    get_ownership_transfer,
     get_team,
+    initiate_ownership_transfer,
     resend_invitation,
+    resend_ownership_transfer,
+    revoke_member,
     revoke_invitation,
     send_invitation,
     set_active_farm,
+    update_member_role,
 )
 
 

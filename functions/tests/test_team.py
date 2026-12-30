@@ -23,12 +23,19 @@ if not firebase_admin._apps:
 import team as team_module
 from team import (
     accept_invitation,
+    cancel_ownership_transfer,
+    confirm_ownership_transfer,
     get_invitation,
+    get_ownership_transfer,
     get_team,
+    initiate_ownership_transfer,
+    resend_ownership_transfer,
+    revoke_member,
     resend_invitation,
     revoke_invitation,
     send_invitation,
     set_active_farm,
+    update_member_role,
 )
 
 DB = firestore.client()
@@ -47,6 +54,13 @@ GET_TEAM = _unwrap(get_team)
 ACCEPT = _unwrap(accept_invitation)
 PREVIEW = _unwrap(get_invitation)
 SET_ACTIVE = _unwrap(set_active_farm)
+UPDATE_ROLE = _unwrap(update_member_role)
+REVOKE_MEMBER = _unwrap(revoke_member)
+INITIATE_TRANSFER = _unwrap(initiate_ownership_transfer)
+GET_TRANSFER = _unwrap(get_ownership_transfer)
+RESEND_TRANSFER = _unwrap(resend_ownership_transfer)
+CANCEL_TRANSFER = _unwrap(cancel_ownership_transfer)
+CONFIRM_TRANSFER = _unwrap(confirm_ownership_transfer)
 
 
 class _Auth:
@@ -650,3 +664,695 @@ def test_concurrent_accepts_cannot_exceed_the_last_seat():
         if m.to_dict().get("status") == "active"
     ]
     assert len(active) == 3
+
+
+def test_owner_and_admin_role_change_permissions_and_last_owner_protection():
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Admin One"
+    )
+    consultant_uid, consultant_email = _add_member(
+        farm.farm_id, role="consultant", display_name="Consultant One"
+    )
+    feeder_uid, feeder_email = _add_member(
+        farm.farm_id, role="feeder", display_name="Feeder One"
+    )
+
+    promoted = UPDATE_ROLE(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "memberUid": consultant_uid, "role": "farmAdmin"},
+            email=farm.owner_email,
+        )
+    )
+    assert promoted["role"] == "farmAdmin"
+    assert promoted["unchanged"] is False
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{consultant_uid}"
+    ).get().to_dict()["role"] == "farmAdmin"
+    assert "team.member.role_changed" in _audit_actions(farm.farm_id)
+
+    with pytest.raises(https_fn.HttpsError) as promote_by_admin:
+        UPDATE_ROLE(
+            _Req(
+                admin_uid,
+                {"farmId": farm.farm_id, "memberUid": feeder_uid, "role": "farmAdmin"},
+                email=admin_email,
+            )
+        )
+    assert promote_by_admin.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    demoted = UPDATE_ROLE(
+        _Req(
+            admin_uid,
+            {"farmId": farm.farm_id, "memberUid": feeder_uid, "role": "consultant"},
+            email=admin_email,
+        )
+    )
+    assert demoted["role"] == "consultant"
+
+    with pytest.raises(https_fn.HttpsError) as peer_admin:
+        UPDATE_ROLE(
+            _Req(
+                admin_uid,
+                {
+                    "farmId": farm.farm_id,
+                    "memberUid": consultant_uid,
+                    "role": "feeder",
+                },
+                email=admin_email,
+            )
+        )
+    assert peer_admin.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    with pytest.raises(https_fn.HttpsError) as owner_target:
+        UPDATE_ROLE(
+            _Req(
+                admin_uid,
+                {"farmId": farm.farm_id, "memberUid": farm.owner_uid, "role": "consultant"},
+                email=admin_email,
+            )
+        )
+    assert owner_target.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    with pytest.raises(https_fn.HttpsError) as self_change:
+        UPDATE_ROLE(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "memberUid": farm.owner_uid, "role": "consultant"},
+                email=farm.owner_email,
+            )
+        )
+    assert self_change.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    with pytest.raises(https_fn.HttpsError) as owner_role:
+        UPDATE_ROLE(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "memberUid": admin_uid, "role": "owner"},
+                email=farm.owner_email,
+            )
+        )
+    assert owner_role.value.code == https_fn.FunctionsErrorCode.INVALID_ARGUMENT
+
+    revoked_uid, _ = _add_member(
+        farm.farm_id, role="consultant", status="revoked", revoked=True
+    )
+    with pytest.raises(https_fn.HttpsError) as revoked_target:
+        UPDATE_ROLE(
+            _Req(
+                farm.owner_uid,
+                {
+                    "farmId": farm.farm_id,
+                    "memberUid": revoked_uid,
+                    "role": "feeder",
+                },
+                email=farm.owner_email,
+            )
+        )
+    assert revoked_target.value.code == https_fn.FunctionsErrorCode.NOT_FOUND
+
+    # The owner can demote an admin back to consultant.
+    demoted_admin = UPDATE_ROLE(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "memberUid": admin_uid, "role": "consultant"},
+            email=farm.owner_email,
+        )
+    )
+    assert demoted_admin["role"] == "consultant"
+
+
+def test_revoke_member_permissions_preserves_document_and_releases_seat_hold():
+    farm = _seed_farm(plan="starter")
+    admin1_uid, admin1_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Admin One"
+    )
+    admin2_uid, admin2_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Admin Two"
+    )
+    admin1_before = DB.document(
+        f"farmMembers/{farm.farm_id}_{admin1_uid}"
+    ).get().to_dict()
+    DB.document(f"farms/{farm.farm_id}").update(
+        {"seatLimitExceeded": True, "featureGrants": {"all": True}}
+    )
+
+    with pytest.raises(https_fn.HttpsError) as owner_target:
+        REVOKE_MEMBER(
+            _Req(
+                admin1_uid,
+                {"farmId": farm.farm_id, "memberUid": farm.owner_uid},
+                email=admin1_email,
+            )
+        )
+    assert owner_target.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    with pytest.raises(https_fn.HttpsError) as self_remove:
+        REVOKE_MEMBER(
+            _Req(
+                admin1_uid,
+                {"farmId": farm.farm_id, "memberUid": admin1_uid},
+                email=admin1_email,
+            )
+        )
+    assert self_remove.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    with pytest.raises(https_fn.HttpsError) as peer_admin:
+        REVOKE_MEMBER(
+            _Req(
+                admin1_uid,
+                {"farmId": farm.farm_id, "memberUid": admin2_uid},
+                email=admin1_email,
+            )
+        )
+    assert peer_admin.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    with pytest.raises(https_fn.HttpsError) as owner_self:
+        REVOKE_MEMBER(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "memberUid": farm.owner_uid},
+                email=farm.owner_email,
+            )
+        )
+    assert owner_self.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    removed = REVOKE_MEMBER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "memberUid": admin1_uid},
+            email=farm.owner_email,
+        )
+    )
+    assert removed["ok"] is True
+    assert removed["seatLimitExceeded"] is False
+    assert removed["grantsApplied"] is True
+
+    admin1_after = DB.document(
+        f"farmMembers/{farm.farm_id}_{admin1_uid}"
+    ).get().to_dict()
+    assert admin1_after["status"] == "revoked"
+    assert admin1_after["role"] == "farmAdmin"
+    assert admin1_after["createdAt"] == admin1_before["createdAt"]
+    assert admin1_after["revokedBy"] == farm.owner_uid
+    assert admin1_after["revokedAt"]
+    assert DB.document(f"users/{admin1_uid}").get().to_dict()["farmId"] == ""
+    assert "team.member.revoked" in _audit_actions(farm.farm_id)
+
+    farm_after = DB.document(f"farms/{farm.farm_id}").get().to_dict()
+    assert farm_after["seatLimitExceeded"] is False
+    from billing import PLAN_GRANTS
+
+    assert farm_after["featureGrants"] == PLAN_GRANTS["starter"]
+
+    team = GET_TEAM(
+        _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+    )
+    assert team["activeSeats"] == 2
+    assert {member["uid"] for member in team["members"]} == {
+        farm.owner_uid,
+        admin2_uid,
+    }
+
+    # Farm admins may remove consultants/feeders (not other admins or owners).
+    consultant_uid, _ = _add_member(farm.farm_id, role="consultant")
+    removed_consultant = REVOKE_MEMBER(
+        _Req(
+            admin2_uid,
+            {"farmId": farm.farm_id, "memberUid": consultant_uid},
+            email=admin2_email,
+        )
+    )
+    assert removed_consultant["ok"] is True
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{consultant_uid}"
+    ).get().to_dict()["status"] == "revoked"
+
+
+def test_revoked_member_can_be_reinvited_and_reactivates_the_same_document():
+    farm = _seed_farm(plan="starter")
+    member_uid, member_email = _add_member(farm.farm_id, role="consultant")
+    original = DB.document(
+        f"farmMembers/{farm.farm_id}_{member_uid}"
+    ).get().to_dict()
+
+    REVOKE_MEMBER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "memberUid": member_uid},
+            email=farm.owner_email,
+        )
+    )
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{member_uid}"
+    ).get().to_dict()["status"] == "revoked"
+
+    invite = _send(farm, member_email, "feeder")
+    _accept(invite["invitationId"], member_uid, member_email)
+
+    reactivated = DB.document(
+        f"farmMembers/{farm.farm_id}_{member_uid}"
+    ).get().to_dict()
+    assert reactivated["status"] == "active"
+    assert reactivated["role"] == "feeder"
+    assert reactivated["createdAt"] == original["createdAt"]
+    assert "revokedAt" not in reactivated
+    assert "revokedBy" not in reactivated
+    assert len(
+        list(
+            DB.collection("farmMembers")
+            .where("farmId", "==", farm.farm_id)
+            .stream()
+        )
+    ) == 2
+
+
+def test_revoking_a_member_moves_their_active_farm_to_another_membership():
+    farm_a = _seed_farm(plan="professional")
+    farm_b = _seed_farm(plan="professional")
+    target_uid, target_email = _add_member(
+        farm_a.farm_id, role="consultant", display_name="Multi Farm Person"
+    )
+    _add_member(
+        farm_b.farm_id,
+        uid=target_uid,
+        email=target_email,
+        role="feeder",
+        display_name="Multi Farm Person",
+    )
+    DB.document(f"users/{target_uid}").update({"farmId": farm_a.farm_id})
+
+    REVOKE_MEMBER(
+        _Req(
+            farm_a.owner_uid,
+            {"farmId": farm_a.farm_id, "memberUid": target_uid},
+            email=farm_a.owner_email,
+        )
+    )
+
+    assert DB.document(f"users/{target_uid}").get().to_dict()["farmId"] == farm_b.farm_id
+    assert DB.document(
+        f"farmMembers/{farm_a.farm_id}_{target_uid}"
+    ).get().to_dict()["status"] == "revoked"
+    assert DB.document(
+        f"farmMembers/{farm_b.farm_id}_{target_uid}"
+    ).get().to_dict()["status"] == "active"
+
+
+def test_get_team_exposes_member_management_flags():
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(farm.farm_id, role="farmAdmin")
+    consultant_uid, _ = _add_member(farm.farm_id, role="consultant")
+
+    owner_view = GET_TEAM(
+        _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+    )
+    by_uid = {member["uid"]: member for member in owner_view["members"]}
+    assert by_uid[farm.owner_uid]["canChangeRole"] is False
+    assert by_uid[farm.owner_uid]["canRevoke"] is False
+    assert by_uid[admin_uid]["canChangeRole"] is True
+    assert by_uid[admin_uid]["canRevoke"] is True
+    assert by_uid[admin_uid]["availableRoles"] == [
+        "farmAdmin",
+        "consultant",
+        "feeder",
+    ]
+    assert by_uid[consultant_uid]["canChangeRole"] is True
+
+    admin_view = GET_TEAM(
+        _Req(admin_uid, {"farmId": farm.farm_id}, email=admin_email)
+    )
+    admin_by_uid = {member["uid"]: member for member in admin_view["members"]}
+    assert admin_by_uid[farm.owner_uid]["canChangeRole"] is False
+    assert admin_by_uid[admin_uid]["canChangeRole"] is False
+    assert admin_by_uid[consultant_uid]["canChangeRole"] is True
+    assert admin_by_uid[consultant_uid]["availableRoles"] == [
+        "consultant",
+        "feeder",
+    ]
+
+
+def test_ownership_transfer_request_preview_and_single_pending(fake_email):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Admin Successor"
+    )
+
+    with pytest.raises(https_fn.HttpsError) as non_owner:
+        INITIATE_TRANSFER(
+            _Req(
+                admin_uid,
+                {"farmId": farm.farm_id, "toUid": farm.owner_uid},
+                email=admin_email,
+            )
+        )
+    assert non_owner.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    with pytest.raises(https_fn.HttpsError) as self_transfer:
+        INITIATE_TRANSFER(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "toUid": farm.owner_uid},
+                email=farm.owner_email,
+            )
+        )
+    assert self_transfer.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    result = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    assert result["emailSent"] is True
+    transfer = DB.document(
+        f"ownershipTransfers/{result['transferId']}"
+    ).get().to_dict()
+    assert transfer["farmId"] == farm.farm_id
+    assert transfer["fromUid"] == farm.owner_uid
+    assert transfer["toUid"] == admin_uid
+    assert transfer["toEmail"] == admin_email.lower()
+    assert transfer["status"] == "pending"
+    assert transfer["resendCount"] == 0
+    assert "team.ownership_transfer.requested" in _audit_actions(farm.farm_id)
+
+    assert len(fake_email) == 1
+    email = fake_email[0]
+    assert email["to"] == admin_email.lower()
+    assert "ownership" in email["subject"].lower()
+    assert email["unsubscribe_url"] is None
+    assert (
+        f"https://app.example.test/confirm-ownership?token={result['transferId']}"
+        in email["html_body"]
+    )
+
+    preview = GET_TRANSFER(_Req(None, {"token": result["transferId"]}))
+    assert preview["farmName"] == "Test Farm"
+    assert preview["fromOwnerName"] == "Farm Owner"
+    assert preview["toName"] == "Admin Successor"
+    assert preview["toEmail"] == admin_email.lower()
+    assert preview["expiresAt"]
+
+    owner_team = GET_TEAM(
+        _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+    )
+    pending = owner_team["pendingOwnershipTransfer"]
+    assert pending["id"] == result["transferId"]
+    assert pending["toUid"] == admin_uid
+    assert pending["toName"] == "Admin Successor"
+    owner_team = None
+
+    admin_team = GET_TEAM(
+        _Req(admin_uid, {"farmId": farm.farm_id}, email=admin_email)
+    )
+    assert admin_team["pendingOwnershipTransfer"] is None
+
+    with pytest.raises(https_fn.HttpsError) as second_pending:
+        INITIATE_TRANSFER(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "toUid": admin_uid},
+                email=farm.owner_email,
+            )
+        )
+    assert second_pending.value.code == https_fn.FunctionsErrorCode.ALREADY_EXISTS
+    assert len(fake_email) == 1
+
+
+def test_ownership_transfer_resend_cancel_and_expiry(fake_email):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Admin Successor"
+    )
+    first = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+
+    with pytest.raises(https_fn.HttpsError) as target_resend:
+        RESEND_TRANSFER(
+            _Req(
+                admin_uid,
+                {"transferId": first["transferId"]},
+                email=admin_email,
+            )
+        )
+    assert target_resend.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    old = DB.document(
+        f"ownershipTransfers/{first['transferId']}"
+    ).get().to_dict()
+    resent = RESEND_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"transferId": first["transferId"]},
+            email=farm.owner_email,
+        )
+    )
+    assert resent["transferId"] == first["transferId"]
+    assert resent["emailSent"] is True
+    updated = DB.document(
+        f"ownershipTransfers/{first['transferId']}"
+    ).get().to_dict()
+    assert updated["resendCount"] == 1
+    assert updated["expiresAt"] > old["expiresAt"]
+    assert len(fake_email) == 2
+
+    with pytest.raises(https_fn.HttpsError) as target_cancel:
+        CANCEL_TRANSFER(
+            _Req(
+                admin_uid,
+                {"transferId": first["transferId"]},
+                email=admin_email,
+            )
+        )
+    assert target_cancel.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    canceled = CANCEL_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"transferId": first["transferId"]},
+            email=farm.owner_email,
+        )
+    )
+    assert canceled == {"ok": True}
+    assert DB.document(
+        f"ownershipTransfers/{first['transferId']}"
+    ).get().to_dict()["status"] == "revoked"
+    with pytest.raises(https_fn.HttpsError) as canceled_confirm:
+        CONFIRM_TRANSFER(
+            _Req(
+                admin_uid,
+                {"token": first["transferId"]},
+                email=admin_email,
+            )
+        )
+    assert canceled_confirm.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    second = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    DB.document(
+        f"ownershipTransfers/{second['transferId']}"
+    ).update({"expiresAt": datetime.now(timezone.utc) - timedelta(hours=1)})
+    with pytest.raises(https_fn.HttpsError) as expired_preview:
+        GET_TRANSFER(_Req(None, {"token": second["transferId"]}))
+    assert expired_preview.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    with pytest.raises(https_fn.HttpsError) as expired_resend:
+        RESEND_TRANSFER(
+            _Req(
+                farm.owner_uid,
+                {"transferId": second["transferId"]},
+                email=farm.owner_email,
+            )
+        )
+    assert expired_resend.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    third = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    assert third["transferId"] != second["transferId"]
+    assert DB.document(
+        f"ownershipTransfers/{second['transferId']}"
+    ).get().to_dict()["status"] == "expired"
+
+
+def test_ownership_transfer_confirmation_swaps_roles_and_syncs_billing(monkeypatch):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="New Owner"
+    )
+    consultant_uid, consultant_email = _add_member(
+        farm.farm_id, role="consultant", display_name="Consultant"
+    )
+    from_created = DB.document(
+        f"farmMembers/{farm.farm_id}_{farm.owner_uid}"
+    ).get().to_dict()
+    transfer = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+
+    with pytest.raises(https_fn.HttpsError) as not_target:
+        CONFIRM_TRANSFER(
+            _Req(
+                consultant_uid,
+                {"token": transfer["transferId"]},
+                email=consultant_email,
+            )
+        )
+    assert not_target.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    sync_calls = []
+
+    def fake_sync(db, farm_id, new_owner_uid):
+        sync_calls.append((farm_id, new_owner_uid))
+        return {"needed": True, "updated": True, "reason": None}
+
+    monkeypatch.setattr(team_module, "sync_billing_owner_contact", fake_sync)
+    result = CONFIRM_TRANSFER(
+        _Req(
+            admin_uid,
+            {"token": transfer["transferId"]},
+            email=admin_email,
+        )
+    )
+    assert result["farmId"] == farm.farm_id
+    assert result["previousOwnerUid"] == farm.owner_uid
+    assert result["newOwnerUid"] == admin_uid
+    assert result["billingContactSynced"] is True
+    assert result["warning"] is None
+    assert sync_calls == [(farm.farm_id, admin_uid)]
+
+    old_owner_member = DB.document(
+        f"farmMembers/{farm.farm_id}_{farm.owner_uid}"
+    ).get().to_dict()
+    new_owner_member = DB.document(
+        f"farmMembers/{farm.farm_id}_{admin_uid}"
+    ).get().to_dict()
+    assert old_owner_member["status"] == "active"
+    assert old_owner_member["role"] == "farmAdmin"
+    assert old_owner_member["createdAt"] == from_created["createdAt"]
+    assert new_owner_member["status"] == "active"
+    assert new_owner_member["role"] == "owner"
+    assert DB.document(f"farms/{farm.farm_id}").get().to_dict()["ownerUid"] == admin_uid
+    assert DB.document(f"users/{admin_uid}").get().to_dict()["farmId"] == farm.farm_id
+    accepted = DB.document(
+        f"ownershipTransfers/{transfer['transferId']}"
+    ).get().to_dict()
+    assert accepted["status"] == "accepted"
+    assert accepted["confirmedBy"] == admin_uid
+    assert "team.ownership_transferred" in _audit_actions(farm.farm_id)
+
+    new_owner_team = GET_TEAM(
+        _Req(admin_uid, {"farmId": farm.farm_id}, email=admin_email)
+    )
+    assert new_owner_team["callerRole"] == "owner"
+    assert new_owner_team["pendingOwnershipTransfer"] is None
+    owner_member = next(
+        member for member in new_owner_team["members"] if member["uid"] == admin_uid
+    )
+    assert owner_member["role"] == "owner"
+    assert owner_member["canChangeRole"] is False
+    old_owner_team = GET_TEAM(
+        _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+    )
+    assert old_owner_team["callerRole"] == "farmAdmin"
+    assert old_owner_team["pendingOwnershipTransfer"] is None
+
+    with pytest.raises(https_fn.HttpsError) as already_accepted:
+        CONFIRM_TRANSFER(
+            _Req(
+                admin_uid,
+                {"token": transfer["transferId"]},
+                email=admin_email,
+            )
+        )
+    assert already_accepted.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+
+def test_ownership_transfer_billing_sync_failure_still_transfers_and_warns(monkeypatch):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(farm.farm_id, role="farmAdmin")
+    transfer = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    monkeypatch.setattr(
+        team_module,
+        "sync_billing_owner_contact",
+        lambda db, farm_id, new_owner_uid: {
+            "needed": True,
+            "updated": False,
+            "reason": "stripe_error",
+        },
+    )
+    result = CONFIRM_TRANSFER(
+        _Req(
+            admin_uid,
+            {"token": transfer["transferId"]},
+            email=admin_email,
+        )
+    )
+    assert result["billingContactSynced"] is False
+    assert "billing contact email could not be updated" in result["warning"]
+    assert DB.document(
+        f"ownershipTransfers/{transfer['transferId']}"
+    ).get().to_dict()["status"] == "accepted"
+    assert DB.document(f"farms/{farm.farm_id}").get().to_dict()["ownerUid"] == admin_uid
+
+
+def test_pending_ownership_transfer_blocks_revoking_its_target():
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(farm.farm_id, role="farmAdmin")
+    transfer = INITIATE_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "toUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    with pytest.raises(https_fn.HttpsError) as blocked:
+        REVOKE_MEMBER(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "memberUid": admin_uid},
+                email=farm.owner_email,
+            )
+        )
+    assert blocked.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    CANCEL_TRANSFER(
+        _Req(
+            farm.owner_uid,
+            {"transferId": transfer["transferId"]},
+            email=farm.owner_email,
+        )
+    )
+    removed = REVOKE_MEMBER(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "memberUid": admin_uid},
+            email=farm.owner_email,
+        )
+    )
+    assert removed["ok"] is True

@@ -4,9 +4,14 @@ import {
   AcceptInvitationInput,
   AcceptInvitationResult,
   InvitationPreview,
+  OwnershipTransferConfirmResult,
+  OwnershipTransferPreview,
+  OwnershipTransferRequestResult,
+  RevokeMemberResult,
   SendInvitationResult,
   TeamAssignableRole,
   TeamData,
+  UpdateMemberRoleResult,
 } from '../models/team.model';
 
 export interface ResendInvitationResult {
@@ -57,6 +62,76 @@ export class TeamService {
       { ok: boolean }
     >(this.functions, 'revoke_invitation');
     await callable({ invitationId });
+  }
+
+  async updateMemberRole(
+    farmId: string,
+    memberUid: string,
+    role: TeamAssignableRole,
+  ): Promise<UpdateMemberRoleResult> {
+    const callable = httpsCallable<
+      { farmId: string; memberUid: string; role: TeamAssignableRole },
+      UpdateMemberRoleResult
+    >(this.functions, 'update_member_role');
+    return (await callable({ farmId, memberUid, role })).data;
+  }
+
+  async revokeMember(
+    farmId: string,
+    memberUid: string,
+  ): Promise<RevokeMemberResult> {
+    const callable = httpsCallable<
+      { farmId: string; memberUid: string },
+      RevokeMemberResult
+    >(this.functions, 'revoke_member');
+    return (await callable({ farmId, memberUid })).data;
+  }
+
+  async getOwnershipTransfer(token: string): Promise<OwnershipTransferPreview> {
+    const callable = httpsCallable<{ token: string }, OwnershipTransferPreview>(
+      this.functions,
+      'get_ownership_transfer',
+    );
+    return (await callable({ token })).data;
+  }
+
+  async initiateOwnershipTransfer(
+    farmId: string,
+    toUid: string,
+  ): Promise<OwnershipTransferRequestResult> {
+    const callable = httpsCallable<
+      { farmId: string; toUid: string },
+      OwnershipTransferRequestResult
+    >(this.functions, 'initiate_ownership_transfer');
+    return (await callable({ farmId, toUid })).data;
+  }
+
+  async resendOwnershipTransfer(
+    transferId: string,
+  ): Promise<OwnershipTransferRequestResult> {
+    const callable = httpsCallable<
+      { transferId: string },
+      OwnershipTransferRequestResult
+    >(this.functions, 'resend_ownership_transfer');
+    return (await callable({ transferId })).data;
+  }
+
+  async cancelOwnershipTransfer(transferId: string): Promise<void> {
+    const callable = httpsCallable<
+      { transferId: string },
+      { ok: boolean }
+    >(this.functions, 'cancel_ownership_transfer');
+    await callable({ transferId });
+  }
+
+  async confirmOwnershipTransfer(
+    token: string,
+  ): Promise<OwnershipTransferConfirmResult> {
+    const callable = httpsCallable<
+      { token: string },
+      OwnershipTransferConfirmResult
+    >(this.functions, 'confirm_ownership_transfer');
+    return (await callable({ token })).data;
   }
 
   async getInvitation(token: string): Promise<InvitationPreview> {

@@ -18,9 +18,9 @@ production has 0 external trials as of this audit.
 The three priority fixes from the first audit — subprocessor disclosure,
 pricing page and email-hash cooldown — are now shipped.
 
-Team management slice 1A (invitations, acceptance, roster and seat enforcement)
-is live in staging and production. Role changes, member revocation, ownership
-transfer and farm deletion remain open.
+Team management slices 1A and 1B (invitations, acceptance, roster and seat
+enforcement; role changes, member revocation and ownership transfer) are live in
+staging and production. Owner-initiated farm deletion remains open.
 
 A follow-up write-rule audit also found and fixed three more client-write
 gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-audit-30-dec-2026).
@@ -33,7 +33,7 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 | Operator audit/override for trial identity | Same decision: operator-only script to clear a cooldown or `trialUsedAt` for a legitimate case | No script; `scripts/` has no trial-identity tool. Cooldown records can now exist in `trialIdentityUses`. | Support cannot clear a legitimate blocked user without direct Firestore edits. |
 | One-off 7-day trial extension, audited | Phase 0 decisions | No operator script or audit trail; `trialEndsAt` is only set at creation. | Any extension is currently a manual data edit without a standard record. |
 | Cancellation winback emails (+7/+30/+90 days) | Phase 0 decisions; also cancellation-specific messaging | `trial_email_content.py` covers the 10 trial milestones only. No cancellation or winback email code. The transactional team invitation email shipped on 31 Dec 2026. Cancellation does set `cancelledAt` and moves the farm to grace, so the data exists. | Cancelled customers get no winback sequence. This is separate from the approved trial-email sequence, which is fully configured. |
-| Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails shipped 31 Dec 2026: transactional team invite with farm/role details, a 7-day signed-token link and no UID-based unsubscribe header. Cancellation emails are still absent. | Cancellation/winback messaging remains open. |
+| Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails shipped 31 Dec 2026: transactional team invite with farm/role details, a 7-day signed-token link and no UID-based unsubscribe header. An ownership-transfer confirmation email shipped in slice 1B. Cancellation emails are still absent. | Cancellation/winback messaging remains open. |
 | Self-service paid-plan upgrade/downgrade | Phase 2 exit scope: "upgrade/downgrade" | Checkout is intentionally limited to `trial`, `grace` or `dormant` farms. Active paid farms can only use the Portal, and the Portal configuration has `subscription_update` disabled. Webhooks can apply plan changes, but users cannot switch plans themselves. | Paid customers cannot self-service move between Starter and Professional. Decide whether this is deferred or is a Phase 2 gap. |
 | Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | The new `BillingStatusComponent` spec covers plan-picker/Manage-billing visibility for owner versus consultant/farmAdmin and the trial/paid branches. Checkout/portal callable calls and `hasFeature` reactivity still lack frontend specs; backend billing tests exist. | Lower residual risk on the role-gating path, but the billing UI still lacks full regression coverage. |
 
@@ -79,9 +79,10 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 - Settings also includes the personal Email preferences card for marketing
   consent via `set_email_preferences`; the global unsubscribe state is
   respected. Settings scope and the next candidates (account display name,
-  full billing-frontend coverage, remaining team management) are recorded in
+  full billing-frontend coverage, farm deletion) are recorded in
   [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md). Team invitations and the roster
-  shipped on 31 Dec 2026; see Phase 3 below.
+  shipped on 31 Dec 2026, followed by roles, removal and ownership transfer; see
+  Phase 3 below.
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.
 - Live Stripe Checkout, Customer Portal, signed webhook, plan/entitlement
@@ -117,7 +118,7 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
   grants until cancellation → grace. No separate dunning implementation is
   required by the plan as written.
 
-### Phase 3 — member management (1A shipped; remainder open)
+### Phase 3 — member management (1A and 1B shipped; farm deletion open)
 
 **Shipped 31 December 2026 — team slice 1A:**
 
@@ -163,15 +164,61 @@ production functions are ACTIVE and the production ruleset is
 `ec4d2e2d-da40-44f1-acdc-4bba4c850a06`. The dairy marketing page's now-true seat
 claims were restored in savvy-worker commit `396083a`.
 
-**Still open in Phase 3:** changing an existing member's role, revoking an
-active member, ownership transfer (owner initiates, target confirms by email)
-and owner-initiated farm deletion (typed-name confirmation, soft-delete window,
-hard-delete job and member notification). The `farmMembers` model already
-supports `invited`/`active`/`revoked`, and the acceptance path reuses a revoked
-document, but no member-role/revoke or ownership/deletion callable or UI exists
-yet. The `phase3Members` flag remains unused. The first paying team now has a
-working invitation path; the remaining team features are triggered by a team
-needing role changes/removal, an ownership handover, or self-serve deletion.
+**Shipped 31 December 2026 — team slice 1B (supersedes the preceding open
+items except farm deletion):**
+
+- **Member roles and removal:** the Settings → Team member rows now offer
+  `Change role` and `Remove`. The owner can manage any active non-owner except
+  themselves; a farm admin can manage consultants/feeders only. Role and revoke
+  callables run server-side, cannot change/remove the owner role or self, and
+  write audit entries. Removed memberships keep the document with
+  `status: 'revoked'`; re-inviting reactivates the same document. Removal frees
+  a seat and immediately recomputes the downgrade seat hold, clearing it and
+  reapplying current-plan grants when the farm now fits. A removed member's
+  profile address is moved to another active farm if one exists; otherwise the
+  active-farm field is cleared. Removing a member with a pending ownership
+  transfer is blocked until the owner cancels the transfer.
+- **Ownership transfer:** owner-only, two-step, one pending transfer per farm.
+  The owner chooses an active non-owner member in Settings, and the target
+  receives a 7-day `/confirm-ownership` email link. The target must sign in as
+  the target account; unauthenticated targets go through `/login` with a safe
+  return path. Owner-side resend reuses the token and extends expiry; cancel
+  revokes it. Confirmation atomically makes the target owner and the old owner
+  farmAdmin, changes `farms/{farmId}.ownerUid`, moves the target's active farm,
+  and writes an audit entry. The farm's plan, trial dates and billing
+  arrangements carry over. If a Stripe customer exists, its email is updated to
+  the new owner after the commit; a Stripe failure produces a warning state on
+  the confirmation page instead of hiding the completed transfer.
+- **Reactivity:** an already-open target browser gained the Settings nav and
+  Team controls as soon as the role changed; after confirm the old owner's
+  browser immediately lost owner-only controls, and after removal the old
+  owner's open browser showed no farm and no team card. Team settings reload
+  when the active role changes.
+
+**Verification and deployment (1B):** backend **174 passed**, rules **52/52**,
+Karma **146/146**, and `npm run verify` passed. Staging live rehearsal:
+promoted the existing team E2E member from consultant to farm admin (open
+target browser gained Settings without reload); owner initiated ownership
+transfer to that member (`emailSent: true`); a fresh browser opened the
+confirmation link, signed in through `/login?returnUrl=...`, returned to the
+confirmation page and confirmed; the target's open browser gained owner-only
+controls, the old owner's browser lost them immediately, and both roles agreed
+with `farms/{farmId}.ownerUid`; the new owner removed the former owner through
+the UI, leaving one member with no pending transfer and showing the removed
+owner's browser the "No farm is available" state. The staging test farm is now
+owned by the team E2E test account (credentials in the gitignored
+`.backups/team-e2e-account.json`) and the former test owner was removed. The
+Stripe billing-contact helper was covered with mocked Stripe tests; staging had
+no billing account, so no live Stripe email update was performed. All new team
+functions are ACTIVE in production; production ruleset is
+`767a8405-4608-414c-bcbc-5285d69a903a`. Production received no live ownership
+transfer or member removal during this verification.
+
+**Still open in Phase 3:** owner-initiated farm deletion (typed-name
+confirmation, soft-delete/restore window, hard-delete job and member
+notification). The 24-month dormant-deletion job is a separate unimplemented
+feature. The `phase3Members` flag remains unused. Invites, roles, removal and
+ownership transfer are now built.
 
 ### Phase 4 — shared multi-tenant
 

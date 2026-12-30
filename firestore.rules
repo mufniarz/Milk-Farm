@@ -103,6 +103,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ─── Ownership transfer requests (server-only) ─────────────────────
+    // Confirmation links carry a one-purpose token. Preview/confirm and owner
+    // management all use team callables; clients never read this collection.
+    match /ownershipTransfers/{transferId} {
+      allow read, write: if false;
+    }
+
     // ─── Farms ──────────────────────────────────────────────────────────
     match /farms/{farmId} {
       allow read: if isAuthenticated()
@@ -122,6 +129,12 @@ service cloud.firestore {
                 && request.resource.data.name.size() > 0
                 && request.resource.data.name.size() <= 100));
       allow delete: if false;
+
+      // Server-only serialization counter for seat-changing team operations
+      // and ownership-transfer initiation. Never exposed to clients.
+      match /teamState/{docId} {
+        allow read, write: if false;
+      }
 
       // ── Target overrides (callable-written, member-readable) ──
       // The document id is the nutritional category (lactating/dry/heifer),

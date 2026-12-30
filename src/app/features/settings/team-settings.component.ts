@@ -6,17 +6,22 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { TeamService, teamErrorMessage } from '../../core/services/team.service';
 import {
+  OwnershipTransfer,
   TeamAssignableRole,
   TeamData,
   TeamInvitation,
+  TeamMember,
   teamRoleKey,
 } from '../../core/models/team.model';
+import { FarmRole } from '../../core/models/user.model';
 
 /**
  * Team section in Settings. Only mounted for an active owner/farm admin; every
@@ -33,6 +38,8 @@ import {
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    MatIconModule,
+    MatMenuModule,
     MatSelectModule,
     TranslatePipe,
   ],
@@ -152,12 +159,55 @@ import {
                   </div>
                   <div class="member-email">{{ member.email }}</div>
                 </div>
-                <div class="member-meta">
-                  <span class="role-badge">{{ roleKey(member.role) | translate }}</span>
-                  @if (member.joinedAt) {
-                    <span class="joined">
-                      {{ 'TEAM.JOINED_ON' | translate: { date: (member.joinedAt | date: 'mediumDate') } }}
-                    </span>
+                <div class="member-right">
+                  <div class="member-meta">
+                    <span class="role-badge">{{ roleKey(member.role) | translate }}</span>
+                    @if (member.joinedAt) {
+                      <span class="joined">
+                        {{ 'TEAM.JOINED_ON' | translate: { date: (member.joinedAt | date: 'mediumDate') } }}
+                      </span>
+                    }
+                  </div>
+                  @if (member.canChangeRole || member.canRevoke) {
+                    <div class="member-actions">
+                      @if (member.canChangeRole) {
+                        <button
+                          mat-button
+                          type="button"
+                          class="role-menu-trigger"
+                          [matMenuTriggerFor]="memberRoleMenu"
+                          [disabled]="actionMemberUid() === member.uid"
+                          [attr.aria-label]="('TEAM.CHANGE_ROLE' | translate) + ': ' + (member.displayName || member.email)"
+                        >
+                          {{ 'TEAM.CHANGE_ROLE' | translate }}
+                          <mat-icon aria-hidden="true">expand_more</mat-icon>
+                        </button>
+                        <mat-menu #memberRoleMenu="matMenu">
+                          @for (role of member.availableRoles; track role) {
+                            @if (role !== member.role) {
+                              <button
+                                mat-menu-item
+                                type="button"
+                                (click)="changeRole(member, role)"
+                              >
+                                {{ roleKey(role) | translate }}
+                              </button>
+                            }
+                          }
+                        </mat-menu>
+                      }
+                      @if (member.canRevoke) {
+                        <button
+                          mat-button
+                          color="warn"
+                          type="button"
+                          (click)="revokeMember(member)"
+                          [disabled]="actionMemberUid() === member.uid"
+                        >
+                          {{ 'TEAM.REMOVE' | translate }}
+                        </button>
+                      }
+                    </div>
                   }
                 </div>
               </div>
@@ -209,6 +259,70 @@ import {
               }
             </div>
           }
+          @if (t.callerRole === 'owner') {
+            <h3 class="section-title">{{ 'TEAM.OWNERSHIP_TITLE' | translate }}</h3>
+            @if (t.pendingOwnershipTransfer; as transfer) {
+              <div class="transfer-box">
+                <p class="transfer-text">
+                  {{ 'TEAM.TRANSFER_PENDING' | translate: { name: transfer.toName || transfer.toEmail } }}
+                </p>
+                @if (transfer.expiresAt) {
+                  <p class="transfer-meta">
+                    {{ 'TEAM.EXPIRES_ON' | translate: { date: (transfer.expiresAt | date: 'mediumDate') } }}
+                  </p>
+                }
+                <div class="transfer-actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="resendOwnershipTransfer()"
+                    [disabled]="transferBusy()"
+                  >
+                    {{ 'TEAM.RESEND' | translate }}
+                  </button>
+                  <button
+                    mat-button
+                    color="warn"
+                    type="button"
+                    (click)="cancelOwnershipTransfer()"
+                    [disabled]="transferBusy()"
+                  >
+                    {{ 'TEAM.CANCEL_TRANSFER' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else if (transferTargets().length === 0) {
+              <p class="empty">{{ 'TEAM.OWNERSHIP_NO_TARGET' | translate }}</p>
+            } @else {
+              <p class="help">{{ 'TEAM.OWNERSHIP_HELP' | translate }}</p>
+              <div class="transfer-form">
+                <mat-form-field appearance="outline" class="transfer-select">
+                  <mat-label>{{ 'TEAM.OWNERSHIP_TARGET' | translate }}</mat-label>
+                  <mat-select
+                    id="team-transfer-target"
+                    name="transferToUid"
+                    [ngModel]="transferToUid()"
+                    (ngModelChange)="transferToUid.set($event)"
+                  >
+                    @for (member of transferTargets(); track member.uid) {
+                      <mat-option [value]="member.uid">
+                        {{ member.displayName || member.email }} · {{ roleKey(member.role) | translate }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  id="team-transfer-initiate"
+                  [disabled]="transferBusy() || !transferToUid()"
+                  (click)="initiateOwnershipTransfer()"
+                >
+                  {{ (transferBusy() ? 'TEAM.OWNERSHIP_SENDING' : 'TEAM.OWNERSHIP_INITIATE') | translate }}
+                </button>
+              </div>
+            }
+          }
           }
         }
       </mat-card-content>
@@ -238,13 +352,25 @@ import {
     .member-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 600; color: #1a1a2e; overflow-wrap: anywhere; }
     .member-email { margin-top: 2px; font-size: 12px; color: rgba(0,0,0,0.55); overflow-wrap: anywhere; }
     .you { padding: 1px 7px; border-radius: 999px; background: #e8f5ee; color: #1f5f45; font-size: 11px; font-weight: 600; }
+    .member-right { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
     .member-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; flex: 0 0 auto; }
+    .member-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+    .member-actions button { min-width: 0; padding: 0 8px; font-size: 12px; line-height: 30px; }
+    .member-actions .role-menu-trigger mat-icon { width: 16px; height: 16px; font-size: 16px; margin-left: 2px; vertical-align: middle; }
     .role-badge { display: inline-flex; padding: 2px 9px; border-radius: 999px; background: #eef3f8; color: #29435c; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .joined { font-size: 12px; color: rgba(0,0,0,0.5); white-space: nowrap; }
     .invite-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; color: rgba(0,0,0,0.55); font-size: 12px; }
     .invite-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
     .invite-actions button { min-width: 0; padding: 0 10px; font-size: 13px; line-height: 32px; }
     .owner-only { max-width: 170px; font-size: 12px; color: rgba(0,0,0,0.5); text-align: right; }
+    .transfer-box { padding: 12px 14px; border: 1px solid #e6eaf0; border-radius: 10px; background: #fbfcfe; }
+    .transfer-text { margin: 0 0 4px; color: #1a1a2e; font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .transfer-meta { margin: 0 0 8px; color: rgba(0,0,0,0.55); font-size: 12px; }
+    .transfer-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .transfer-actions button { min-width: 0; padding: 0 10px; font-size: 13px; line-height: 32px; }
+    .transfer-form { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .transfer-select { flex: 1 1 280px; min-width: 220px; }
+    .transfer-form > button { margin-top: 4px; }
     .banner { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #f5f8fb; color: #29435c; font-size: 14px; line-height: 1.45; }
     .banner p { margin: 0 0 4px; }
     .banner a { color: #1f5f45; font-weight: 600; }
@@ -254,7 +380,9 @@ import {
     .success { margin: 8px 0; color: #2e7d32; font-size: 14px; line-height: 1.4; }
     @media (max-width: 560px) {
       .member-row, .invite-row { align-items: flex-start; flex-direction: column; gap: 6px; }
+      .member-right { align-items: flex-start; justify-content: flex-start; }
       .member-meta { align-items: flex-start; text-align: left; }
+      .member-actions { margin-top: 2px; }
       .invite-actions { margin-top: 4px; }
       .owner-only { max-width: none; text-align: left; }
     }
@@ -273,6 +401,9 @@ export class TeamSettingsComponent {
   readonly inviteRole = signal<TeamAssignableRole>('consultant');
   readonly sending = signal(false);
   readonly actionInvitationId = signal('');
+  readonly actionMemberUid = signal('');
+  readonly transferToUid = signal('');
+  readonly transferBusy = signal(false);
   readonly notice = signal('');
   readonly error = signal('');
   readonly roleKey = teamRoleKey;
@@ -289,20 +420,33 @@ export class TeamSettingsComponent {
     );
   });
 
+  readonly transferTargets = computed(() => {
+    const team = this.team();
+    if (!team || team.callerRole !== 'owner') return [];
+    return team.members.filter((member) => member.role !== 'owner');
+  });
+
   private loadedFarmId = '';
+  private loadedRole: FarmRole | null = null;
+  private loadRequest = 0;
 
   constructor() {
     effect(() => {
       const farmId = this.farmContext.activeFarmId();
+      const role = this.farmContext.activeRole();
       if (!farmId) {
         this.loadedFarmId = '';
+        this.loadedRole = null;
         this.team.set(null);
+        this.transferToUid.set('');
         this.loading.set(false);
         return;
       }
-      if (farmId === this.loadedFarmId) return;
+      if (farmId === this.loadedFarmId && role === this.loadedRole) return;
       this.loadedFarmId = farmId;
+      this.loadedRole = role;
       this.team.set(null);
+      this.transferToUid.set('');
       this.notice.set('');
       this.error.set('');
       void this.load(farmId);
@@ -314,22 +458,31 @@ export class TeamSettingsComponent {
   }
 
   private async load(farmId: string): Promise<void> {
+    const request = ++this.loadRequest;
     this.loading.set(true);
     this.loadError.set(false);
     try {
       const data = await this.teamService.getTeam(farmId);
-      if (this.loadedFarmId !== farmId) return;
+      if (request !== this.loadRequest) return;
       this.team.set(data);
       if (!data.invitableRoles.includes(this.inviteRole())) {
         this.inviteRole.set(data.invitableRoles[0] ?? 'consultant');
       }
+      if (
+        !data.members.some(
+          (member) =>
+            member.uid === this.transferToUid() && member.role !== 'owner',
+        )
+      ) {
+        this.transferToUid.set('');
+      }
     } catch {
-      if (this.loadedFarmId === farmId) {
+      if (request === this.loadRequest) {
         this.team.set(null);
         this.loadError.set(true);
       }
     } finally {
-      if (this.loadedFarmId === farmId) this.loading.set(false);
+      if (request === this.loadRequest) this.loading.set(false);
     }
   }
 
@@ -417,6 +570,210 @@ export class TeamSettingsComponent {
       );
     } finally {
       this.actionInvitationId.set('');
+    }
+  }
+
+  async changeRole(
+    member: TeamMember,
+    role: TeamAssignableRole,
+  ): Promise<void> {
+    const team = this.team();
+    if (
+      !team ||
+      this.actionMemberUid() ||
+      !member.canChangeRole ||
+      role === member.role ||
+      !member.availableRoles.includes(role)
+    ) {
+      return;
+    }
+    const name = member.displayName || member.email;
+    const confirmed = window.confirm(
+      this.translate.instant('TEAM.ROLE_CHANGE_CONFIRM', {
+        name,
+        from: this.translate.instant(this.roleKey(member.role)),
+        to: this.translate.instant(this.roleKey(role)),
+      }),
+    );
+    if (!confirmed) return;
+    this.actionMemberUid.set(member.uid);
+    this.notice.set('');
+    this.error.set('');
+    try {
+      await this.teamService.updateMemberRole(
+        team.farmId,
+        member.uid,
+        role,
+      );
+      this.notice.set(
+        this.translate.instant('TEAM.ROLE_CHANGED', {
+          name,
+          role: this.translate.instant(this.roleKey(role)),
+        }),
+      );
+      await this.load(team.farmId);
+    } catch (error) {
+      this.error.set(
+        teamErrorMessage(
+          error,
+          this.translate.instant('TEAM.ROLE_CHANGE_FAILED'),
+        ),
+      );
+    } finally {
+      this.actionMemberUid.set('');
+    }
+  }
+
+  async revokeMember(member: TeamMember): Promise<void> {
+    const team = this.team();
+    if (!team || this.actionMemberUid() || !member.canRevoke) return;
+    const name = member.displayName || member.email;
+    const confirmed = window.confirm(
+      this.translate.instant('TEAM.REMOVE_CONFIRM', {
+        name,
+        farm: team.farmName,
+      }),
+    );
+    if (!confirmed) return;
+    this.actionMemberUid.set(member.uid);
+    this.notice.set('');
+    this.error.set('');
+    try {
+      const result = await this.teamService.revokeMember(
+        team.farmId,
+        member.uid,
+      );
+      this.notice.set(
+        this.translate.instant(
+          result.grantsApplied ? 'TEAM.REMOVED_HOLD_CLEARED' : 'TEAM.REMOVED',
+          { name },
+        ),
+      );
+      await this.load(team.farmId);
+    } catch (error) {
+      this.error.set(
+        teamErrorMessage(error, this.translate.instant('TEAM.REMOVE_FAILED')),
+      );
+    } finally {
+      this.actionMemberUid.set('');
+    }
+  }
+
+  private transferName(transfer: OwnershipTransfer): string {
+    return transfer.toName || transfer.toEmail;
+  }
+
+  async initiateOwnershipTransfer(): Promise<void> {
+    const team = this.team();
+    const target = this.transferTargets().find(
+      (member) => member.uid === this.transferToUid(),
+    );
+    if (
+      !team ||
+      team.callerRole !== 'owner' ||
+      team.pendingOwnershipTransfer ||
+      !target ||
+      this.transferBusy()
+    ) {
+      return;
+    }
+    const name = target.displayName || target.email;
+    const confirmed = window.confirm(
+      this.translate.instant('TEAM.OWNERSHIP_CONFIRM', {
+        farm: team.farmName,
+        name,
+      }),
+    );
+    if (!confirmed) return;
+    this.transferBusy.set(true);
+    this.notice.set('');
+    this.error.set('');
+    try {
+      const result = await this.teamService.initiateOwnershipTransfer(
+        team.farmId,
+        target.uid,
+      );
+      this.notice.set(
+        result.emailSent
+          ? this.translate.instant('TEAM.OWNERSHIP_SENT', {
+              email: result.toEmail,
+            })
+          : this.translate.instant('TEAM.OWNERSHIP_EMAIL_FAILED', {
+              email: result.toEmail,
+            }),
+      );
+      await this.load(team.farmId);
+    } catch (error) {
+      this.error.set(
+        teamErrorMessage(
+          error,
+          this.translate.instant('TEAM.OWNERSHIP_FAILED'),
+        ),
+      );
+    } finally {
+      this.transferBusy.set(false);
+    }
+  }
+
+  async resendOwnershipTransfer(): Promise<void> {
+    const team = this.team();
+    const transfer = team?.pendingOwnershipTransfer;
+    if (!team || !transfer || this.transferBusy()) return;
+    this.transferBusy.set(true);
+    this.notice.set('');
+    this.error.set('');
+    try {
+      const result = await this.teamService.resendOwnershipTransfer(transfer.id);
+      this.notice.set(
+        result.emailSent
+          ? this.translate.instant('TEAM.TRANSFER_RESENT', {
+              email: result.toEmail,
+            })
+          : this.translate.instant('TEAM.TRANSFER_RESEND_EMAIL_FAILED', {
+              email: result.toEmail,
+            }),
+      );
+      await this.load(team.farmId);
+    } catch (error) {
+      this.error.set(
+        teamErrorMessage(
+          error,
+          this.translate.instant('TEAM.TRANSFER_RESEND_FAILED'),
+        ),
+      );
+    } finally {
+      this.transferBusy.set(false);
+    }
+  }
+
+  async cancelOwnershipTransfer(): Promise<void> {
+    const team = this.team();
+    const transfer = team?.pendingOwnershipTransfer;
+    if (!team || !transfer || this.transferBusy()) return;
+    const confirmed = window.confirm(
+      this.translate.instant('TEAM.CANCEL_TRANSFER_CONFIRM', {
+        name: this.transferName(transfer),
+      }),
+    );
+    if (!confirmed) return;
+    this.transferBusy.set(true);
+    this.notice.set('');
+    this.error.set('');
+    try {
+      await this.teamService.cancelOwnershipTransfer(transfer.id);
+      this.notice.set(
+        this.translate.instant('TEAM.TRANSFER_CANCELED'),
+      );
+      await this.load(team.farmId);
+    } catch (error) {
+      this.error.set(
+        teamErrorMessage(
+          error,
+          this.translate.instant('TEAM.TRANSFER_CANCEL_FAILED'),
+        ),
+      );
+    } finally {
+      this.transferBusy.set(false);
     }
   }
 }

@@ -18,6 +18,9 @@ Design decisions (see docs/ROLE_PERMISSIONS.md):
 - Attestation is per farm (collected when the farm is created), not per user.
   Accepting an invitation never creates a trial farm or asks for a second
   attestation.
+- Owners can change roles/revoke any non-owner; farm admins can do so only for
+  consultants and feeders. Self-actions and every owner role change/revoke are
+  blocked. Ownership transfer is a separate two-step callable flow.
 """
 import datetime as dt
 import logging
@@ -29,7 +32,7 @@ from urllib.parse import quote
 from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
-from billing import SEAT_LIMITS
+from billing import SEAT_LIMITS, recompute_seat_hold, sync_billing_owner_contact
 from trial_email_content import APP_NAME, OPERATOR_FOOTER
 from trial_emails import EmailSendError, _email_config, _send_email
 
@@ -112,6 +115,22 @@ def _farm_id_from(data, key="farmId"):
     return farm_id.strip()
 
 
+def _member_uid_from(data, key="memberUid"):
+    """Read the target membership uid without allowing path traversal in doc ids."""
+    value = data.get(key)
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or "/" in value
+        or len(value.strip()) > 128
+    ):
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            f"{key} is required.",
+        )
+    return value.strip()
+
+
 def _invitation_id(data, key="invitationId"):
     value = data.get(key)
     if not isinstance(value, str) or not _TOKEN_RE.fullmatch(value.strip()):
@@ -123,6 +142,21 @@ def _invitation_id(data, key="invitationId"):
         raise _error(
             https_fn.FunctionsErrorCode.NOT_FOUND,
             "This invitation could not be found.",
+        )
+    return value.strip()
+
+
+def _transfer_id(data, key="transferId"):
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            f"{key} is required.",
+        )
+    if not _TOKEN_RE.fullmatch(value.strip()):
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "This ownership transfer could not be found.",
         )
     return value.strip()
 
@@ -151,6 +185,22 @@ def _can_manage_invitation(actor_role, invitation_role):
     if actor_role == "farmAdmin":
         return invitation_role in ("consultant", "feeder")
     return False
+
+
+def _member_management(actor_role, actor_uid, target_uid, target_role):
+    """Return (can_change_role, can_revoke, available_roles) for a target.
+
+    Owners manage every non-owner membership. Farm admins manage only
+    consultants and feeders. Nobody can manage themselves, and the owner role
+    is changed only by the ownership-transfer flow.
+    """
+    if target_uid == actor_uid or target_role == "owner":
+        return False, False, []
+    if actor_role == "owner":
+        return True, True, list(INVITABLE_ROLES)
+    if actor_role == "farmAdmin" and target_role in ("consultant", "feeder"):
+        return True, True, ["consultant", "feeder"]
+    return False, False, []
 
 
 def _is_writeable(farm, now=None):
@@ -312,6 +362,99 @@ def _send_invitation_email(
     )
 
 
+def _render_ownership_transfer_email(
+    *, farm_name, from_owner_name, target_name, email, confirm_url, expires_at
+):
+    safe_farm = escape(farm_name)
+    safe_from = escape(from_owner_name)
+    safe_target = escape(target_name or "there")
+    safe_email = escape(email)
+    safe_url = escape(confirm_url, quote=True)
+    expiry_text = expires_at.strftime("%B %d, %Y")
+    subject = f"Confirm ownership of {farm_name} on {APP_NAME}"
+    heading = f"Confirm ownership of {farm_name}"
+
+    html_body = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escape(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2933;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f2;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;padding:32px;">
+          <tr>
+            <td>
+              <div style="font-size:18px;font-weight:700;color:#14532d;margin-bottom:24px;">{APP_NAME}</div>
+              <h1 style="font-size:24px;line-height:1.25;margin:0 0 20px;color:#102a2a;">{escape(heading)}</h1>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.55;">Hi {safe_target},</p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.55;">{safe_from} has asked to transfer ownership of <strong>{safe_farm}</strong> on {APP_NAME} to you.</p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.55;">If you confirm, you'll become the farm owner and {safe_from} will become a farm admin. Owner-only controls such as billing and inviting farm admins move to you. The farm's current plan, trial dates and billing arrangements carry over.</p>
+              <p style="margin:0 0 22px;font-size:16px;line-height:1.55;">To confirm, open the link below and sign in with <strong>{safe_email}</strong>.</p>
+              <p style="margin:24px 0 0;">
+                <a href="{safe_url}" style="display:inline-block;background:#146c5a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Review and confirm ownership</a>
+              </p>
+              <p style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#52606d;">Or open this link in your browser:<br><a href="{safe_url}" style="color:#146c5a;word-break:break-all;">{safe_url}</a></p>
+              <p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#52606d;">This link expires on {escape(expiry_text)}. If you weren't expecting this email, you can ignore it. Nothing changes unless you confirm.</p>
+              <p style="margin:28px 0 0;font-size:12px;line-height:1.5;color:#7b8794;">{escape(OPERATOR_FOOTER)}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
+    text_body = (
+        f"{APP_NAME}\n\n"
+        f"{heading}\n\n"
+        f"Hi {target_name or 'there'},\n\n"
+        f"{from_owner_name} has asked to transfer ownership of {farm_name} on "
+        f"{APP_NAME} to you.\n\n"
+        "If you confirm, you'll become the farm owner and "
+        f"{from_owner_name} will become a farm admin. Owner-only controls such "
+        "as billing and inviting farm admins move to you. The farm's current "
+        "plan, trial dates and billing arrangements carry over.\n\n"
+        f"To confirm, open this link and sign in with {email}:\n"
+        f"{confirm_url}\n\n"
+        f"This link expires on {expiry_text}. If you weren't expecting this email, "
+        "you can ignore it. Nothing changes unless you confirm.\n\n"
+        f"--\n{OPERATOR_FOOTER}\n"
+    )
+    return {"subject": subject, "html": html_body, "text": text_body}
+
+
+def _send_ownership_transfer_email(
+    config, *, token, email, farm_name, from_owner_name, target_name, expires_at
+):
+    confirm_url = (
+        f"{config['app_url'].rstrip('/')}/confirm-ownership?token={quote(token, safe='')}"
+    )
+    rendered = _render_ownership_transfer_email(
+        farm_name=farm_name,
+        from_owner_name=from_owner_name or "The current owner",
+        target_name=target_name,
+        email=email,
+        confirm_url=confirm_url,
+        expires_at=expires_at,
+    )
+    return _send_email(
+        config,
+        to=email,
+        subject=rendered["subject"],
+        html_body=rendered["html"],
+        text_body=rendered["text"],
+        idempotency_key=(
+            f"rationprofit-ownership-{token}-{int(expires_at.timestamp())}"
+        ),
+        unsubscribe_url=None,
+    )
+
+
 def _invitation_error(invitation, now):
     status = invitation.get("status")
     if status == "accepted":
@@ -334,6 +477,32 @@ def _invitation_error(invitation, now):
         raise _error(
             https_fn.FunctionsErrorCode.NOT_FOUND,
             "This invitation could not be found.",
+        )
+    return expires
+
+
+def _ownership_transfer_error(transfer, now):
+    status = transfer.get("status")
+    if status == "accepted":
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This ownership transfer has already been confirmed.",
+        )
+    if status == "revoked":
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This ownership transfer has been canceled.",
+        )
+    expires = _utc(transfer.get("expiresAt"))
+    if status == "expired" or expires is None or expires <= now:
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This ownership transfer has expired. Ask the farm owner to start a new one.",
+        )
+    if status != "pending":
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "This ownership transfer could not be found.",
         )
     return expires
 
@@ -837,6 +1006,304 @@ def revoke_invitation(req: https_fn.CallableRequest):
     timeout_sec=30,
     memory=options.MemoryOption.MB_256,
 )
+def update_member_role(req: https_fn.CallableRequest):
+    """Change a non-owner member's role. Owner promotions use ownership transfer."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    member_uid = _member_uid_from(data)
+    role = data.get("role")
+    if role == "owner":
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "Ownership transfer is required to make someone the owner.",
+        )
+    if role not in INVITABLE_ROLES:
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "role must be farmAdmin, consultant or feeder.",
+        )
+
+    db = firestore.client()
+    actor_ref = _member_ref(db, farm_id, actor_uid)
+    target_ref = _member_ref(db, farm_id, member_uid)
+    profile_ref = db.collection("users").document(member_uid)
+    now = _now()
+
+    @firestore.transactional
+    def apply(transaction):
+        actor_snap = actor_ref.get(transaction=transaction)
+        actor_data = _member_data(actor_snap)
+        if (
+            not actor_snap.exists
+            or actor_data.get("status") != "active"
+            or actor_data.get("role") not in TEAM_MANAGER_ROLES
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the farm owner or a farm admin can manage the team.",
+            )
+        actor_role = actor_data.get("role")
+        if member_uid == actor_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "You cannot change your own role.",
+            )
+        target_snap = target_ref.get(transaction=transaction)
+        target = _member_data(target_snap)
+        if not target_snap.exists or target.get("status") != "active":
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This person is no longer an active member.",
+            )
+        target_role = target.get("role")
+        can_change_role, _, available_roles = _member_management(
+            actor_role, actor_uid, member_uid, target_role
+        )
+        if not can_change_role or role not in available_roles:
+            if target_role == "owner":
+                raise _error(
+                    https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                    "The farm owner's role cannot be changed here. Use ownership transfer.",
+                )
+            if actor_role == "farmAdmin":
+                raise _error(
+                    https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                    "Farm admins can only change consultants and feeders.",
+                )
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "You do not have permission to change this role.",
+            )
+        if target_role == role:
+            return {
+                "uid": member_uid,
+                "role": role,
+                "roleLabel": _role_label(role),
+                "email": "",
+                "unchanged": True,
+            }
+
+        profile_snap = profile_ref.get(transaction=transaction)
+        target_email = (
+            (profile_snap.to_dict() or {}).get("email")
+            if profile_snap.exists
+            else ""
+        )
+        transaction.update(
+            target_ref,
+            {
+                "role": role,
+                "updatedAt": now,
+                "roleChangedAt": now,
+                "roleChangedBy": actor_uid,
+            },
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.member.role_changed",
+                "farmId": farm_id,
+                "targetUid": member_uid,
+                "targetEmail": target_email or "",
+                "before": target_role,
+                "after": role,
+                "actorUid": actor_uid,
+                "actorEmail": _auth_email(req),
+                "at": now,
+            },
+        )
+        return {
+            "uid": member_uid,
+            "role": role,
+            "roleLabel": _role_label(role),
+            "email": target_email or "",
+            "unchanged": False,
+        }
+
+    return apply(db.transaction())
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=30,
+    memory=options.MemoryOption.MB_256,
+)
+def revoke_member(req: https_fn.CallableRequest):
+    """Revoke an active member, preserving the membership document for audit."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    member_uid = _member_uid_from(data)
+    db = firestore.client()
+    actor_ref = _member_ref(db, farm_id, actor_uid)
+    target_ref = _member_ref(db, farm_id, member_uid)
+    profile_ref = db.collection("users").document(member_uid)
+    team_state_ref = (
+        db.collection("farms")
+        .document(farm_id)
+        .collection("teamState")
+        .document("main")
+    )
+    now = _now()
+
+    @firestore.transactional
+    def apply(transaction):
+        actor_snap = actor_ref.get(transaction=transaction)
+        actor_data = _member_data(actor_snap)
+        if (
+            not actor_snap.exists
+            or actor_data.get("status") != "active"
+            or actor_data.get("role") not in TEAM_MANAGER_ROLES
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the farm owner or a farm admin can manage the team.",
+            )
+        actor_role = actor_data.get("role")
+        if member_uid == actor_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "You cannot remove yourself from the farm.",
+            )
+        target_snap = target_ref.get(transaction=transaction)
+        target = _member_data(target_snap)
+        if not target_snap.exists or target.get("status") != "active":
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This person is no longer an active member.",
+            )
+        target_role = target.get("role")
+        if target_role == "owner":
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "The farm owner cannot be removed.",
+            )
+        _, can_revoke, _ = _member_management(
+            actor_role, actor_uid, member_uid, target_role
+        )
+        if not can_revoke:
+            if actor_role == "farmAdmin":
+                raise _error(
+                    https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                    "Farm admins can only remove consultants and feeders.",
+                )
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "You do not have permission to remove this member.",
+            )
+
+        transfer_snaps = transaction.get(
+            db.collection("ownershipTransfers").where("farmId", "==", farm_id)
+        )
+        for transfer_snap in transfer_snaps:
+            transfer = transfer_snap.to_dict() or {}
+            if (
+                transfer.get("status") == "pending"
+                and transfer.get("toUid") == member_uid
+                and (_utc(transfer.get("expiresAt")) or now) > now
+            ):
+                raise _error(
+                    https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                    "Cancel the pending ownership transfer before removing this member.",
+                )
+
+        team_state = team_state_ref.get(transaction=transaction)
+        profile_snap = profile_ref.get(transaction=transaction)
+        target_memberships = transaction.get(
+            db.collection("farmMembers").where("uid", "==", member_uid)
+        )
+        next_active_farm_id = ""
+        for member_snap in target_memberships:
+            member_data = member_snap.to_dict() or {}
+            if (
+                member_data.get("status") == "active"
+                and member_data.get("farmId") != farm_id
+            ):
+                next_active_farm_id = str(member_data.get("farmId") or "")
+                break
+        target_email = (
+            (profile_snap.to_dict() or {}).get("email")
+            if profile_snap.exists
+            else ""
+        )
+        transaction.update(
+            target_ref,
+            {
+                "status": "revoked",
+                "revokedAt": now,
+                "revokedBy": actor_uid,
+                "updatedAt": now,
+            },
+        )
+        if (
+            profile_snap.exists
+            and (profile_snap.to_dict() or {}).get("farmId") == farm_id
+        ):
+            transaction.update(profile_ref, {"farmId": next_active_farm_id})
+        transaction.set(
+            team_state_ref,
+            {
+                "teamRevision": int(
+                    (team_state.to_dict() or {}).get("teamRevision") or 0
+                ) + 1,
+                "updatedAt": now,
+            },
+            merge=True,
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.member.revoked",
+                "farmId": farm_id,
+                "targetUid": member_uid,
+                "targetEmail": target_email or "",
+                "role": target_role,
+                "actorUid": actor_uid,
+                "actorEmail": _auth_email(req),
+                "at": now,
+            },
+        )
+        return {
+            "uid": member_uid,
+            "role": target_role,
+            "roleLabel": _role_label(target_role),
+            "email": target_email or "",
+        }
+
+    result = apply(db.transaction(max_attempts=10))
+    seat_hold = None
+    try:
+        # Removing a member can clear a downgrade seat hold immediately instead
+        # of waiting for the nightly refresh.
+        seat_hold = recompute_seat_hold(db, farm_id)
+    except Exception:
+        logger.exception(
+            "Seat hold recompute after revoking %s from %s failed",
+            member_uid,
+            farm_id,
+        )
+    result.update(
+        {
+            "ok": True,
+            "seatLimitExceeded": (
+                seat_hold.get("seatLimitExceeded") if seat_hold else None
+            ),
+            "grantsApplied": bool(seat_hold and seat_hold.get("grantsApplied")),
+        }
+    )
+    return result
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=30,
+    memory=options.MemoryOption.MB_256,
+)
 def get_team(req: https_fn.CallableRequest):
     """Return active members, pending invitations and seat state for a manager."""
     uid = _require_auth(req)
@@ -892,6 +1359,9 @@ def get_team(req: https_fn.CallableRequest):
     for member in members:
         member_uid = member.get("uid")
         profile = profiles.get(member_uid, {})
+        can_change_role, can_revoke, available_roles = _member_management(
+            actor_role, uid, member_uid, member.get("role")
+        )
         members_view.append(
             {
                 "uid": member_uid,
@@ -899,6 +1369,9 @@ def get_team(req: https_fn.CallableRequest):
                 "email": profile.get("email") or "",
                 "role": member.get("role"),
                 "joinedAt": _millis(member.get("joinedAt") or member.get("createdAt")),
+                "canChangeRole": can_change_role,
+                "canRevoke": can_revoke,
+                "availableRoles": available_roles,
             }
         )
     members_view.sort(
@@ -927,6 +1400,30 @@ def get_team(req: https_fn.CallableRequest):
         reverse=True,
     )
 
+    pending_transfer_view = None
+    if actor_role == "owner":
+        for snap in (
+            db.collection("ownershipTransfers")
+            .where("farmId", "==", farm_id)
+            .stream()
+        ):
+            transfer = snap.to_dict() or {}
+            if transfer.get("status") != "pending":
+                continue
+            expires = _utc(transfer.get("expiresAt"))
+            if expires is None or expires <= now:
+                continue
+            target_profile = profiles.get(transfer.get("toUid"), {})
+            pending_transfer_view = {
+                "id": snap.id,
+                "toUid": transfer.get("toUid") or "",
+                "toEmail": transfer.get("toEmail") or "",
+                "toName": target_profile.get("displayName") or "",
+                "createdAt": _millis(transfer.get("createdAt")),
+                "expiresAt": _millis(transfer.get("expiresAt")),
+            }
+            break
+
     limit = _seat_limit(farm.get("plan"))
     if not _is_writeable(farm, now):
         blocked_reason = "read_only"
@@ -953,6 +1450,7 @@ def get_team(req: https_fn.CallableRequest):
         "callerRole": actor_role,
         "members": members_view,
         "invitations": invitations_view,
+        "pendingOwnershipTransfer": pending_transfer_view,
     }
 
 
@@ -1029,6 +1527,13 @@ def accept_invitation(req: https_fn.CallableRequest):
                 https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
                 "This farm is read-only. The invitation can be accepted after the farm upgrades.",
             )
+        team_state_ref = (
+            db.collection("farms")
+            .document(farm_id)
+            .collection("teamState")
+            .document("main")
+        )
+        team_state = team_state_ref.get(transaction=transaction)
         member_ref = _member_ref(db, farm_id, uid)
         member_snap = member_ref.get(transaction=transaction)
         if (
@@ -1112,6 +1617,16 @@ def accept_invitation(req: https_fn.CallableRequest):
                 "updatedAt": now,
             },
         )
+        transaction.set(
+            team_state_ref,
+            {
+                "teamRevision": int(
+                    (team_state.to_dict() or {}).get("teamRevision") or 0
+                ) + 1,
+                "updatedAt": now,
+            },
+            merge=True,
+        )
         _audit(
             transaction,
             db,
@@ -1136,7 +1651,7 @@ def accept_invitation(req: https_fn.CallableRequest):
             "email": invited_email,
         }
 
-    return apply(db.transaction())
+    return apply(db.transaction(max_attempts=10))
 
 
 @https_fn.on_call(
@@ -1173,3 +1688,653 @@ def set_active_farm(req: https_fn.CallableRequest):
         return {"farmId": farm_id}
 
     return apply(db.transaction())
+
+
+# ── Ownership transfer ───────────────────────────────────────────────────────
+# Two-step and owner-initiated: the current owner creates a single pending
+# transfer, the target confirms with the emailed token. Confirming promotes the
+# target and demotes the old owner to farmAdmin in one transaction. The farm's
+# plan/billing carry over; the Stripe customer email is moved to the new owner
+# after the Firestore commit on a best-effort basis.
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=30,
+    memory=options.MemoryOption.MB_256,
+)
+def get_ownership_transfer(req: https_fn.CallableRequest):
+    """Public preview of a pending ownership transfer for /confirm-ownership."""
+    data = req.data or {}
+    token = _transfer_id(data, "token")
+    db = firestore.client()
+    transfer_snap = (
+        db.collection("ownershipTransfers").document(token).get()
+    )
+    if not transfer_snap.exists:
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "This ownership transfer could not be found.",
+        )
+    transfer = transfer_snap.to_dict() or {}
+    now = _now()
+    expires = _ownership_transfer_error(transfer, now)
+    farm_id = str(transfer.get("farmId") or "")
+    farm_snap = db.collection("farms").document(farm_id).get()
+    if not farm_snap.exists:
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "This ownership transfer could not be found.",
+        )
+    farm = farm_snap.to_dict() or {}
+    from_uid = str(transfer.get("fromUid") or "")
+    to_uid = str(transfer.get("toUid") or "")
+    from_member = _member_data(_member_ref(db, farm_id, from_uid).get())
+    to_member = _member_data(_member_ref(db, farm_id, to_uid).get())
+    if (
+        farm.get("ownerUid") != from_uid
+        or from_member.get("status") != "active"
+        or from_member.get("role") != "owner"
+        or to_member.get("status") != "active"
+        or to_member.get("role") == "owner"
+    ):
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This ownership transfer is no longer valid. Ask the farm owner to start a new one.",
+        )
+    profiles = _active_profile_names(db, [from_uid, to_uid])
+    return {
+        "farmName": str(farm.get("name") or ""),
+        "fromOwnerName": (profiles.get(from_uid) or {}).get("displayName") or "",
+        "toName": (profiles.get(to_uid) or {}).get("displayName") or "",
+        "toEmail": transfer.get("toEmail") or "",
+        "expiresAt": _millis(expires),
+    }
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=60,
+    memory=options.MemoryOption.MB_256,
+)
+def initiate_ownership_transfer(req: https_fn.CallableRequest):
+    """Owner starts a single pending transfer to an active non-owner member."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    to_uid = _member_uid_from(data, "toUid")
+    config, missing = _email_config()
+    if config is None:
+        logger.error(
+            "Ownership email is not configured; missing env vars: %s", missing
+        )
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Ownership transfer email is not configured. Contact support.",
+        )
+    db = firestore.client()
+    farm_ref = db.collection("farms").document(farm_id)
+    owner_ref = _member_ref(db, farm_id, actor_uid)
+    target_ref = _member_ref(db, farm_id, to_uid)
+    owner_profile_ref = db.collection("users").document(actor_uid)
+    target_profile_ref = db.collection("users").document(to_uid)
+    transfers_query = db.collection("ownershipTransfers").where(
+        "farmId", "==", farm_id
+    )
+    token = secrets.token_urlsafe(32)
+    transfer_ref = db.collection("ownershipTransfers").document(token)
+    team_state_ref = (
+        db.collection("farms")
+        .document(farm_id)
+        .collection("teamState")
+        .document("main")
+    )
+    now = _now()
+    expires_at = now + dt.timedelta(days=INVITATION_TTL_DAYS)
+
+    @firestore.transactional
+    def apply(transaction):
+        owner_member = _member_data(owner_ref.get(transaction=transaction))
+        if (
+            owner_member.get("status") != "active"
+            or owner_member.get("role") != "owner"
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the current farm owner can transfer ownership.",
+            )
+        farm_snap = farm_ref.get(transaction=transaction)
+        if not farm_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "Farm not found.",
+            )
+        farm = farm_snap.to_dict() or {}
+        if farm.get("ownerUid") != actor_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the current farm owner can transfer ownership.",
+            )
+        if to_uid == actor_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "You already own this farm.",
+            )
+        target_member = _member_data(target_ref.get(transaction=transaction))
+        if target_member.get("status") != "active":
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This person is no longer an active member.",
+            )
+        if target_member.get("role") == "owner":
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "That member already owns this farm.",
+            )
+        target_profile_snap = target_profile_ref.get(transaction=transaction)
+        target_profile = (
+            target_profile_snap.to_dict() if target_profile_snap.exists else {}
+        )
+        to_email = _normal_email(target_profile.get("email"))
+        if not to_email:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "That member has no email address.",
+            )
+        owner_profile_snap = owner_profile_ref.get(transaction=transaction)
+        owner_profile = (
+            owner_profile_snap.to_dict() if owner_profile_snap.exists else {}
+        )
+
+        transfer_snaps = transaction.get(transfers_query)
+        expired_refs = []
+        for snap in transfer_snaps:
+            transfer = snap.to_dict() or {}
+            if transfer.get("status") != "pending":
+                continue
+            expires = _utc(transfer.get("expiresAt"))
+            if expires is not None and expires > now:
+                raise _error(
+                    https_fn.FunctionsErrorCode.ALREADY_EXISTS,
+                    "An ownership transfer is already pending. Cancel it before starting another.",
+                )
+            expired_refs.append(snap.reference)
+
+        team_state = team_state_ref.get(transaction=transaction)
+        transaction.set(
+            transfer_ref,
+            {
+                "farmId": farm_id,
+                "fromUid": actor_uid,
+                "toUid": to_uid,
+                "toEmail": to_email,
+                "status": "pending",
+                "createdAt": now,
+                "updatedAt": now,
+                "lastSentAt": now,
+                "expiresAt": expires_at,
+                "resendCount": 0,
+            },
+        )
+        for expired_ref in expired_refs:
+            transaction.update(
+                expired_ref,
+                {"status": "expired", "updatedAt": now, "expiredAt": now},
+            )
+        transaction.set(
+            team_state_ref,
+            {
+                "teamRevision": int(
+                    (team_state.to_dict() or {}).get("teamRevision") or 0
+                ) + 1,
+                "updatedAt": now,
+            },
+            merge=True,
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.ownership_transfer.requested",
+                "farmId": farm_id,
+                "transferId": token,
+                "fromUid": actor_uid,
+                "toUid": to_uid,
+                "toEmail": to_email,
+                "actorUid": actor_uid,
+                "actorEmail": _auth_email(req),
+                "at": now,
+            },
+        )
+        return {
+            "farmName": str(farm.get("name") or ""),
+            "fromOwnerName": owner_profile.get("displayName") or "",
+            "toName": target_profile.get("displayName") or "",
+            "toEmail": to_email,
+        }
+
+    outcome = apply(db.transaction(max_attempts=10))
+    email_sent = True
+    warning = None
+    try:
+        _send_ownership_transfer_email(
+            config,
+            token=token,
+            email=outcome["toEmail"],
+            farm_name=outcome["farmName"],
+            from_owner_name=outcome["fromOwnerName"],
+            target_name=outcome["toName"],
+            expires_at=expires_at,
+        )
+    except EmailSendError:
+        email_sent = False
+        warning = (
+            "The transfer request was created, but the email could not be sent. "
+            "Use Resend in the ownership section to try again."
+        )
+        logger.exception(
+            "Ownership transfer %s was created but the email failed", token
+        )
+    return {
+        "transferId": token,
+        "toEmail": outcome["toEmail"],
+        "expiresAt": _millis(expires_at),
+        "emailSent": email_sent,
+        "warning": warning,
+    }
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=60,
+    memory=options.MemoryOption.MB_256,
+)
+def resend_ownership_transfer(req: https_fn.CallableRequest):
+    """Extend a pending transfer and send the same token again."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    transfer_id = _transfer_id(data)
+    config, missing = _email_config()
+    if config is None:
+        logger.error(
+            "Ownership email is not configured; missing env vars: %s", missing
+        )
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Ownership transfer email is not configured. Contact support.",
+        )
+    db = firestore.client()
+    transfer_ref = db.collection("ownershipTransfers").document(transfer_id)
+    now = _now()
+    expires_at = now + dt.timedelta(days=INVITATION_TTL_DAYS)
+
+    @firestore.transactional
+    def apply(transaction):
+        transfer_snap = transfer_ref.get(transaction=transaction)
+        if not transfer_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This ownership transfer could not be found.",
+            )
+        transfer = transfer_snap.to_dict() or {}
+        _ownership_transfer_error(transfer, now)
+        farm_id = str(transfer.get("farmId") or "")
+        owner_member = _member_data(
+            _member_ref(db, farm_id, actor_uid).get(transaction=transaction)
+        )
+        farm_snap = (
+            db.collection("farms").document(farm_id).get(transaction=transaction)
+        )
+        farm = farm_snap.to_dict() if farm_snap.exists else {}
+        if (
+            owner_member.get("status") != "active"
+            or owner_member.get("role") != "owner"
+            or transfer.get("fromUid") != actor_uid
+            or farm.get("ownerUid") != actor_uid
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the current farm owner can manage this transfer.",
+            )
+        owner_profile_snap = (
+            db.collection("users").document(actor_uid).get(transaction=transaction)
+        )
+        target_profile_snap = (
+            db.collection("users")
+            .document(str(transfer.get("toUid") or ""))
+            .get(transaction=transaction)
+        )
+        owner_profile = (
+            owner_profile_snap.to_dict() if owner_profile_snap.exists else {}
+        )
+        target_profile = (
+            target_profile_snap.to_dict() if target_profile_snap.exists else {}
+        )
+        transaction.update(
+            transfer_ref,
+            {
+                "status": "pending",
+                "expiresAt": expires_at,
+                "updatedAt": now,
+                "lastSentAt": now,
+                "resendCount": int(transfer.get("resendCount") or 0) + 1,
+            },
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.ownership_transfer.resent",
+                "farmId": farm_id,
+                "transferId": transfer_id,
+                "fromUid": actor_uid,
+                "toUid": transfer.get("toUid"),
+                "toEmail": transfer.get("toEmail"),
+                "actorUid": actor_uid,
+                "actorEmail": _auth_email(req),
+                "at": now,
+            },
+        )
+        return {
+            "farmName": str(farm.get("name") or ""),
+            "fromOwnerName": owner_profile.get("displayName") or "",
+            "toName": target_profile.get("displayName") or "",
+            "toEmail": transfer.get("toEmail") or "",
+        }
+
+    outcome = apply(db.transaction())
+    email_sent = True
+    warning = None
+    try:
+        _send_ownership_transfer_email(
+            config,
+            token=transfer_id,
+            email=outcome["toEmail"],
+            farm_name=outcome["farmName"],
+            from_owner_name=outcome["fromOwnerName"],
+            target_name=outcome["toName"],
+            expires_at=expires_at,
+        )
+    except EmailSendError:
+        email_sent = False
+        warning = (
+            "The transfer request was extended, but the email could not be sent. "
+            "Try Resend again later."
+        )
+        logger.exception(
+            "Ownership transfer %s was extended but the email failed", transfer_id
+        )
+    return {
+        "transferId": transfer_id,
+        "toEmail": outcome["toEmail"],
+        "expiresAt": _millis(expires_at),
+        "emailSent": email_sent,
+        "warning": warning,
+    }
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=30,
+    memory=options.MemoryOption.MB_256,
+)
+def cancel_ownership_transfer(req: https_fn.CallableRequest):
+    """Cancel a pending transfer before the target confirms it."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    transfer_id = _transfer_id(data)
+    db = firestore.client()
+    transfer_ref = db.collection("ownershipTransfers").document(transfer_id)
+    now = _now()
+
+    @firestore.transactional
+    def apply(transaction):
+        transfer_snap = transfer_ref.get(transaction=transaction)
+        if not transfer_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This ownership transfer could not be found.",
+            )
+        transfer = transfer_snap.to_dict() or {}
+        if transfer.get("status") == "accepted":
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer has already been confirmed.",
+            )
+        if transfer.get("status") == "revoked":
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer has already been canceled.",
+            )
+        if transfer.get("status") not in ("pending", "expired"):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer can no longer be canceled.",
+            )
+        farm_id = str(transfer.get("farmId") or "")
+        owner_member = _member_data(
+            _member_ref(db, farm_id, actor_uid).get(transaction=transaction)
+        )
+        farm_snap = (
+            db.collection("farms").document(farm_id).get(transaction=transaction)
+        )
+        farm = farm_snap.to_dict() if farm_snap.exists else {}
+        if (
+            owner_member.get("status") != "active"
+            or owner_member.get("role") != "owner"
+            or transfer.get("fromUid") != actor_uid
+            or farm.get("ownerUid") != actor_uid
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the current farm owner can manage this transfer.",
+            )
+        transaction.update(
+            transfer_ref,
+            {
+                "status": "revoked",
+                "revokedBy": actor_uid,
+                "revokedAt": now,
+                "updatedAt": now,
+            },
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.ownership_transfer.canceled",
+                "farmId": farm_id,
+                "transferId": transfer_id,
+                "fromUid": transfer.get("fromUid"),
+                "toUid": transfer.get("toUid"),
+                "toEmail": transfer.get("toEmail"),
+                "actorUid": actor_uid,
+                "actorEmail": _auth_email(req),
+                "at": now,
+            },
+        )
+        return {"ok": True}
+
+    return apply(db.transaction())
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=60,
+    memory=options.MemoryOption.MB_256,
+)
+def confirm_ownership_transfer(req: https_fn.CallableRequest):
+    """Target confirms; owner admin roles swap and the farm ownerUid changes."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    transfer_id = _transfer_id(data, "token")
+    auth_email = _auth_email(req)
+    if not auth_email:
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Your account has no email address. Use an email-based account to confirm this transfer.",
+        )
+    db = firestore.client()
+    transfer_ref = db.collection("ownershipTransfers").document(transfer_id)
+    now = _now()
+
+    @firestore.transactional
+    def apply(transaction):
+        transfer_snap = transfer_ref.get(transaction=transaction)
+        if not transfer_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This ownership transfer could not be found.",
+            )
+        transfer = transfer_snap.to_dict() or {}
+        _ownership_transfer_error(transfer, now)
+        if (
+            actor_uid != transfer.get("toUid")
+            or auth_email != _normal_email(transfer.get("toEmail"))
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                f"This ownership transfer is for {transfer.get('toEmail')}. Sign in with that account to confirm it.",
+            )
+        farm_id = str(transfer.get("farmId") or "")
+        from_uid = str(transfer.get("fromUid") or "")
+        farm_snap = (
+            db.collection("farms").document(farm_id).get(transaction=transaction)
+        )
+        if not farm_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "Farm not found.",
+            )
+        farm = farm_snap.to_dict() or {}
+        if farm.get("ownerUid") != from_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer is no longer valid.",
+            )
+        from_ref = _member_ref(db, farm_id, from_uid)
+        to_ref = _member_ref(db, farm_id, actor_uid)
+        from_member = _member_data(from_ref.get(transaction=transaction))
+        to_member = _member_data(to_ref.get(transaction=transaction))
+        if (
+            from_member.get("status") != "active"
+            or from_member.get("role") != "owner"
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer is no longer valid.",
+            )
+        if (
+            to_member.get("status") != "active"
+            or to_member.get("role") not in INVITABLE_ROLES
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "You must be an active non-owner member to accept ownership.",
+            )
+        user_ref = db.collection("users").document(actor_uid)
+        user_snap = user_ref.get(transaction=transaction)
+        if not user_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "User profile not found.",
+            )
+        member_snaps = transaction.get(
+            db.collection("farmMembers").where("farmId", "==", farm_id)
+        )
+        active_owners = [
+            (snap.to_dict() or {}).get("uid")
+            for snap in member_snaps
+            if (snap.to_dict() or {}).get("status") == "active"
+            and (snap.to_dict() or {}).get("role") == "owner"
+        ]
+        if active_owners != [from_uid]:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This ownership transfer is no longer valid.",
+            )
+
+        transaction.update(
+            from_ref,
+            {
+                "role": "farmAdmin",
+                "updatedAt": now,
+                "roleChangedAt": now,
+                "roleChangedBy": actor_uid,
+            },
+        )
+        transaction.update(
+            to_ref,
+            {
+                "role": "owner",
+                "updatedAt": now,
+                "roleChangedAt": now,
+                "roleChangedBy": actor_uid,
+            },
+        )
+        transaction.update(
+            db.collection("farms").document(farm_id),
+            {"ownerUid": actor_uid, "ownershipTransferredAt": now},
+        )
+        transaction.update(user_ref, {"farmId": farm_id})
+        transaction.update(
+            transfer_ref,
+            {
+                "status": "accepted",
+                "confirmedBy": actor_uid,
+                "confirmedAt": now,
+                "updatedAt": now,
+            },
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.ownership_transferred",
+                "farmId": farm_id,
+                "transferId": transfer_id,
+                "fromUid": from_uid,
+                "toUid": actor_uid,
+                "toEmail": transfer.get("toEmail"),
+                "actorUid": actor_uid,
+                "actorEmail": auth_email,
+                "at": now,
+            },
+        )
+        return {
+            "farmId": farm_id,
+            "farmName": str(farm.get("name") or ""),
+            "previousOwnerUid": from_uid,
+            "newOwnerUid": actor_uid,
+        }
+
+    outcome = apply(db.transaction(max_attempts=10))
+    billing_contact_synced = None
+    warning = None
+    try:
+        sync = sync_billing_owner_contact(db, outcome["farmId"], actor_uid) or {}
+        if sync.get("needed"):
+            billing_contact_synced = bool(sync.get("updated"))
+            if not billing_contact_synced:
+                warning = (
+                    "Ownership was transferred, but the billing contact email could not be updated. "
+                    "Contact support to finish the billing handoff."
+                )
+    except Exception:
+        billing_contact_synced = False
+        warning = (
+            "Ownership was transferred, but the billing contact email could not be updated. "
+            "Contact support to finish the billing handoff."
+        )
+        logger.exception(
+            "Billing contact sync failed after ownership transfer of %s to %s",
+            outcome["farmId"],
+            actor_uid,
+        )
+    outcome["billingContactSynced"] = billing_contact_synced
+    outcome["warning"] = warning
+    return outcome

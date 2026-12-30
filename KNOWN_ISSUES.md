@@ -119,11 +119,17 @@ grace/dormant-denial cases for each collection and recipe feed lines.
 - There is no operator-only script yet to clear a trial cooldown or
   `users/{uid}.trialUsedAt` for a legitimate exception.
 - Self-service invitations, acceptance, the team roster and seat enforcement
-  shipped on 31 Dec 2026 (team slice 1A). Remaining team management — changing
-  an existing member's role, revoking an active member, ownership transfer and
-  owner-initiated farm deletion — is not implemented yet. Membership, invitation
-  and role writes remain server-only; future team features must use
+  shipped on 31 Dec 2026 (team slice 1A), followed by role changes, member
+  revocation and two-step ownership transfer (slice 1B). Owner-initiated farm
+  deletion remains unimplemented. Membership, invitation, ownership-transfer,
+  team-state and role writes remain server-only; future team features must use
   callables/Admin SDK and must not add client writes to roles or status.
+- Ownership transfer is billing-aware but not fully self-healing: if the farm
+  has a Stripe customer, the billing contact email is updated after the
+  Firestore transfer commits. A Stripe failure leaves the transfer complete and
+  shows the new owner a warning to contact support; it does not roll back the
+  ownership change. No live ownership transfer has been performed in
+  production.
 - Marketing-consent self-service is implemented through
   `set_email_preferences` and the Settings email-preferences card. Accounts
   that used the global unsubscribe link (`trialEmailOptOutAt`) cannot re-enable

@@ -199,6 +199,44 @@ def _get_or_create_customer(db, uid, farm_id):
     return customer.id, account_ref
 
 
+def sync_billing_owner_contact(db, farm_id, new_owner_uid):
+    """Best-effort sync of the Stripe customer email after an ownership transfer.
+
+    The farm's plan/subscription/payment method stay with the farm. The new
+    owner needs to receive Stripe's receipts and billing notices, so move the
+    customer email to their account email. This runs after the Firestore
+    transfer commits; a Stripe/config failure is reported to the caller and
+    logged rather than rolling back the ownership change.
+    """
+    account_ref = (
+        db.collection("farms").document(farm_id).collection("billing").document("account")
+    )
+    account_snap = account_ref.get()
+    account = account_snap.to_dict() if account_snap.exists else {}
+    customer_id = account.get("stripeCustomerId")
+    if not customer_id:
+        return {"needed": False, "updated": False, "reason": "no_customer"}
+    user_snap = db.collection("users").document(new_owner_uid).get()
+    email = (
+        ((user_snap.to_dict() or {}).get("email") or "").strip()
+        if user_snap.exists
+        else ""
+    )
+    if not email:
+        return {"needed": True, "updated": False, "reason": "missing_email"}
+    try:
+        _configure_stripe()
+        stripe.Customer.modify(customer_id, email=email)
+    except Exception:
+        logger.exception(
+            "Could not update Stripe customer %s for farm %s after transfer",
+            customer_id,
+            farm_id,
+        )
+        return {"needed": True, "updated": False, "reason": "stripe_error"}
+    return {"needed": True, "updated": True, "reason": None}
+
+
 @https_fn.on_call(region="europe-west1", timeout_sec=30, memory=options.MemoryOption.MB_256)
 def create_checkout_session(req: https_fn.CallableRequest):
     """Create a Stripe Checkout subscription session for the owner."""

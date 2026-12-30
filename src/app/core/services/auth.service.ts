@@ -82,7 +82,11 @@ export class AuthService {
   /**
    * Sign in with email and password.
    */
-  async loginWithEmail(email: string, password: string): Promise<void> {
+  async loginWithEmail(
+    email: string,
+    password: string,
+    afterLoginPath?: string,
+  ): Promise<void> {
     const userCredential = await this.authPort.signInWithEmail(email, password);
     const firebaseUser = userCredential.user;
 
@@ -99,13 +103,13 @@ export class AuthService {
       { merge: true }
     );
 
-    this.router.navigate(['/dashboard']);
+    this.navigateAfterLogin(afterLoginPath);
   }
 
   /**
    * Sign in with Google OAuth.
    */
-  async loginWithGoogle(): Promise<void> {
+  async loginWithGoogle(afterLoginPath?: string): Promise<void> {
     const credential = await this.authPort.signInWithGoogle();
 
     // Check if user profile exists; if not, this is a new user
@@ -126,6 +130,20 @@ export class AuthService {
       return;
     }
 
+    this.navigateAfterLogin(afterLoginPath);
+  }
+
+  /** Allow only same-app absolute paths, never protocol-relative URLs. */
+  private navigateAfterLogin(afterLoginPath?: string): void {
+    const path = (afterLoginPath ?? '').trim();
+    if (
+      path.startsWith('/') &&
+      !path.startsWith('//') &&
+      !path.includes('\\')
+    ) {
+      void this.router.navigateByUrl(path);
+      return;
+    }
     this.router.navigate(['/dashboard']);
   }
 

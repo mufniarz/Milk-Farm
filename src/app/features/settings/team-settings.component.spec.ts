@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { TeamService } from '../../core/services/team.service';
 import { TeamData } from '../../core/models/team.model';
+import { FarmRole } from '../../core/models/user.model';
 import { TeamSettingsComponent } from './team-settings.component';
 
 function teamData(overrides: Partial<TeamData> = {}): TeamData {
@@ -29,6 +30,9 @@ function teamData(overrides: Partial<TeamData> = {}): TeamData {
         email: 'owner@example.test',
         role: 'owner',
         joinedAt: 1_700_000_000_000,
+        canChangeRole: false,
+        canRevoke: false,
+        availableRoles: [],
       },
       {
         uid: 'u-consultant',
@@ -36,6 +40,9 @@ function teamData(overrides: Partial<TeamData> = {}): TeamData {
         email: 'consultant@example.test',
         role: 'consultant',
         joinedAt: 1_700_100_000_000,
+        canChangeRole: true,
+        canRevoke: true,
+        availableRoles: ['farmAdmin', 'consultant', 'feeder'],
       },
     ],
     invitations: [
@@ -49,6 +56,7 @@ function teamData(overrides: Partial<TeamData> = {}): TeamData {
         canManage: true,
       },
     ],
+    pendingOwnershipTransfer: null,
     ...overrides,
   };
 }
@@ -58,6 +66,7 @@ describe('TeamSettingsComponent', () => {
   let component: TeamSettingsComponent;
   let teamService: jasmine.SpyObj<TeamService>;
   let currentUser: WritableSignal<{ uid: string; email: string } | null>;
+  let role: WritableSignal<FarmRole | null>;
 
   beforeEach(async () => {
     teamService = jasmine.createSpyObj<TeamService>('TeamService', [
@@ -67,9 +76,17 @@ describe('TeamSettingsComponent', () => {
       'revokeInvitation',
       'acceptInvitation',
       'getInvitation',
+      'updateMemberRole',
+      'revokeMember',
+      'getOwnershipTransfer',
+      'initiateOwnershipTransfer',
+      'resendOwnershipTransfer',
+      'cancelOwnershipTransfer',
+      'confirmOwnershipTransfer',
     ]);
     teamService.getTeam.and.returnValue(Promise.resolve(teamData()));
     currentUser = signal({ uid: 'u-owner', email: 'owner@example.test' });
+    role = signal<FarmRole | null>('owner');
 
     await TestBed.configureTestingModule({
       imports: [TeamSettingsComponent],
@@ -79,7 +96,7 @@ describe('TeamSettingsComponent', () => {
         { provide: TeamService, useValue: teamService },
         {
           provide: FarmContextService,
-          useValue: { activeFarmId: signal('farm-1') },
+          useValue: { activeFarmId: signal('farm-1'), activeRole: role },
         },
         {
           provide: AuthService,
@@ -101,6 +118,7 @@ describe('TeamSettingsComponent', () => {
     expect(component.team()?.seatLimit).toBe(3);
     expect(fixture.nativeElement.querySelectorAll('.member-row').length).toBe(2);
     expect(fixture.nativeElement.querySelectorAll('.invite-row').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.member-actions').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.seat-chip')).not.toBeNull();
     expect(component.canSend()).toBeFalse();
 
@@ -179,5 +197,146 @@ describe('TeamSettingsComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.invite-actions')).toBeNull();
     expect(fixture.nativeElement.querySelector('.owner-only')).not.toBeNull();
+  });
+
+  it('changes a member role after confirmation and reloads the roster', async () => {
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    teamService.updateMemberRole.and.returnValue(
+      Promise.resolve({
+        uid: 'u-consultant',
+        role: 'feeder',
+        roleLabel: 'Feeder',
+        email: 'consultant@example.test',
+        unchanged: false,
+      }),
+    );
+    const member = teamData().members[1];
+
+    await component.changeRole(member, 'feeder');
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(teamService.updateMemberRole).toHaveBeenCalledWith(
+      'farm-1',
+      'u-consultant',
+      'feeder',
+    );
+    expect(component.notice()).toBeTruthy();
+    expect(component.error()).toBe('');
+    expect(component.actionMemberUid()).toBe('');
+    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+  });
+
+  it('removes a member only after confirmation and reports a cleared seat hold', async () => {
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    const member = teamData().members[1];
+    await component.revokeMember(member);
+    expect(teamService.revokeMember).not.toHaveBeenCalled();
+
+    confirmSpy.and.returnValue(true);
+    teamService.revokeMember.and.returnValue(
+      Promise.resolve({
+        ok: true,
+        uid: 'u-consultant',
+        role: 'consultant',
+        roleLabel: 'Consultant',
+        email: 'consultant@example.test',
+        seatLimitExceeded: false,
+        grantsApplied: true,
+      }),
+    );
+    await component.revokeMember(member);
+    fixture.detectChanges();
+
+    expect(teamService.revokeMember).toHaveBeenCalledWith('farm-1', 'u-consultant');
+    expect(component.notice()).toBeTruthy();
+    expect(component.error()).toBe('');
+    expect(component.actionMemberUid()).toBe('');
+    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the ownership form to the owner and initiates a transfer', async () => {
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    teamService.initiateOwnershipTransfer.and.returnValue(
+      Promise.resolve({
+        transferId: 'transfer-1',
+        toEmail: 'consultant@example.test',
+        expiresAt: 1_700_900_000_000,
+        emailSent: true,
+        warning: null,
+      }),
+    );
+    expect(fixture.nativeElement.querySelector('#team-transfer-target')).not.toBeNull();
+    expect(component.transferTargets().length).toBe(1);
+    component.transferToUid.set('u-consultant');
+    fixture.detectChanges();
+
+    await component.initiateOwnershipTransfer();
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(teamService.initiateOwnershipTransfer).toHaveBeenCalledWith(
+      'farm-1',
+      'u-consultant',
+    );
+    expect(component.notice()).toBeTruthy();
+    expect(component.error()).toBe('');
+    expect(component.transferBusy()).toBeFalse();
+    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+  });
+
+  it('resends and cancels a pending ownership transfer', async () => {
+    const pending = teamData({
+      pendingOwnershipTransfer: {
+        id: 'transfer-1',
+        toUid: 'u-consultant',
+        toEmail: 'consultant@example.test',
+        toName: 'Consultant Person',
+        createdAt: 1_700_200_000_000,
+        expiresAt: 1_700_800_000_000,
+      },
+    });
+    teamService.getTeam.and.returnValue(Promise.resolve(pending));
+    component.team.set(pending);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.transfer-box')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#team-transfer-target')).toBeNull();
+
+    teamService.resendOwnershipTransfer.and.returnValue(
+      Promise.resolve({
+        transferId: 'transfer-1',
+        toEmail: 'consultant@example.test',
+        expiresAt: 1_700_900_000_000,
+        emailSent: true,
+        warning: null,
+      }),
+    );
+    await component.resendOwnershipTransfer();
+    expect(teamService.resendOwnershipTransfer).toHaveBeenCalledWith('transfer-1');
+    expect(component.notice()).toBeTruthy();
+
+    spyOn(window, 'confirm').and.returnValue(true);
+    teamService.cancelOwnershipTransfer.and.returnValue(Promise.resolve());
+    await component.cancelOwnershipTransfer();
+    fixture.detectChanges();
+    expect(teamService.cancelOwnershipTransfer).toHaveBeenCalledWith('transfer-1');
+    expect(component.notice()).toBeTruthy();
+    expect(component.transferBusy()).toBeFalse();
+  });
+
+  it('reloads and hides owner-only controls when the member is demoted to farm admin', async () => {
+    expect(fixture.nativeElement.querySelector('#team-transfer-target')).not.toBeNull();
+    role.set('farmAdmin');
+    teamService.getTeam.and.returnValue(
+      Promise.resolve(teamData({ callerRole: 'farmAdmin' })),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+    expect(component.team()?.callerRole).toBe('farmAdmin');
+    expect(fixture.nativeElement.querySelector('#team-transfer-target')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.transfer-box')).toBeNull();
   });
 });

@@ -67,6 +67,7 @@ describe('FarmSettingsComponent', () => {
         callerRole: 'owner',
         members: [],
         invitations: [],
+        pendingOwnershipTransfer: null,
       }),
     );
     authStub = {

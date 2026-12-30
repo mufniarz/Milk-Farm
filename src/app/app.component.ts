@@ -427,12 +427,12 @@ export class AppComponent {
   constructor() {
     this.translate.addLangs(['it', 'en']);
     this.language.init();
-    this.standaloneRoute.set(this.router.url.startsWith('/accept-invite'));
+    const isStandalone = (url: string) =>
+      url.startsWith('/accept-invite') || url.startsWith('/confirm-ownership');
+    this.standaloneRoute.set(isStandalone(this.router.url));
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        this.standaloneRoute.set(
-          event.urlAfterRedirects.startsWith('/accept-invite'),
-        );
+        this.standaloneRoute.set(isStandalone(event.urlAfterRedirects));
       }
     });
     const media = window.matchMedia('(max-width: 800px)');

@@ -16,7 +16,7 @@ removed from the dashboard.
 | Farm name | Farm | `farms/{farmId}.name`, client update limited by rules to `name` and `onboarding` | Sidebar farm label and the Settings page itself | Owner / farm admin |
 | IOFC milk price default | Farm | `farms/{farmId}.milkPricePerKg` via `set_farm_milk_price` callable (audit entry `farm.milk_price_changed`) | Default for new IOFC calculations | Owner / farm admin |
 | Email preferences | Account | `users/{uid}.marketingConsent` + `marketingConsentAt` via `set_email_preferences` callable; `trialEmailOptOutAt` is the global unsubscribe marker | Trial email scheduler (marketing milestones); Settings | Signed-in user (any role that can open Settings) |
-| Team (invitations, members, seats) | Farm | `invitations/{token}` and `farmMembers/{farmId}_{uid}` via `get_team`, `send_invitation`, `resend_invitation`, `revoke_invitation`, `accept_invitation`; membership/seat data is displayed through a callable | Roster, pending invites and seat usage in Settings; acceptance on `/accept-invite` | Owner; farm admin for consultant/feeder invitations only |
+| Team (invitations, members, seats, ownership) | Farm | `invitations/{token}`, `ownershipTransfers/{token}` and `farmMembers/{farmId}_{uid}` via team callables; membership/seat/roster data is displayed through `get_team` | Roster, pending invites, roles, seat usage and ownership transfer in Settings; acceptance on `/accept-invite`; target confirmation on `/confirm-ownership` | Owner; farm admin for consultant/feeder invitations, roles and removal only |
 
 The milk-price default was previously editable only on the IOFC page; Settings
 now exposes the same audited callable. The account-level email preferences
@@ -100,13 +100,35 @@ preference; its current scope and remaining work are in section 3.
 - **Seat limits:** Starter 3, Professional 10, Enterprise unlimited; trial and
   legacy are unlimited. These are active seats including the owner. The seat
   claim on `/pricing` and the dairy page is now backed by this implementation.
-- **Not yet implemented:** changing an existing member's role, revoking an
-  active member, ownership transfer and owner-initiated farm deletion. The
-  `farmMembers` model still supports `revoked` and the accept path can reactivate
-  a revoked document, but no member-revoke callable or UI is exposed yet.
-- **Urgency now:** the invite journey is built. The remaining work is triggered
-  by a team that needs a role changed/removed, a change of owner, or self-serve
-  farm deletion.
+- **Implemented 31 December 2026 (team slice 1B):** member rows now offer
+  `Change role` and `Remove` actions according to the caller's authority. The
+  owner can change/remove any active non-owner except themselves; a farm admin
+  can change/remove consultants and feeders only. Owners cannot remove
+  themselves, and the owner role cannot be changed by these actions. Removal
+  keeps the membership document with `status: 'revoked'`; inviting that email
+  again reactivates the same document. Removing a member frees a seat and
+  immediately clears a downgrade seat hold if the active count now fits; it
+  also moves that member's active-farm profile to another active membership or
+  clears it. Removing a pending ownership-transfer target is blocked until the
+  transfer is canceled.
+- **Ownership transfer:** owner-only. The owner sends a transfer request to an
+  active non-owner member from the Team card. One transfer may be pending per
+  farm. The target receives a seven-day email link (`/confirm-ownership`) and
+  must sign in as the target account to confirm. The owner can resend or cancel
+  while it is pending. Confirmation swaps the old owner to farmAdmin and the
+  target to owner, updates `farms/{farmId}.ownerUid`, makes the farm the target's
+  active farm and writes an audit entry. The farm's plan, trial dates and
+  billing arrangements carry over; if a Stripe customer exists, its billing
+  email is moved to the new owner's account email after the transfer commits.
+  A Stripe failure is shown to the new owner as a warning rather than hiding
+  the completed transfer.
+- **Not yet implemented:** owner-initiated farm deletion (typed-name
+  confirmation, soft-delete/restore window, hard-delete job and member
+  notification). The dormant deletion job for 24 months of inactivity is a
+  separate, still-unimplemented feature.
+- **Urgency now:** invitations, roles, removal and ownership transfer are
+  built. The remaining team-management trigger is a customer who wants the farm
+  itself deleted.
 
 ### 4. Read-only/contextual items (not editable settings)
 
@@ -125,7 +147,7 @@ preference; its current scope and remaining work are in section 3.
 
 - Notification preferences (no notification system).
 - Account deletion or self-serve data export (not implemented).
-- Farm deletion / ownership transfer (still not implemented).
+- Farm deletion (still not implemented; ownership transfer is live).
 - Units such as `$/cwt` or `$/ton` (deliberately deferred; the app uses `$/kg`).
 
 ## Suggested order
@@ -134,8 +156,8 @@ preference; its current scope and remaining work are in section 3.
    nice-to-have rather than urgent.
 2. **Full billing-frontend coverage** — checkout/portal callable paths and
    `hasFeature` reactivity; role/plan visibility is now covered.
-3. **Remaining team management** — role changes, member revocation, ownership
-   transfer and farm deletion. Invitations, acceptance, the roster and seat
-   enforcement shipped on 31 Dec 2026.
+3. **Farm deletion** — owner-initiated confirmation, soft-delete/restore window
+   and hard-delete job. Invitations, acceptance, the roster, seat enforcement,
+   role changes, member revocation and ownership transfer shipped on 31 Dec 2026.
 4. Revisit language sync and data/privacy controls when email localization and
    account deletion/export are designed.
