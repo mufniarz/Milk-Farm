@@ -804,7 +804,8 @@
   },
   "SETUP": {
     "TITLE": "Completa la configurazione della tua azienda",
-    "BODY": "Il tuo account ha bisogno di un'azienda prima di continuare.",
+    "BODY": "Un ultimo passaggio: conferma che utilizzi RationProfit per un'attività negli Stati Uniti e creeremo la tua azienda di prova di 14 giorni.",
+    "START": "Inizia la prova di 14 giorni",
     "RETRY": "Riprova",
     "FAILED": "Impossibile completare la configurazione. Riprova.",
     "SUPPORT": "Ancora problemi? Contatta l'assistenza."

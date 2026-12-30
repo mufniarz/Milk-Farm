@@ -804,7 +804,8 @@
   },
   "SETUP": {
     "TITLE": "Finish setting up your farm",
-    "BODY": "Your account needs a farm before you can continue.",
+    "BODY": "One last step: confirm you're using RationProfit for a business in the United States, and we'll create your 14-day trial farm.",
+    "START": "Start 14-day trial",
     "RETRY": "Retry",
     "FAILED": "Could not finish setup. Please try again.",
     "SUPPORT": "Still having trouble? Contact support."

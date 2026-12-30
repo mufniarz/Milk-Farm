@@ -31,7 +31,7 @@ import { LanguageService } from '../services/language.service';
           } @else {
             <button mat-flat-button color="primary" [disabled]="loading() || !usAttestation" (click)="retry()">
               @if (loading()) { <mat-spinner diameter="20"></mat-spinner> }
-              @else { {{ 'SETUP.RETRY' | translate }} }
+              @else { {{ (failed() ? 'SETUP.RETRY' : 'SETUP.START') | translate }} }
             </button>
           }
         </mat-card-content>
