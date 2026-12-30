@@ -204,3 +204,27 @@ functions/venv/bin/python scripts/compute_gate_report.py \
 `--credentials PATH` overrides either default and refuses a key whose
 `project_id` does not match `--project`. If production login fails, run
 `XDG_CONFIG_HOME="$PWD/.firebase-config" npx firebase login` and retry.
+
+## Trial email-hash cooldown (30 Dec 2026)
+
+`start_trial` now records a trial-identity document in
+`trialIdentityUses/{emailHash}` and rejects a new trial when the same
+normalized email is inside the 90-day cooldown. The email is trimmed,
+NFKC-normalized and case-folded before SHA-256; only the hash and
+`lastTrialAt` are stored. The check runs before creation and the identity
+write is included in the new-trial Firestore batch, so a failed trial commit
+does not consume the cooldown. The collection is server-only (Admin SDK); no
+client rule was added.
+
+The control is prospective from the 30 Dec 2026 deploy: trials created before
+then were not backfilled into `trialIdentityUses`. It blocks reuse of the same
+normalized email across UIDs. It does **not** block a person using genuinely
+different email addresses; per-IP throttling is still an open build-plan item.
+
+There is no operator script yet for clearing a cooldown or `users/{uid}.trialUsedAt`
+after a legitimate case. Until that tool exists, an operator must make a
+reviewed Admin SDK edit and record the justification. For a legitimate email
+cooldown exception, deleting the matching
+`trialIdentityUses/{emailHash}` document lets the user retry; deleting
+`users/{uid}.trialUsedAt` allows the same UID to start a trial again. Both are
+manual data interventions, not a supported self-service path.
