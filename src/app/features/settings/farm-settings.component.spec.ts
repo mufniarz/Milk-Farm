@@ -16,10 +16,14 @@ describe('FarmSettingsComponent', () => {
     role = signal<FarmRole | null>('owner');
     farmService = jasmine.createSpyObj<FarmService>('FarmService', [
       'getFarmName',
+      'getMilkPricePerKg',
       'updateFarmName',
+      'setMilkPricePerKg',
     ]);
     farmService.getFarmName.and.returnValue(Promise.resolve('Old Farm'));
+    farmService.getMilkPricePerKg.and.returnValue(Promise.resolve(0.52));
     farmService.updateFarmName.and.returnValue(Promise.resolve('New Farm'));
+    farmService.setMilkPricePerKg.and.returnValue(Promise.resolve());
 
     await TestBed.configureTestingModule({
       imports: [FarmSettingsComponent],
@@ -32,6 +36,7 @@ describe('FarmSettingsComponent', () => {
             activeFarmId: signal('farm-1'),
             activeRole: role,
             loading: signal(false),
+            currencySymbol: signal('$'),
           },
         },
       ],
@@ -46,6 +51,7 @@ describe('FarmSettingsComponent', () => {
 
   it('loads the current name and saves a trimmed rename', async () => {
     expect(component.farmName()).toBe('Old Farm');
+    expect(component.milkPrice()).toBe(0.52);
     expect(component.canSave()).toBeFalse();
 
     component.onNameChange('  New Farm  ');
@@ -58,6 +64,18 @@ describe('FarmSettingsComponent', () => {
     expect(component.saved()).toBeTrue();
   });
 
+  it('saves the IOFC milk price default', async () => {
+    component.onMilkPriceChange(0.55);
+    expect(component.canSaveMilkPrice()).toBeTrue();
+
+    await component.saveMilkPrice();
+    fixture.detectChanges();
+
+    expect(farmService.setMilkPricePerKg).toHaveBeenCalledWith(0.55);
+    expect(component.milkPriceSaved()).toBeTrue();
+    expect(component.milkPrice()).toBe(0.55);
+  });
+
   it('shows the name read-only for roles that cannot manage the farm', () => {
     role.set('consultant');
     fixture.detectChanges();
@@ -66,5 +84,8 @@ describe('FarmSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('#farm-name-input')).toBeNull();
     expect(fixture.nativeElement.querySelector('#farm-name-display').textContent).toContain('Old Farm');
     expect(fixture.nativeElement.querySelector('#farm-name-save')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#milk-price-input')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#milk-price-display').textContent).toContain('0.52');
+    expect(fixture.nativeElement.querySelector('#milk-price-save')).toBeNull();
   });
 });

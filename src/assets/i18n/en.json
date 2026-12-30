@@ -6,6 +6,7 @@
     "RECIPES": "Recipes",
     "LOGOUT": "Logout",
     "SETTINGS": "Settings",
+    "PRICING": "Plans & pricing",
     "TARGETS": "Targets",
     "GROUPS": "Groups",
     "INVENTORY": "Inventory",
@@ -862,7 +863,7 @@
   },
   "SETTINGS": {
     "TITLE": "Farm settings",
-    "SUBTITLE": "Manage how your farm appears in RationProfit.",
+    "SUBTITLE": "Manage your farm's identity and calculation defaults.",
     "FARM_NAME_TITLE": "Farm name",
     "FARM_NAME_HELP": "This name is shown in your sidebar and identifies your farm in RationProfit.",
     "FARM_NAME_LABEL": "Farm name",
@@ -871,7 +872,15 @@
     "SAVED": "Farm name saved.",
     "SAVE_FAILED": "Could not save the farm name. Please try again.",
     "LOAD_FAILED": "Could not load the farm settings.",
-    "READ_ONLY": "Only the farm owner or a farm admin can change the farm name.",
+    "READ_ONLY": "Only the farm owner or a farm admin can change these settings.",
+    "MILK_PRICE_TITLE": "IOFC milk price default",
+    "MILK_PRICE_HELP": "The default milk price used when starting a new IOFC calculation.",
+    "MILK_PRICE_LABEL": "Milk price ({{ currency }}/kg)",
+    "MILK_PRICE_SAVE": "Save milk price",
+    "MILK_PRICE_SAVING": "Saving...",
+    "MILK_PRICE_SAVED": "Milk price saved.",
+    "MILK_PRICE_SAVE_FAILED": "Could not save the milk price. Please try again.",
+    "MILK_PRICE_NOT_SET": "Not set",
     "NO_FARM": "No farm is available for this account."
   }
 }

@@ -6,6 +6,7 @@
     "RECIPES": "Ricette",
     "LOGOUT": "Esci",
     "SETTINGS": "Impostazioni",
+    "PRICING": "Piani e prezzi",
     "TARGETS": "Obiettivi",
     "GROUPS": "Gruppi",
     "INVENTORY": "Scorte",
@@ -862,7 +863,7 @@
   },
   "SETTINGS": {
     "TITLE": "Impostazioni azienda",
-    "SUBTITLE": "Gestisci come appare la tua azienda in RationProfit.",
+    "SUBTITLE": "Gestisci l'identità della tua azienda e i valori di calcolo predefiniti.",
     "FARM_NAME_TITLE": "Nome azienda",
     "FARM_NAME_HELP": "Questo nome viene mostrato nella barra laterale e identifica la tua azienda in RationProfit.",
     "FARM_NAME_LABEL": "Nome azienda",
@@ -871,7 +872,15 @@
     "SAVED": "Nome azienda salvato.",
     "SAVE_FAILED": "Impossibile salvare il nome azienda. Riprova.",
     "LOAD_FAILED": "Impossibile caricare le impostazioni azienda.",
-    "READ_ONLY": "Solo il titolare o un amministratore azienda può cambiare il nome azienda.",
+    "READ_ONLY": "Solo il titolare o un amministratore azienda può modificare queste impostazioni.",
+    "MILK_PRICE_TITLE": "Prezzo latte predefinito per IOFC",
+    "MILK_PRICE_HELP": "Prezzo del latte predefinito usato quando inizi un nuovo calcolo IOFC.",
+    "MILK_PRICE_LABEL": "Prezzo del latte ({{ currency }}/kg)",
+    "MILK_PRICE_SAVE": "Salva prezzo latte",
+    "MILK_PRICE_SAVING": "Salvataggio...",
+    "MILK_PRICE_SAVED": "Prezzo del latte salvato.",
+    "MILK_PRICE_SAVE_FAILED": "Impossibile salvare il prezzo del latte. Riprova.",
+    "MILK_PRICE_NOT_SET": "Non impostato",
     "NO_FARM": "Nessuna azienda disponibile per questo account."
   }
 }
