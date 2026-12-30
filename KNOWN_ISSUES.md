@@ -118,9 +118,12 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   genuinely different email.
 - There is no operator-only script yet to clear a trial cooldown or
   `users/{uid}.trialUsedAt` for a legitimate exception.
-- Self-service invitations and member management are not implemented (Phase 3).
-  Membership create/update/delete are server-only; any invitation/accept flow
-  must use callables/Admin SDK and must not add client writes to roles/status.
+- Self-service invitations, acceptance, the team roster and seat enforcement
+  shipped on 31 Dec 2026 (team slice 1A). Remaining team management — changing
+  an existing member's role, revoking an active member, ownership transfer and
+  owner-initiated farm deletion — is not implemented yet. Membership, invitation
+  and role writes remain server-only; future team features must use
+  callables/Admin SDK and must not add client writes to roles or status.
 - Marketing-consent self-service is implemented through
   `set_email_preferences` and the Settings email-preferences card. Accounts
   that used the global unsubscribe link (`trialEmailOptOutAt`) cannot re-enable

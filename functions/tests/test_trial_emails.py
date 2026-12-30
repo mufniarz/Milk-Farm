@@ -217,6 +217,30 @@ def test_resend_payload_includes_configured_reply_to():
     assert payload["reply_to"] == "reply@example.test"
 
 
+def test_transactional_email_omits_list_unsubscribe_headers():
+    """Team invitations have no account/UID, so a UID unsubscribe link is invalid."""
+    payload = _build_resend_payload(
+        CONFIG,
+        to="invitee@example.test",
+        subject="You're invited",
+        html_body="<p>Join us</p>",
+        text_body="Join us",
+    )
+    assert "headers" not in payload
+
+    message = _build_smtp_message(
+        SMTP_CONFIG,
+        to="invitee@example.test",
+        subject="You're invited",
+        html_body="<p>Join us</p>",
+        text_body="Join us",
+        idempotency_key="invite-key",
+    )
+    assert message["List-Unsubscribe"] is None
+    assert message["List-Unsubscribe-Post"] is None
+    assert message["Reply-To"] == "reply@example.test"
+
+
 class _FakeResponse:
     def __enter__(self):
         return self

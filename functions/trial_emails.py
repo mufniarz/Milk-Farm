@@ -130,7 +130,7 @@ def plan_due_milestones(farm, user, now):
 
 
 def _build_resend_payload(
-    config, *, to, subject, html_body, text_body, unsubscribe_url
+    config, *, to, subject, html_body, text_body, unsubscribe_url=None
 ):
     payload = {
         "from": config["from_email"],
@@ -138,18 +138,22 @@ def _build_resend_payload(
         "subject": subject,
         "html": html_body,
         "text": text_body,
-        "headers": {
+    }
+    # Marketing/trial-sequence sends always pass a URL. Transactional team
+    # invitations do not carry a List-Unsubscribe header: the invitee has no
+    # account or UID yet, so a UID-based unsubscribe link would be invalid.
+    if unsubscribe_url:
+        payload["headers"] = {
             "List-Unsubscribe": f"<{unsubscribe_url}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-    }
+        }
     if config.get("reply_to"):
         payload["reply_to"] = config["reply_to"]
     return payload
 
 
 def _send_via_resend(
-    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
+    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url=None
 ):
     payload = _build_resend_payload(
         config,
@@ -182,7 +186,7 @@ def _send_via_resend(
 
 
 def _build_smtp_message(
-    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
+    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url=None
 ):
     from_name, from_addr = parseaddr(config["from_email"])
     from_addr = from_addr or config.get("smtp_user") or ""
@@ -201,15 +205,18 @@ def _build_smtp_message(
     message["Reply-To"] = config["reply_to"]
     message["Date"] = formatdate(localtime=True)
     message["Message-ID"] = f"<{local_part}@{domain}>"
-    message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
-    message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    # See _build_resend_payload: invitation emails omit these headers because
+    # the recipient may not have an account and cannot have a UID-based token.
+    if unsubscribe_url:
+        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     message.set_content(text_body)
     message.add_alternative(html_body, subtype="html")
     return message
 
 
 def _send_via_smtp(
-    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url
+    config, *, to, subject, html_body, text_body, idempotency_key, unsubscribe_url=None
 ):
     """Send through SMTP without provider-side idempotency.
 

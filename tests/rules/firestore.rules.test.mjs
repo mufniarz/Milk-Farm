@@ -614,6 +614,24 @@ test('farm memberships cannot be updated or deleted by clients', async () => {
   await assertFails(deleteDoc(doc(member, 'farmMembers', 'f1_member')));
 });
 
+test('team invitations are server-only: clients cannot read, update or delete them', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'invitations', 'token-read'), {
+      farmId: 'f1',
+      email: 'invitee@example.test',
+      role: 'consultant',
+      status: 'pending',
+    });
+  });
+  const owner = dbFor('owner');
+  const anonymous = testEnv.unauthenticatedContext().firestore();
+
+  await assertFails(getDoc(doc(owner, 'invitations', 'token-read')));
+  await assertFails(updateDoc(doc(owner, 'invitations', 'token-read'), { status: 'accepted' }));
+  await assertFails(deleteDoc(doc(owner, 'invitations', 'token-read')));
+  await assertFails(getDoc(doc(anonymous, 'invitations', 'token-read')));
+});
+
 test('system config and server-only farm paths are client-write-denied', async () => {
   const owner = dbFor('owner');
   await assertFails(setDoc(doc(owner, 'system', 'featureFlags'), { phase2Billing: false }));

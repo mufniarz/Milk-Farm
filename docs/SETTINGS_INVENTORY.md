@@ -1,11 +1,12 @@
 # Settings — current scope and candidates
 
-**Audited:** 30 December 2026. The sidebar **Settings** page (`/settings`)
+**Updated:** 31 December 2026. The sidebar **Settings** page (`/settings`)
 contains farm-scoped settings editable by the owner and farm admin; consultants
 can open it directly read-only, while feeders are redirected by
 `operatorGuard`. It also contains a personal **Email preferences** card for the
-signed-in user. All signed-in users have a **Plans & pricing** sidebar link,
-which opens the billing panel on `/pricing`. The duplicate Plan panel was
+signed-in user and, for owners/farm admins, a **Team** card for invitations,
+members and seat usage. All signed-in users have a **Plans & pricing** sidebar
+link, which opens the billing panel on `/pricing`. The duplicate Plan panel was
 removed from the dashboard.
 
 ## What Settings contains now
@@ -15,11 +16,12 @@ removed from the dashboard.
 | Farm name | Farm | `farms/{farmId}.name`, client update limited by rules to `name` and `onboarding` | Sidebar farm label and the Settings page itself | Owner / farm admin |
 | IOFC milk price default | Farm | `farms/{farmId}.milkPricePerKg` via `set_farm_milk_price` callable (audit entry `farm.milk_price_changed`) | Default for new IOFC calculations | Owner / farm admin |
 | Email preferences | Account | `users/{uid}.marketingConsent` + `marketingConsentAt` via `set_email_preferences` callable; `trialEmailOptOutAt` is the global unsubscribe marker | Trial email scheduler (marketing milestones); Settings | Signed-in user (any role that can open Settings) |
+| Team (invitations, members, seats) | Farm | `invitations/{token}` and `farmMembers/{farmId}_{uid}` via `get_team`, `send_invitation`, `resend_invitation`, `revoke_invitation`, `accept_invitation`; membership/seat data is displayed through a callable | Roster, pending invites and seat usage in Settings; acceptance on `/accept-invite` | Owner; farm admin for consultant/feeder invitations only |
 
-These are the only existing farm-level settings with a backing store today.
 The milk-price default was previously editable only on the IOFC page; Settings
 now exposes the same audited callable. The account-level email preferences
-card is described below.
+card is described below. The Team card is a management surface, not a
+preference; its current scope and remaining work are in section 3.
 
 ## Email preferences — implemented (30 Dec 2026)
 
@@ -79,19 +81,32 @@ card is described below.
 
 ### 3. Team and invitations
 
-- Members, invitations, roles, ownership transfer and farm deletion are Phase 3
-  and are not implemented. Settings has no team section yet because there is no
-  invitation flow to back it.
-- **Urgency:** invitations are not needed for solo farmers, and the first US
-  cohort may be solo. The practical trigger is the first paying customer with a
-  team (or a quiet week before traffic arrives if the team wants to start
-  earlier). It is the biggest remaining feature, but not a traffic blocker.
-- When Phase 3 lands, Settings is the natural home for:
-  - members and pending invitations, resend/revoke;
-  - role changes (owner/farm admin/consultant/feeder);
-  - seat usage and limits;
-  - ownership transfer;
-  - owner-initiated farm deletion with typed-name confirmation.
+- **Implemented 31 December 2026 (team slice 1A):** the Team card is available
+  to an active owner or farm admin. It shows seat usage, active members with
+  role and join date, pending invitations with expiry, and an invite form.
+  Pending invitations can be resent (same token, new 7-day expiry) or canceled.
+  Only active memberships consume seats; pending invitations do not. The owner
+  can invite a farm admin, consultant or feeder; a farm admin can invite only a
+  consultant or feeder and cannot manage an owner-issued farm-admin invitation.
+  Invites are blocked in grace/dormant/expired-trial states and at the plan's
+  seat limit; acceptance checks the seat state again inside a transaction.
+- **Acceptance:** `/accept-invite?token=...` works signed-out. An existing
+  account signs in with the invited email; a new account uses an
+  invitation-only Auth signup with no farm, no trial and no additional
+  attestation. A signed-in account with the wrong email sees the invited address
+  and a switch-account action. Acceptance creates/reactivates the membership,
+  marks the invitation accepted, targets the new farm and updates the server
+  owned active-farm profile field.
+- **Seat limits:** Starter 3, Professional 10, Enterprise unlimited; trial and
+  legacy are unlimited. These are active seats including the owner. The seat
+  claim on `/pricing` and the dairy page is now backed by this implementation.
+- **Not yet implemented:** changing an existing member's role, revoking an
+  active member, ownership transfer and owner-initiated farm deletion. The
+  `farmMembers` model still supports `revoked` and the accept path can reactivate
+  a revoked document, but no member-revoke callable or UI is exposed yet.
+- **Urgency now:** the invite journey is built. The remaining work is triggered
+  by a team that needs a role changed/removed, a change of owner, or self-serve
+  farm deletion.
 
 ### 4. Read-only/contextual items (not editable settings)
 
@@ -110,7 +125,7 @@ card is described below.
 
 - Notification preferences (no notification system).
 - Account deletion or self-serve data export (not implemented).
-- Farm deletion / ownership transfer (Phase 3).
+- Farm deletion / ownership transfer (still not implemented).
 - Units such as `$/cwt` or `$/ton` (deliberately deferred; the app uses `$/kg`).
 
 ## Suggested order
@@ -119,7 +134,8 @@ card is described below.
    nice-to-have rather than urgent.
 2. **Full billing-frontend coverage** — checkout/portal callable paths and
    `hasFeature` reactivity; role/plan visibility is now covered.
-3. **Team & invitations** — larger Phase 3 feature; start when a paying team or
-   a quiet week before traffic makes it worthwhile.
+3. **Remaining team management** — role changes, member revocation, ownership
+   transfer and farm deletion. Invitations, acceptance, the roster and seat
+   enforcement shipped on 31 Dec 2026.
 4. Revisit language sync and data/privacy controls when email localization and
    account deletion/export are designed.

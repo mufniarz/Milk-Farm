@@ -130,6 +130,66 @@ export class AuthService {
   }
 
   /**
+   * Sign in for invitation acceptance without the usual post-login redirect.
+   * The /accept-invite page decides what happens after the account matches the
+   * invitation; a mismatched account must stay on that page so it can switch.
+   */
+  async signInForInvitationWithEmail(
+    email: string,
+    password: string,
+  ): Promise<string> {
+    const credential = await this.authPort.signInWithEmail(email, password);
+    this._currentUser.set(credential.user);
+    await this.loadUserProfile(credential.user.uid);
+    return (credential.user.email ?? email).toLowerCase();
+  }
+
+  /** Google sign-in without trial gating, for an existing invited account. */
+  async signInForInvitationWithGoogle(): Promise<string> {
+    const credential = await this.authPort.signInWithGoogle();
+    this._currentUser.set(credential.user);
+    await this.loadUserProfile(credential.user.uid);
+    return (credential.user.email ?? '').toLowerCase();
+  }
+
+  /**
+   * Create an invitation-only Auth account. This deliberately does not create
+   * a trial farm, collect attestation or navigate. The accept_invitation
+   * callable creates the profile and membership against the inviting farm.
+   */
+  async createAccountForInvitation(
+    email: string,
+    password: string,
+    displayName: string,
+  ): Promise<string> {
+    const credential = await this.authPort.createUser(email, password);
+    await this.authPort.updateProfile(credential.user, { displayName });
+    this._currentUser.set(credential.user);
+    this._userProfile.set(null);
+    return (credential.user.email ?? email).toLowerCase();
+  }
+
+  /** Sign out without navigating, used when switching accounts on an invite. */
+  async signOutForInvitation(): Promise<void> {
+    await this.authPort.signOut();
+    this._currentUser.set(null);
+    this._userProfile.set(null);
+  }
+
+  /**
+   * Persist the active farm for a multi-farm account through the server-owned
+   * profile field. The server verifies an active membership first.
+   */
+  async setActiveFarm(farmId: string): Promise<void> {
+    const callable = httpsCallable<{ farmId: string }, { farmId: string }>(
+      this.functions,
+      'set_active_farm',
+    );
+    await callable({ farmId });
+    await this.refreshProfile();
+  }
+
+  /**
    * Send a password reset email for the given address.
    */
   async sendPasswordResetEmail(email: string): Promise<void> {
@@ -161,8 +221,7 @@ export class AuthService {
    * Sign out and redirect to login.
    */
   async logout(): Promise<void> {
-    await this.authPort.signOut();
-    this._userProfile.set(null);
+    await this.signOutForInvitation();
     this.router.navigate(['/login']);
   }
 

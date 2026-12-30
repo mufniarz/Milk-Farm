@@ -14,6 +14,13 @@ export const routes: Routes = [
       import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'accept-invite',
+    loadComponent: () =>
+      import('./features/team/accept-invite.component').then(
+        (m) => m.AcceptInviteComponent,
+      ),
+  },
+  {
     path: 'register',
     canActivate: [guestGuard, trialSignupGuard],
     loadComponent: () =>

@@ -1,10 +1,11 @@
 # Build-plan status after the US launch
 
-**Audited:** 30 December 2026 against the phased roadmap in
+**Updated:** 31 December 2026 against the phased roadmap in
 [BUSINESS_MODEL.md](BUSINESS_MODEL.md) and the recorded decisions in
-[phase0/README.md](phase0/README.md). Updated the same day after the legal
-disclosure correction, public pricing page and email-hash cooldown shipped, and
-after the follow-up security write-rule audit.
+[phase0/README.md](phase0/README.md). The 30 December audit covered the legal
+disclosure correction, public pricing page, email-hash cooldown and security
+write-rule follow-up; this update adds the 31 December team-management 1A
+release.
 
 ## Bottom line
 
@@ -17,6 +18,10 @@ production has 0 external trials as of this audit.
 The three priority fixes from the first audit — subprocessor disclosure,
 pricing page and email-hash cooldown — are now shipped.
 
+Team management slice 1A (invitations, acceptance, roster and seat enforcement)
+is live in staging and production. Role changes, member revocation, ownership
+transfer and farm deletion remain open.
+
 A follow-up write-rule audit also found and fixed three more client-write
 gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-audit-30-dec-2026).
 
@@ -27,8 +32,8 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 | Per-IP throttling on `start_trial` | Trial-abuse decision: cooldown per email **plus** per-IP throttling | No IP throttling or equivalent callable rate limit found. The new email-hash cooldown blocks reuse of the same normalized email across UIDs only. | A person using genuinely different email addresses is not rate-limited by the hash cooldown. Add before meaningful traffic; choose thresholds carefully to avoid blocking shared farm/office IPs. |
 | Operator audit/override for trial identity | Same decision: operator-only script to clear a cooldown or `trialUsedAt` for a legitimate case | No script; `scripts/` has no trial-identity tool. Cooldown records can now exist in `trialIdentityUses`. | Support cannot clear a legitimate blocked user without direct Firestore edits. |
 | One-off 7-day trial extension, audited | Phase 0 decisions | No operator script or audit trail; `trialEndsAt` is only set at creation. | Any extension is currently a manual data edit without a standard record. |
-| Cancellation winback emails (+7/+30/+90 days) | Phase 0 decisions; also cancellation-specific messaging | `trial_email_content.py` covers the 10 trial milestones only. No cancellation, winback or invite email code exists. Cancellation does set `cancelledAt` and moves the farm to grace, so the data exists. | Cancelled customers get no winback sequence. This is separate from the approved trial-email sequence, which is fully configured. |
-| Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails are blocked on Phase 3 (no invitation flow). Cancellation emails are absent. | Needed with member management and winback. |
+| Cancellation winback emails (+7/+30/+90 days) | Phase 0 decisions; also cancellation-specific messaging | `trial_email_content.py` covers the 10 trial milestones only. No cancellation or winback email code. The transactional team invitation email shipped on 31 Dec 2026. Cancellation does set `cancelledAt` and moves the farm to grace, so the data exists. | Cancelled customers get no winback sequence. This is separate from the approved trial-email sequence, which is fully configured. |
+| Full cancellation/invite email set | Phase 1 plan: "10 emails ... plus cancel/invite emails" | Invite emails shipped 31 Dec 2026: transactional team invite with farm/role details, a 7-day signed-token link and no UID-based unsubscribe header. Cancellation emails are still absent. | Cancellation/winback messaging remains open. |
 | Self-service paid-plan upgrade/downgrade | Phase 2 exit scope: "upgrade/downgrade" | Checkout is intentionally limited to `trial`, `grace` or `dormant` farms. Active paid farms can only use the Portal, and the Portal configuration has `subscription_update` disabled. Webhooks can apply plan changes, but users cannot switch plans themselves. | Paid customers cannot self-service move between Starter and Professional. Decide whether this is deferred or is a Phase 2 gap. |
 | Billing UI Karma specs | Report's residual coverage gap; Phase 2 UI | The new `BillingStatusComponent` spec covers plan-picker/Manage-billing visibility for owner versus consultant/farmAdmin and the trial/paid branches. Checkout/portal callable calls and `hasFeature` reactivity still lack frontend specs; backend billing tests exist. | Lower residual risk on the role-gating path, but the billing UI still lacks full regression coverage. |
 
@@ -74,8 +79,9 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
 - Settings also includes the personal Email preferences card for marketing
   consent via `set_email_preferences`; the global unsubscribe state is
   respected. Settings scope and the next candidates (account display name,
-  full billing-frontend coverage, team/invitations) are recorded in
-  [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md).
+  full billing-frontend coverage, remaining team management) are recorded in
+  [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md). Team invitations and the roster
+  shipped on 31 Dec 2026; see Phase 3 below.
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.
 - Live Stripe Checkout, Customer Portal, signed webhook, plan/entitlement
@@ -111,24 +117,61 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
   grants until cancellation → grace. No separate dunning implementation is
   required by the plan as written.
 
-### Phase 3 — member management (not started)
+### Phase 3 — member management (1A shipped; remainder open)
 
-Invitations, pending-invite acceptance/expiry/resend, member list UI, role
-changes, revoke, ownership transfer and owner-initiated farm deletion have no
-implementation. The data model already has `invited`/`active`/`revoked`
-member statuses, roles, `invitedBy`, an owner membership, and the
-`seatLimitExceeded` nightly recompute. The `phase3Members` flag is unused in
-the app. This phase is explicitly post-launch.
+**Shipped 31 December 2026 — team slice 1A:**
 
-There is currently **no self-service way to invite anyone**: signup creates
-only the owner membership, member creation is server-only, and the settings
-page covers only the farm name and IOFC milk-price default. A manual Admin SDK
-membership edit is the only interim path and is not a substitute for an
-invitation flow.
+- **Invite by email:** the Settings → Team card lets an owner invite a farm
+  admin, consultant or feeder; a farm admin can invite only consultants and
+  feeders. A farm admin cannot resend or cancel an owner-issued farm-admin
+  invitation. Invites are blocked in grace/dormant/expired-trial states and when
+  active memberships reach the plan seat limit.
+- **Invitation lifecycle:** pending invitations live in `invitations/{token}`,
+  not as `farmMembers` with a special status. They expire after seven days,
+  resend reuses the token with a fresh expiry, cancel marks the invitation
+  revoked, and re-inviting after expiry creates a new token. Pending invitations
+  do not consume a seat.
+- **Acceptance:** `/accept-invite?token=...` supports existing accounts and an
+  invitation-only new account without creating a trial farm or asking for a
+  second attestation. The signed-in email must match the invitation email; a
+  mismatch shows the invited address and a switch-account action. The
+  accepting transaction re-reads the invitation, farm state, active seat count,
+  existing membership and profile, then creates/reactivates the membership,
+  marks the invitation accepted, updates the profile's active farm and writes an
+  audit entry.
+- **Roster and seats:** Settings shows active members, roles, join dates,
+  pending invitations, expiry/resend/cancel actions and seat usage. Seat limits
+  are enforced at invite and acceptance; only active memberships count. Starter
+  is 3 active seats, Professional 10, Enterprise unlimited; trial and legacy are
+  unlimited. The `/pricing` seat claims and the dairy page now reflect a live
+  feature.
+- **Multi-farm behaviour:** an existing account with memberships in several
+  farms can switch farms from the sidebar. The selection is persisted through
+  the server-owned `users/{uid}.farmId` via `set_active_farm`; acceptance of an
+  invitation lands on the inviting farm. The client listens to its own
+  memberships so a role or status change refreshes permissions without reload.
 
-Solo trials do not need invitations. The practical urgency trigger is the
-first paying customer with a team, or a deliberately chosen quiet window before
-traffic arrives if the team wants to start the Phase 3 build earlier.
+**Verification and deployment:** backend **162 passed** (14 new team tests and
+one transactional-email header test), rules **51/51**, Karma **132/132**, and
+`npm run verify` passed. Live staging verification created a pending invite,
+observed `emailSent: true`, verified the wrong-account mismatch warning, then
+created an invitation-only account through the emailed token and confirmed the
+new account landed on the inviting farm while the owner's roster showed two
+members and no pending invite. The seven callables, explicit invitation-deny
+rules and hosting are deployed to `nicola-milk-farm` and `rationprofit-prod`;
+production functions are ACTIVE and the production ruleset is
+`ec4d2e2d-da40-44f1-acdc-4bba4c850a06`. The dairy marketing page's now-true seat
+claims were restored in savvy-worker commit `396083a`.
+
+**Still open in Phase 3:** changing an existing member's role, revoking an
+active member, ownership transfer (owner initiates, target confirms by email)
+and owner-initiated farm deletion (typed-name confirmation, soft-delete window,
+hard-delete job and member notification). The `farmMembers` model already
+supports `invited`/`active`/`revoked`, and the acceptance path reuses a revoked
+document, but no member-role/revoke or ownership/deletion callable or UI exists
+yet. The `phase3Members` flag remains unused. The first paying team now has a
+working invitation path; the remaining team features are triggered by a team
+needing role changes/removal, an ownership handover, or self-serve deletion.
 
 ### Phase 4 — shared multi-tenant
 

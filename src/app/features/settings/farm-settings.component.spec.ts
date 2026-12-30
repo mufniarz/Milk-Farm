@@ -1,19 +1,26 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { FarmRole, UserProfile } from '../../core/models/user.model';
 import { FarmService } from '../../core/services/farm.service';
+import { TeamService } from '../../core/services/team.service';
 import { FarmSettingsComponent } from './farm-settings.component';
 
 describe('FarmSettingsComponent', () => {
   let fixture: ComponentFixture<FarmSettingsComponent>;
   let component: FarmSettingsComponent;
   let farmService: jasmine.SpyObj<FarmService>;
+  let teamService: jasmine.SpyObj<TeamService>;
   let role: WritableSignal<FarmRole | null>;
   let profile: WritableSignal<UserProfile | null>;
-  let authStub: { userProfile: WritableSignal<UserProfile | null>; setEmailPreferences: jasmine.Spy };
+  let authStub: {
+    userProfile: WritableSignal<UserProfile | null>;
+    currentUser: WritableSignal<{ uid: string; email: string } | null>;
+    setEmailPreferences: jasmine.Spy;
+  };
 
   beforeEach(async () => {
     role = signal<FarmRole | null>('owner');
@@ -36,16 +43,45 @@ describe('FarmSettingsComponent', () => {
       createdAt: new Date(),
       marketingConsent: false,
     });
+    teamService = jasmine.createSpyObj<TeamService>('TeamService', [
+      'getTeam',
+      'sendInvitation',
+      'resendInvitation',
+      'revokeInvitation',
+      'acceptInvitation',
+      'getInvitation',
+    ]);
+    teamService.getTeam.and.returnValue(
+      Promise.resolve({
+        farmId: 'farm-1',
+        farmName: 'Old Farm',
+        plan: 'trial',
+        planStatus: 'trial',
+        activeSeats: 1,
+        seatLimit: null,
+        seatLimitExceeded: false,
+        writeable: true,
+        canInvite: true,
+        inviteBlockedReason: null,
+        invitableRoles: ['farmAdmin', 'consultant', 'feeder'],
+        callerRole: 'owner',
+        members: [],
+        invitations: [],
+      }),
+    );
     authStub = {
       userProfile: profile,
+      currentUser: signal({ uid: 'owner', email: 'owner@example.test' }),
       setEmailPreferences: jasmine.createSpy('setEmailPreferences').and.returnValue(Promise.resolve()),
     };
 
     await TestBed.configureTestingModule({
       imports: [FarmSettingsComponent],
       providers: [
+        provideRouter([]),
         provideTranslateService({ lang: 'en' }),
         { provide: FarmService, useValue: farmService },
+        { provide: TeamService, useValue: teamService },
         { provide: AuthService, useValue: authStub },
         {
           provide: FarmContextService,
@@ -67,6 +103,7 @@ describe('FarmSettingsComponent', () => {
   });
 
   it('loads the current name and saves a trimmed rename', async () => {
+    expect(fixture.nativeElement.querySelector('#team-settings-card')).not.toBeNull();
     expect(component.farmName()).toBe('Old Farm');
     expect(component.milkPrice()).toBe(0.52);
     expect(component.canSave()).toBeFalse();
@@ -104,6 +141,7 @@ describe('FarmSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('#milk-price-input')).toBeNull();
     expect(fixture.nativeElement.querySelector('#milk-price-display').textContent).toContain('0.52');
     expect(fixture.nativeElement.querySelector('#milk-price-save')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#team-settings-card')).toBeNull();
   });
 
   it('saves marketing consent from Settings', async () => {

@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { FarmService } from '../../core/services/farm.service';
+import { TeamSettingsComponent } from './team-settings.component';
 
 @Component({
   selector: 'mf-farm-settings',
@@ -19,6 +20,7 @@ import { FarmService } from '../../core/services/farm.service';
     MatFormFieldModule,
     MatInputModule,
     TranslatePipe,
+    TeamSettingsComponent,
   ],
   template: `
     <div class="settings-page" id="farm-settings-page">
@@ -137,6 +139,10 @@ import { FarmService } from '../../core/services/farm.service';
             }
           </mat-card-content>
         </mat-card>
+
+        @if (canEdit()) {
+          <mf-team-settings />
+        }
 
         <mat-card appearance="outlined" class="settings-card" id="email-preferences-card">
           <mat-card-content>

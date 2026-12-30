@@ -9,7 +9,7 @@ This document is the intended access model, not a description of current code. I
 - **No access** means the page is not shown in the sidebar and a direct URL is redirected to Dashboard. It is not a read-only page.
 - **View** means read-only; **Edit** means view plus create/update/delete.
 - **Feeder** in this application is a **person name recorded on a load**, not a login that operates the Loading page. The loading sheet is operated by owner, farm admin or consultant. A feeder-role account exists only for Dashboard access in the current design.
-- **Owner and Farm admin are identical within the 11 pages.** Owner-only capabilities (ownership transfer, farm deletion, billing, member management) are outside this page surface and this matrix.
+- **Owner and Farm admin are identical within the 11 pages.** Owner-only capabilities (ownership transfer, farm deletion, billing) are outside this page surface and this matrix. Member management is also outside this page matrix; owners and farm admins have different invite rights, defined under **Team management** below.
 
 ## Post-launch addendum (30 Dec 2026)
 
@@ -17,7 +17,8 @@ This document is the intended access model, not a description of current code. I
   default) follows the same access model. Owner/farm admin see the sidebar link
   and can edit; consultants have no sidebar link and can open the route
   read-only; feeders have no sidebar link and are redirected to Dashboard by
-  `operatorGuard`. Member management and invitations remain unimplemented.
+  `operatorGuard`. Team management was added later; see **Team management
+  (31 Dec 2026)** below.
 - **Billing:** the `/pricing` billing panel shows the current plan to active
   members but hides checkout and portal actions for consultants and farm
   admins; those callables are owner-only. The UI gating is covered by a
@@ -26,6 +27,54 @@ This document is the intended access model, not a description of current code. I
   user and is not restricted by farm role. It is available to any role that can
   open Settings (owner, farm admin and consultant); feeders are still redirected
   from Settings by `operatorGuard`.
+
+## Team management (implemented 31 Dec 2026)
+
+The Settings → Team card is the team-management surface. It is available to an
+active **owner** or **farm admin**; consultants and feeders have no Team access.
+All member, invitation and seat data comes from server callables, not client
+collection reads.
+
+| Capability | Owner | Farm admin | Consultant | Feeder |
+|---|---|---|---|---|
+| Open Team, view active members, pending invitations and seat usage | Yes | Yes | No | No |
+| Invite a farm admin | Yes | No | No | No |
+| Invite a consultant or feeder | Yes | Yes | No | No |
+| Resend or cancel a farm-admin invitation | Yes | No | No | No |
+| Resend or cancel a consultant/feeder invitation | Yes | Yes | No | No |
+| Accept an invitation for the invited email | Yes, if invited | Yes, if invited | Yes, if invited | Yes, if invited |
+| Switch active farm when the account has more than one active membership | Yes | Yes | Yes | Yes |
+| Change an existing member's role | Not implemented | Not implemented | No | No |
+| Revoke an active member | Not implemented | Not implemented | No | No |
+| Transfer ownership | Not implemented; owner-only by design | No | No | No |
+| Delete the farm | Not implemented; owner-only by design | No | No | No |
+
+Rules enforced by the invite callables:
+
+- The owner role cannot be invited. An ownership transfer flow is required before
+  a farm can have a different owner.
+- An invitation is to one specific lower-case email and one role. A farm admin
+  cannot invite another farm admin, resend or cancel an owner-issued farm-admin
+  invitation, or manage a role above their own.
+- Invites are blocked while the farm is read-only (grace, dormant, or an expired
+  trial) and when active memberships have reached the plan's seat limit.
+  Pending invitations do not use seats.
+- Seat limits are Starter 3, Professional 10, Enterprise unlimited; trial and
+  legacy are also unlimited. Only active memberships count. The accepting
+  transaction re-checks the seat count and farm state before creating the
+  membership.
+- Accepting requires a signed-in account whose email matches the invitation.
+  The attestation is per farm (collected when the farm was created); accepting
+  never asks for a second attestation and never creates a trial farm.
+- New invited accounts are Auth-only until they accept; the acceptance callable
+  creates their profile and membership against the inviting farm.
+- Active-farm selection is persisted in the server-owned `users/{uid}.farmId`
+  through `set_active_farm`, which verifies active membership. The client listens
+  to its own membership documents so role/status changes refresh the shell.
+
+Remaining team-management work: change an existing member's role, revoke an
+active member, ownership transfer and owner-initiated farm deletion. Existing
+client rules keep all membership, invitation and role writes server-only.
 
 ## Intended matrix
 

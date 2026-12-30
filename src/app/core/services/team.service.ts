@@ -1,0 +1,90 @@
+import { Injectable, inject } from '@angular/core';
+import { Functions, httpsCallable } from '@angular/fire/functions';
+import {
+  AcceptInvitationInput,
+  AcceptInvitationResult,
+  InvitationPreview,
+  SendInvitationResult,
+  TeamAssignableRole,
+  TeamData,
+} from '../models/team.model';
+
+export interface ResendInvitationResult {
+  invitationId: string;
+  email: string;
+  role: TeamAssignableRole;
+  expiresAt: number | null;
+  emailSent: boolean;
+  warning: string | null;
+}
+
+/** Server callables for invitations, the team roster and invitation acceptance. */
+@Injectable({ providedIn: 'root' })
+export class TeamService {
+  private functions = inject(Functions);
+
+  async getTeam(farmId: string): Promise<TeamData> {
+    const callable = httpsCallable<{ farmId: string }, TeamData>(
+      this.functions,
+      'get_team',
+    );
+    return (await callable({ farmId })).data;
+  }
+
+  async sendInvitation(
+    farmId: string,
+    email: string,
+    role: TeamAssignableRole,
+  ): Promise<SendInvitationResult> {
+    const callable = httpsCallable<
+      { farmId: string; email: string; role: TeamAssignableRole },
+      SendInvitationResult
+    >(this.functions, 'send_invitation');
+    return (await callable({ farmId, email, role })).data;
+  }
+
+  async resendInvitation(invitationId: string): Promise<ResendInvitationResult> {
+    const callable = httpsCallable<
+      { invitationId: string },
+      ResendInvitationResult
+    >(this.functions, 'resend_invitation');
+    return (await callable({ invitationId })).data;
+  }
+
+  async revokeInvitation(invitationId: string): Promise<void> {
+    const callable = httpsCallable<
+      { invitationId: string },
+      { ok: boolean }
+    >(this.functions, 'revoke_invitation');
+    await callable({ invitationId });
+  }
+
+  async getInvitation(token: string): Promise<InvitationPreview> {
+    const callable = httpsCallable<{ token: string }, InvitationPreview>(
+      this.functions,
+      'get_invitation',
+    );
+    return (await callable({ token })).data;
+  }
+
+  async acceptInvitation(
+    input: AcceptInvitationInput,
+  ): Promise<AcceptInvitationResult> {
+    const callable = httpsCallable<
+      AcceptInvitationInput,
+      AcceptInvitationResult
+    >(this.functions, 'accept_invitation');
+    return (await callable(input)).data;
+  }
+}
+
+/** Read the server's message from a callable error, with a UI fallback. */
+export function teamErrorMessage(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = String((error as { message?: unknown }).message ?? '').trim();
+    if (message && !message.startsWith('Firebase: Error')) {
+      return message;
+    }
+  }
+  return fallback;
+}

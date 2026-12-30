@@ -95,6 +95,14 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ─── Team Invitations (server-only) ────────────────────────────────
+    // Tokens are delivered by email and are never listable by clients. The
+    // public preview and all invitation writes go through team callables that
+    // use the Admin SDK (which bypasses these rules).
+    match /invitations/{invitationId} {
+      allow read, write: if false;
+    }
+
     // ─── Farms ──────────────────────────────────────────────────────────
     match /farms/{farmId} {
       allow read: if isAuthenticated()

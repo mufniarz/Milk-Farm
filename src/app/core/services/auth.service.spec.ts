@@ -104,4 +104,56 @@ describe('AuthService', () => {
     expect(authPort.signOut).toHaveBeenCalled();
     expect(startTrialSpy).not.toHaveBeenCalled();
   });
+
+  it('invitation sign-in does not navigate or create a trial', async () => {
+    authPort.signInWithEmail.and.returnValue(
+      Promise.resolve({ user: { uid: 'u2', email: 'Invitee@Test.com' } } as any),
+    );
+    firestorePort.getDoc.and.returnValue(
+      Promise.resolve(userDoc(true, { email: 'invitee@test.com' })),
+    );
+
+    const email = await service.signInForInvitationWithEmail(
+      'invitee@test.com',
+      'password',
+    );
+
+    expect(email).toBe('invitee@test.com');
+    expect(authPort.signInWithEmail).toHaveBeenCalledWith(
+      'invitee@test.com',
+      'password',
+    );
+    expect(routerNavigateSpy).not.toHaveBeenCalled();
+    expect(startTrialSpy).not.toHaveBeenCalled();
+  });
+
+  it('invitation account creation makes Auth-only account and no trial or profile write', async () => {
+    authPort.createUser.and.returnValue(
+      Promise.resolve({ user: { uid: 'u3', email: 'invitee@test.com' } } as any),
+    );
+    authPort.updateProfile.and.returnValue(Promise.resolve());
+
+    const email = await service.createAccountForInvitation(
+      'invitee@test.com',
+      'password',
+      'Invited Person',
+    );
+
+    expect(email).toBe('invitee@test.com');
+    expect(authPort.createUser).toHaveBeenCalledWith(
+      'invitee@test.com',
+      'password',
+    );
+    expect(authPort.updateProfile).toHaveBeenCalled();
+    expect(startTrialSpy).not.toHaveBeenCalled();
+    expect(firestorePort.setDoc).not.toHaveBeenCalled();
+    expect(routerNavigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('invitation sign-out clears the session without redirecting', async () => {
+    authPort.signOut.and.returnValue(Promise.resolve());
+    await service.signOutForInvitation();
+    expect(authPort.signOut).toHaveBeenCalled();
+    expect(routerNavigateSpy).not.toHaveBeenCalled();
+  });
 });

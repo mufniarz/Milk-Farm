@@ -1,4 +1,4 @@
-# Firestore write-rule audit — 30 December 2026
+# Firestore write-rule audit — 30 December 2026 (team follow-up 31 December)
 
 ## Scope and method
 
@@ -13,9 +13,9 @@ Every `match` / `allow` in `firestore.rules` was reviewed for:
 The generic `functions/analytics.py` callable and the client write sites were
 included because a rule can be safe while a callable still trusts a browser.
 The rule-set was small: farms, farm subcollections, feeds, recipes, users,
-farmMembers and analyticsEvents. There is no invitations rule or collection yet
-because invitations are not implemented; top-level `invitations/{token}` is
-therefore default-deny.
+farmMembers, analyticsEvents and (since the team-management release) an explicit
+server-only `invitations/{token}` rule. The team follow-up is recorded at the end
+of this document.
 
 ## Findings fixed
 
@@ -59,7 +59,7 @@ therefore default-deny.
 | `recipes/.../feeds/{lineId}` | Yes | Role from parent recipe's farmId | Yes (new) | Fixed SECURITY-005 |
 | `users/{uid}` | Yes, tightly | Self only; create/update field allowlists; email only auth email; uid only auth uid; language enum | n/a (profile) | Fixed SECURITY-003 |
 | `analyticsEvents/{eventId}` | No | All client read/write denied; server callables/jobs only | n/a | Fixed SECURITY-004 |
-| top-level `invitations/{token}` | No | No rule/collection yet; default-deny | n/a | OK; denial test added; future invite flow must stay server-side |
+| top-level `invitations/{token}` | No | Explicit `allow read, write: if false`; server callables/Admin SDK only | n/a | OK; read/create/update/delete denial tests added |
 
 ## Intentionally unchanged / residual
 
@@ -75,10 +75,11 @@ therefore default-deny.
 - Client-emitted analytics events (`feed_created`, etc.) are still explicitly
   client-reported and can be spammed by an active member; they are not
   conversion/gate-truth events. Server-owned types are rejected.
-- Per-IP throttling, operator override scripts and invitations remain open
-  product/security items (see KNOWN_ISSUES.md and BUILD_PLAN_STATUS.md).
-  Marketing-consent self-service is implemented; globally unsubscribed accounts
-  must contact support to resubscribe.
+- Per-IP throttling and operator override scripts remain open product/security
+  items (see KNOWN_ISSUES.md and BUILD_PLAN_STATUS.md). Marketing-consent
+  self-service is implemented; globally unsubscribed accounts must contact
+  support to resubscribe. Team-management 1A is implemented; the remaining team
+  features are listed in the follow-up below.
 
 ## Coverage confirmations (30 Dec follow-up)
 
@@ -149,3 +150,115 @@ therefore default-deny.
 - Production baseline checked the same day: 3 farms, all operator-created
   trials; analytics events have only `server` and `stripe` sources; no external
   trials and no evidence of exploitation found.
+
+## Team-management follow-up (31 December 2026)
+
+### Boundary
+
+- `invitations/{token}` is explicitly `allow read, write: if false`. Clients
+  cannot list, preview, create, update or delete invitations through Firestore.
+  The invitation preview and every invite action use callables backed by the
+  Admin SDK, which bypasses these rules. Rules tests now assert read, create,
+  update and delete denial for an authenticated owner and unauthenticated read
+  denial.
+- `farmMembers` remains client-write-denied. Reads remain self or owner/farm
+  admin as before. The Team roster is assembled server-side by `get_team` for an
+  active owner/farm admin only.
+- `users/{uid}.farmId` remains server-owned. `set_active_farm` verifies an
+  active membership before updating it; acceptance sets it in the same
+  transaction that creates/reactivates the membership.
+- The invitation record is the only place a pending invite exists. Pending
+  invitations are not `farmMembers` documents, so they do not count as seats and
+  cannot be mistaken for access by the existing membership rules.
+
+### Authorization and seat enforcement
+
+- Every team callable requires authentication, except the public
+  `get_invitation` preview, which requires a 256-bit invitation token. All
+  mutating callables check an active owner or farm-admin membership.
+- Owners may invite `farmAdmin`, `consultant` or `feeder`. Farm admins may
+  invite only `consultant` or `feeder`. A farm operator cannot invite `owner`;
+  ownership transfer is not implemented.
+- Farm admins can resend/cancel only consultant/feeder invitations. The
+  owner-issued farm-admin invitation is read-only to them, enforced in the
+  callable rather than only by hiding buttons.
+- Invites and resends require the farm to pass the same lifecycle rule intent as
+  `isWriteableState` (legacy, active/past_due, or a trial still inside its end
+  date). Grace, dormant and expired-trial farms cannot invite. Cancel remains
+  available so an admin can remove a pending link without waiting for expiry.
+- The seat limit is `SEAT_LIMITS[plan]` (Starter 3, Professional 10; Enterprise,
+  trial and legacy unlimited). Only active memberships are counted. Sending is
+  blocked when the active count is already at the limit; pending invitations do
+  not count.
+- Acceptance re-checks the invitation status/expiry, invited email, farm
+  lifecycle, existing membership state, active seat count, and the accepting
+  user profile inside one Firestore transaction. All reads precede the writes.
+  The transaction creates/reactivates `farmMembers/{farmId}_{uid}`, marks the
+  invitation accepted, updates/creates the user profile and writes the audit
+  entry. Concurrent acceptances cannot exceed the last seat; a two-thread
+  emulator test asserts exactly one of two acceptances wins the final seat.
+- Revoked memberships are preserved. If an operator-provided revoked document
+  exists, acceptance reuses that document and clears the revocation fields
+  instead of creating a duplicate. No member-revoke callable or UI is exposed
+  yet.
+
+### Acceptance, attestation and switching
+
+- Acceptance requires a signed-in account whose Auth email matches the
+  lower-cased invitation email. Mismatches are rejected server-side; the client
+  shows the invited address with a switch-account action.
+- The attestation is per farm. Invite acceptance never collects a second
+  attestation and never creates a trial farm, trial identity record or sample
+  data. A new invited account is created without `trialUsedAt`; the acceptance
+  callable creates its profile and membership against the inviting farm.
+- On acceptance the profile's active farm becomes the inviting farm. The
+  multi-farm switcher persists through the same server-owned field, and accepts
+  only memberships with `status == active`.
+- `FarmContextService` listens to the signed-in user's own membership documents
+  and reloads permissions on role/status changes. Server rules remain the
+  enforcement boundary; this listener only prevents stale UI.
+
+### Invitation email
+
+- Invitations use the existing Google Workspace SMTP transport and the same
+  sender/reply-to configuration as the trial sequence. The email contains the
+  farm, role, invited email, expiry, a 7-day acceptance link and explicit
+  "ignore this email" wording.
+- The transport supports an optional unsubscribe URL. Affected trial/marketing
+  sends still include `List-Unsubscribe` and `List-Unsubscribe-Post`;
+  transactional invitations omit both because a UID-based unsubscribe token
+  cannot be produced for an invitee who has no account. Unit tests cover both
+  paths. Invitations are not marketing consent records.
+- The invite link contains the token in the query string. The token is 256-bit,
+  single-use once accepted, invalidated by cancel and expires after seven days.
+  Anyone holding the link can see the farm name, role and invited email through
+  the public preview; acceptance still requires the matching signed-in email.
+  The public preview never returns the token, farm data or membership data.
+
+### Residual items
+
+- No App Check or per-IP rate limiting was added. These callables follow the
+  existing app's pattern. If invitation abuse appears, rate-limit `send_invitation`
+  by actor/farm and consider App Check for callables.
+- Auth email verification is not separately required by the existing product's
+  auth stack. Invitation acceptance relies on possession of the emailed 256-bit
+  link plus a matching Auth email. Revisit if email ownership assurance needs to
+  increase across the app.
+- Role changes, member revocation, ownership transfer and farm deletion are not
+  implemented. They must remain callable/Admin-only writes; no client write to
+  `farmMembers` or `invitations` should be added for them. Ownership transfer
+  and deletion need their own audited, owner-only design.
+
+### Verification and deployment
+
+- Backend **162 passed** (14 team tests plus the transactional email-header
+  test); rules **51/51**; Karma **132/132**; `npm run verify` passed.
+- Staging live verification exercised the complete journey: owner invite
+  (`emailSent: true`), pending list, wrong-account mismatch, invitation-only
+  new account via the token, landing on the inviting farm, and owner roster with
+  two active members and no pending invite.
+- The seven team functions are ACTIVE in production and the production
+  Firestore ruleset is `ec4d2e2d-da40-44f1-acdc-4bba4c850a06`; the public
+  invalid-token smoke test returns `NOT_FOUND`. Staging and production hosting
+  include the new Team and `/accept-invite` UI. The savvy-worker dairy page's
+  team-seat claims were restored in commit `396083a` and verified live.

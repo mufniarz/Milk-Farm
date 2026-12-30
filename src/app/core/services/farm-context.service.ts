@@ -7,6 +7,7 @@ import {
   docData,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   where,
 } from '@angular/fire/firestore';
@@ -37,6 +38,8 @@ export class FarmContextService {
   private _grantsLoaded = signal(false);
   private _farmRevision = signal(0);
   private farmSub?: Subscription;
+  private membershipUnsubscribe?: () => void;
+  private membershipListenerUid = '';
 
   private loadedForUid = '';
   private loadedProfileKey = '';
@@ -117,6 +120,7 @@ export class FarmContextService {
       const user = this.auth.currentUser();
       const profile = this.auth.userProfile();
       if (!user) {
+        this.stopMembershipListener();
         this.loadedForUid = '';
         this.loadedProfileKey = '';
         this._memberships.set([]);
@@ -124,6 +128,7 @@ export class FarmContextService {
         this._loading.set(false);
         return;
       }
+      this.ensureMembershipListener(user.uid);
       const profileKey = profile ? `${user.uid}:${profile.farmId}` : '';
       if (
         this.loadedForUid === user.uid &&
@@ -142,7 +147,40 @@ export class FarmContextService {
     if (!this._memberships().some((m) => m.farmId === farmId)) {
       throw new Error(`No access to farm ${farmId}`);
     }
+    // Persist through the server-owned profile field so the selection survives
+    // a reload and follows the same membership check as the switcher.
+    await this.auth.setActiveFarm(farmId);
     this._activeFarmId.set(farmId);
+  }
+
+  /**
+   * Listen to all of the user's membership documents (including revoked ones,
+   * so a revoked member never falls back to their old profile farmId). Any
+   * role change or revocation triggers a reload; server rules remain the
+   * enforcement boundary.
+   */
+  private ensureMembershipListener(uid: string): void {
+    if (this.membershipListenerUid === uid) return;
+    this.membershipUnsubscribe?.();
+    this.membershipListenerUid = uid;
+    this.membershipUnsubscribe = onSnapshot(
+      query(
+        collection(this.firestore, 'farmMembers'),
+        where('uid', '==', uid),
+      ),
+      () => {
+        if (this.auth.currentUser()?.uid !== uid) return;
+        const profileFarmId = this.auth.userProfile()?.farmId ?? '';
+        void this.load(uid, profileFarmId);
+      },
+      (error) => console.error('Failed to watch farm memberships', error),
+    );
+  }
+
+  private stopMembershipListener(): void {
+    this.membershipUnsubscribe?.();
+    this.membershipUnsubscribe = undefined;
+    this.membershipListenerUid = '';
   }
 
   private async load(uid: string, profileFarmId: string): Promise<void> {
@@ -151,10 +189,10 @@ export class FarmContextService {
       const membershipQuery = query(
         collection(this.firestore, 'farmMembers'),
         where('uid', '==', uid),
-        where('status', '==', 'active'),
       );
       const snapshot = await getDocs(membershipQuery);
-      const members = snapshot.docs.map((entry) => entry.data() as FarmMember);
+      const allMembers = snapshot.docs.map((entry) => entry.data() as FarmMember);
+      const members = allMembers.filter((member) => member.status === 'active');
 
       const withNames = await Promise.all(
         members.map(async (member) => {
@@ -176,7 +214,10 @@ export class FarmContextService {
 
       // Compatibility fallback: existing users may not have a membership
       // document until the backfill has run.
-      if (withNames.length === 0 && profileFarmId) {
+      // Only a pre-membership legacy account may use the profile fallback. A
+      // revoked membership means the person is no longer part of the farm and
+      // must not regain a UI session from the stale profile farmId.
+      if (withNames.length === 0 && allMembers.length === 0 && profileFarmId) {
         withNames.push({
           farmId: profileFarmId,
           uid,
@@ -190,8 +231,13 @@ export class FarmContextService {
       }
 
       this._memberships.set(withNames);
+      const preferred = withNames.find(
+        (member) => member.farmId === profileFarmId,
+      );
       const current = this._activeFarmId();
-      if (!withNames.some((member) => member.farmId === current)) {
+      if (preferred) {
+        this._activeFarmId.set(preferred.farmId);
+      } else if (!withNames.some((member) => member.farmId === current)) {
         this._activeFarmId.set(withNames[0]?.farmId ?? '');
       }
     } catch (error) {

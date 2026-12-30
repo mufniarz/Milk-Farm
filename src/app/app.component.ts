@@ -1,5 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterOutlet,
+  RouterLink,
+  RouterLinkActive,
+} from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -31,7 +37,7 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
     TrialBannerComponent,
   ],
   template: `
-    @if (authService.isAuthenticated()) {
+    @if (authService.isAuthenticated() && !standaloneRoute()) {
       <mat-sidenav-container class="app-container">
         <mat-sidenav
           #sidenav
@@ -45,7 +51,33 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <span class="logo-text">RationProfit</span>
             </div>
             @if (activeFarmName()) {
-              <div class="sidenav-farm" [attr.title]="activeFarmName()">{{ activeFarmName() }}</div>
+              @if (memberships().length > 1) {
+                <button
+                  type="button"
+                  class="sidenav-farm-switch"
+                  [matMenuTriggerFor]="farmMenu"
+                  [attr.aria-label]="('NAV.SWITCH_FARM' | translate) + ': ' + activeFarmName()"
+                  [attr.title]="activeFarmName()"
+                >
+                  <span class="sidenav-farm-name">{{ activeFarmName() }}</span>
+                  <mat-icon aria-hidden="true">expand_more</mat-icon>
+                </button>
+                <mat-menu #farmMenu="matMenu">
+                  @for (farm of memberships(); track farm.farmId) {
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="switchFarm(farm.farmId)"
+                      [disabled]="farm.farmId === activeFarmId()"
+                    >
+                      <mat-icon>{{ farm.farmId === activeFarmId() ? 'check' : 'agriculture' }}</mat-icon>
+                      <span>{{ farm.farmName }}</span>
+                    </button>
+                  }
+                </mat-menu>
+              } @else {
+                <div class="sidenav-farm" [attr.title]="activeFarmName()">{{ activeFarmName() }}</div>
+              }
             }
           </div>
 
@@ -238,6 +270,40 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .sidenav-farm-switch {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin: 6px 0 0 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font: inherit;
+      font-size: 12px;
+      line-height: 1.3;
+      cursor: pointer;
+      max-width: calc(100% - 52px);
+    }
+    .sidenav-farm-switch:hover,
+    .sidenav-farm-switch:focus-visible {
+      color: #ffffff;
+      outline: none;
+    }
+    .sidenav-farm-switch:focus-visible {
+      text-decoration: underline;
+    }
+    .sidenav-farm-switch mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+      flex: 0 0 auto;
+    }
+    .sidenav-farm-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .logo-container {
       display: flex;
@@ -342,12 +408,16 @@ export class AppComponent {
   authService = inject(AuthService);
   private farmContext = inject(FarmContextService);
   private language = inject(LanguageService);
+  private router = inject(Router);
   readonly canOperate = computed(() => this.farmContext.canOperate());
   readonly activeFarmName = this.farmContext.activeFarmName;
+  readonly memberships = this.farmContext.memberships;
+  readonly activeFarmId = this.farmContext.activeFarmId;
   readonly canManageFarm = computed(() => {
     const role = this.farmContext.activeRole();
     return role === 'owner' || role === 'farmAdmin';
   });
+  readonly standaloneRoute = signal(false);
 
   hasFeature(feature: string): boolean {
     return this.farmContext.hasFeature(feature);
@@ -357,6 +427,14 @@ export class AppComponent {
   constructor() {
     this.translate.addLangs(['it', 'en']);
     this.language.init();
+    this.standaloneRoute.set(this.router.url.startsWith('/accept-invite'));
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.standaloneRoute.set(
+          event.urlAfterRedirects.startsWith('/accept-invite'),
+        );
+      }
+    });
     const media = window.matchMedia('(max-width: 800px)');
     this.isMobile.set(media.matches);
     media.addEventListener('change', (event) =>
@@ -366,5 +444,15 @@ export class AppComponent {
 
   switchLanguage(lang: string): void {
     this.language.use(lang);
+  }
+
+  async switchFarm(farmId: string): Promise<void> {
+    if (farmId === this.farmContext.activeFarmId()) return;
+    try {
+      await this.farmContext.switchFarm(farmId);
+      await this.router.navigate(['/dashboard']);
+    } catch (error) {
+      console.error('Failed to switch farm', error);
+    }
   }
 }
