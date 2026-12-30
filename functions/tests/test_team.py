@@ -4,6 +4,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -25,14 +26,17 @@ from team import (
     accept_invitation,
     cancel_ownership_transfer,
     confirm_ownership_transfer,
+    get_farm_restore,
     get_invitation,
     get_ownership_transfer,
     get_team,
     initiate_ownership_transfer,
+    request_farm_deletion,
     resend_ownership_transfer,
     revoke_member,
     resend_invitation,
     revoke_invitation,
+    restore_farm,
     send_invitation,
     set_active_farm,
     update_member_role,
@@ -61,6 +65,9 @@ GET_TRANSFER = _unwrap(get_ownership_transfer)
 RESEND_TRANSFER = _unwrap(resend_ownership_transfer)
 CANCEL_TRANSFER = _unwrap(cancel_ownership_transfer)
 CONFIRM_TRANSFER = _unwrap(confirm_ownership_transfer)
+REQUEST_DELETION = _unwrap(request_farm_deletion)
+RESTORE_PREVIEW = _unwrap(get_farm_restore)
+RESTORE_FARM = _unwrap(restore_farm)
 
 
 class _Auth:
@@ -181,6 +188,10 @@ def _audit_actions(farm_id):
         .collection("auditLog")
         .stream()
     ]
+
+
+def _path_token(path):
+    return parse_qs(urlparse(path).query)["token"][0]
 
 
 @pytest.fixture(autouse=True)
@@ -1356,3 +1367,340 @@ def test_pending_ownership_transfer_blocks_revoking_its_target():
         )
     )
     assert removed["ok"] is True
+
+
+def test_farm_deletion_request_revokes_team_access_cancels_pending_actions_and_notifies(fake_email):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Farm Admin"
+    )
+    consultant_uid, consultant_email = _add_member(
+        farm.farm_id, role="consultant", display_name="Consultant"
+    )
+    pre_revoked_uid, _ = _add_member(
+        farm.farm_id, role="feeder", status="revoked", revoked=True
+    )
+    now = datetime.now(timezone.utc)
+    DB.document("invitations/pending-delete-invite").set(
+        {
+            "farmId": farm.farm_id,
+            "email": "delete-invitee@example.test",
+            "role": "consultant",
+            "status": "pending",
+            "invitedBy": farm.owner_uid,
+            "createdAt": now,
+            "updatedAt": now,
+            "expiresAt": now + timedelta(days=7),
+            "resendCount": 0,
+        }
+    )
+    DB.document("ownershipTransfers/pending-delete-transfer").set(
+        {
+            "farmId": farm.farm_id,
+            "fromUid": farm.owner_uid,
+            "toUid": admin_uid,
+            "toEmail": admin_email,
+            "status": "pending",
+            "createdAt": now,
+            "updatedAt": now,
+            "expiresAt": now + timedelta(days=7),
+        }
+    )
+
+    result = REQUEST_DELETION(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+            email=farm.owner_email,
+        )
+    )
+    assert result["farmId"] == farm.farm_id
+    assert result["subscriptionCanceled"] is False
+    assert result["notificationsSent"] == 3
+    assert result["notificationsFailed"] == 0
+    assert result["ownerEmailSent"] is True
+    assert result["profileCleanupFailed"] == 0
+    token = _path_token(result["restorePath"])
+    assert result["restorePath"] == (
+        f"/restore-farm?farm={farm.farm_id}&token={token}"
+    )
+
+    farm_data = DB.document(f"farms/{farm.farm_id}").get().to_dict()
+    assert farm_data["deletionRestoreToken"] == token
+    assert farm_data["deletionRequestedBy"] == farm.owner_uid
+    assert farm_data["deletionSubscriptionCanceled"] is False
+    assert farm_data["deletionScheduledAt"] > datetime.now(timezone.utc) + timedelta(days=29)
+    assert "deletionPurgeStartedAt" not in farm_data
+
+    for uid in (farm.owner_uid, admin_uid, consultant_uid):
+        member = DB.document(f"farmMembers/{farm.farm_id}_{uid}").get().to_dict()
+        assert member["status"] == "revoked"
+        assert member["revokedForFarmDeletion"] is True
+        assert member["revokedReason"] == "farm_deletion"
+        assert member["revokedBy"] == farm.owner_uid
+        assert DB.document(f"users/{uid}").get().to_dict()["farmId"] == ""
+    pre_revoked = DB.document(
+        f"farmMembers/{farm.farm_id}_{pre_revoked_uid}"
+    ).get().to_dict()
+    assert pre_revoked["status"] == "revoked"
+    assert "revokedForFarmDeletion" not in pre_revoked
+
+    invitation = DB.document(
+        "invitations/pending-delete-invite"
+    ).get().to_dict()
+    assert invitation["status"] == "revoked"
+    assert invitation["revokedReason"] == "farm_deletion"
+    transfer = DB.document(
+        "ownershipTransfers/pending-delete-transfer"
+    ).get().to_dict()
+    assert transfer["status"] == "revoked"
+    assert transfer["revokedReason"] == "farm_deletion"
+    assert "team.farm.deletion_requested" in _audit_actions(farm.farm_id)
+
+    emails = {sent["to"].lower(): sent for sent in fake_email}
+    assert set(emails) == {
+        farm.owner_email.lower(),
+        admin_email.lower(),
+        consultant_email.lower(),
+    }
+    owner_email = emails[farm.owner_email.lower()]
+    assert "scheduled for deletion" in owner_email["subject"].lower()
+    assert (
+        f"/restore-farm?farm={farm.farm_id}&token={token}"
+        in owner_email["text_body"]
+    )
+    assert (
+        f"/restore-farm?farm={farm.farm_id}&amp;token={token}"
+        in owner_email["html_body"]
+    )
+    assert "paid subscription was canceled" not in owner_email["html_body"].lower()
+    member_email = emails[admin_email.lower()]
+    assert "access" in member_email["subject"].lower()
+    assert token not in member_email["html_body"]
+    assert "/restore-farm" not in member_email["html_body"]
+    assert "scheduled the farm for deletion" in member_email["html_body"]
+
+    with pytest.raises(https_fn.HttpsError) as inaccessible:
+        GET_TEAM(
+            _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+        )
+    assert inaccessible.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+
+def test_farm_deletion_requires_owner_exact_name_and_non_manual_billing(fake_email):
+    farm = _seed_farm(plan="starter")
+    admin_uid, admin_email = _add_member(farm.farm_id, role="farmAdmin")
+
+    with pytest.raises(https_fn.HttpsError) as non_owner:
+        REQUEST_DELETION(
+            _Req(
+                admin_uid,
+                {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+                email=admin_email,
+            )
+        )
+    assert non_owner.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+
+    with pytest.raises(https_fn.HttpsError) as wrong_name:
+        REQUEST_DELETION(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "confirmation": "test farm"},
+                email=farm.owner_email,
+            )
+        )
+    assert wrong_name.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    assert "deletionScheduledAt" not in DB.document(
+        f"farms/{farm.farm_id}"
+    ).get().to_dict()
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{farm.owner_uid}"
+    ).get().to_dict()["status"] == "active"
+    assert fake_email == []
+
+    DB.document(f"farms/{farm.farm_id}/billing/account").set(
+        {"manualBilling": True}
+    )
+    with pytest.raises(https_fn.HttpsError) as manual:
+        REQUEST_DELETION(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+                email=farm.owner_email,
+            )
+        )
+    assert manual.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    assert "manual" in manual.value.message.lower()
+    assert "deletionScheduledAt" not in DB.document(
+        f"farms/{farm.farm_id}"
+    ).get().to_dict()
+    assert fake_email == []
+
+
+def test_farm_deletion_aborts_when_billing_cannot_be_canceled(monkeypatch, fake_email):
+    farm = _seed_farm(plan="starter")
+
+    def fail_billing(db, farm_id):
+        raise team_module.BillingCancellationError("Could not cancel active billing.")
+
+    monkeypatch.setattr(team_module, "cancel_billing_for_farm", fail_billing)
+    with pytest.raises(https_fn.HttpsError) as failed:
+        REQUEST_DELETION(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+                email=farm.owner_email,
+            )
+        )
+    assert failed.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{farm.owner_uid}"
+    ).get().to_dict()["status"] == "active"
+    assert "deletionScheduledAt" not in DB.document(
+        f"farms/{farm.farm_id}"
+    ).get().to_dict()
+    assert fake_email == []
+
+
+def test_farm_deletion_warns_owner_when_subscription_was_canceled(
+    monkeypatch, fake_email
+):
+    farm = _seed_farm(plan="starter")
+    monkeypatch.setattr(
+        team_module,
+        "cancel_billing_for_farm",
+        lambda db, farm_id: {
+            "customer": True,
+            "subscriptionsCanceled": 1,
+            "checkoutSessionsExpired": 2,
+        },
+    )
+    result = REQUEST_DELETION(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+            email=farm.owner_email,
+        )
+    )
+    assert result["subscriptionCanceled"] is True
+    assert DB.document(f"farms/{farm.farm_id}").get().to_dict()[
+        "deletionSubscriptionCanceled"
+    ] is True
+    assert len(fake_email) == 1
+    owner_notice = fake_email[0]
+    assert "paid subscription was canceled immediately" in owner_notice["html_body"].lower()
+    assert "not refunded" in owner_notice["html_body"].lower()
+
+
+def test_restore_farm_reactivates_only_members_active_at_deletion(fake_email):
+    farm = _seed_farm(plan="professional")
+    admin_uid, admin_email = _add_member(
+        farm.farm_id, role="farmAdmin", display_name="Farm Admin"
+    )
+    consultant_uid, _ = _add_member(farm.farm_id, role="consultant")
+    pre_revoked_uid, _ = _add_member(
+        farm.farm_id, role="feeder", status="revoked", revoked=True
+    )
+    requested = REQUEST_DELETION(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+            email=farm.owner_email,
+        )
+    )
+    token = _path_token(requested["restorePath"])
+
+    preview = RESTORE_PREVIEW(
+        _Req(None, {"farmId": farm.farm_id, "token": token})
+    )
+    assert preview["farmName"] == "Test Farm"
+    assert preview["ownerEmail"] == farm.owner_email
+    assert preview["ownerName"] == "Farm Owner"
+    assert preview["subscriptionCanceled"] is False
+    assert preview["scheduledDeletionAt"]
+
+    with pytest.raises(https_fn.HttpsError) as wrong_user:
+        RESTORE_FARM(
+            _Req(
+                admin_uid,
+                {"farmId": farm.farm_id, "token": token},
+                email=admin_email,
+            )
+        )
+    assert wrong_user.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+    with pytest.raises(https_fn.HttpsError) as wrong_token:
+        RESTORE_FARM(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "token": "x" * 32},
+                email=farm.owner_email,
+            )
+        )
+    assert wrong_token.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+
+    restored = RESTORE_FARM(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "token": token},
+            email=farm.owner_email,
+        )
+    )
+    assert restored["farmId"] == farm.farm_id
+    assert restored["restoredMembers"] == 3
+
+    farm_data = DB.document(f"farms/{farm.farm_id}").get().to_dict()
+    assert "deletionScheduledAt" not in farm_data
+    assert "deletionRestoreToken" not in farm_data
+    assert farm_data["deletionRestoredBy"] == farm.owner_uid
+    for uid in (farm.owner_uid, admin_uid, consultant_uid):
+        member = DB.document(f"farmMembers/{farm.farm_id}_{uid}").get().to_dict()
+        assert member["status"] == "active"
+        assert "revokedForFarmDeletion" not in member
+        assert "revokedReason" not in member
+        assert "revokedAt" not in member
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{pre_revoked_uid}"
+    ).get().to_dict()["status"] == "revoked"
+    assert DB.document(f"users/{farm.owner_uid}").get().to_dict()[
+        "farmId"
+    ] == farm.farm_id
+    assert "team.farm.deletion_restored" in _audit_actions(farm.farm_id)
+
+    team = GET_TEAM(
+        _Req(farm.owner_uid, {"farmId": farm.farm_id}, email=farm.owner_email)
+    )
+    assert team["callerRole"] == "owner"
+    assert team["activeSeats"] == 3
+
+    with pytest.raises(https_fn.HttpsError):
+        RESTORE_PREVIEW(_Req(None, {"farmId": farm.farm_id, "token": token}))
+
+
+def test_expired_farm_deletion_restore_link_is_rejected(fake_email):
+    farm = _seed_farm(plan="starter")
+    requested = REQUEST_DELETION(
+        _Req(
+            farm.owner_uid,
+            {"farmId": farm.farm_id, "confirmation": "Test Farm"},
+            email=farm.owner_email,
+        )
+    )
+    token = _path_token(requested["restorePath"])
+    DB.document(f"farms/{farm.farm_id}").update(
+        {"deletionScheduledAt": datetime.now(timezone.utc) - timedelta(minutes=1)}
+    )
+    with pytest.raises(https_fn.HttpsError) as preview:
+        RESTORE_PREVIEW(_Req(None, {"farmId": farm.farm_id, "token": token}))
+    assert preview.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    with pytest.raises(https_fn.HttpsError) as restore:
+        RESTORE_FARM(
+            _Req(
+                farm.owner_uid,
+                {"farmId": farm.farm_id, "token": token},
+                email=farm.owner_email,
+            )
+        )
+    assert restore.value.code == https_fn.FunctionsErrorCode.FAILED_PRECONDITION
+    assert DB.document(
+        f"farmMembers/{farm.farm_id}_{farm.owner_uid}"
+    ).get().to_dict()["status"] == "revoked"

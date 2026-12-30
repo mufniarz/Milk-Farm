@@ -39,14 +39,18 @@ from team import (  # noqa: E402
     get_ownership_transfer,
     get_team,
     initiate_ownership_transfer,
+    get_farm_restore,
+    request_farm_deletion,
     resend_invitation,
     resend_ownership_transfer,
+    restore_farm,
     revoke_member,
     revoke_invitation,
     send_invitation,
     set_active_farm,
     update_member_role,
 )
+from farm_deletion import farm_deletion_job  # noqa: E402
 
 
 @https_fn.on_call(

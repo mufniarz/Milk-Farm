@@ -32,13 +32,20 @@ from urllib.parse import quote
 from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
-from billing import SEAT_LIMITS, recompute_seat_hold, sync_billing_owner_contact
+from billing import (
+    BillingCancellationError,
+    SEAT_LIMITS,
+    cancel_billing_for_farm,
+    recompute_seat_hold,
+    sync_billing_owner_contact,
+)
 from trial_email_content import APP_NAME, OPERATOR_FOOTER
 from trial_emails import EmailSendError, _email_config, _send_email
 
 logger = logging.getLogger(__name__)
 
 INVITATION_TTL_DAYS = 7
+FARM_DELETION_GRACE_DAYS = 30
 TEAM_MANAGER_ROLES = ("owner", "farmAdmin")
 INVITABLE_ROLES = ("farmAdmin", "consultant", "feeder")
 ROLE_LABELS = {
@@ -161,6 +168,21 @@ def _transfer_id(data, key="transferId"):
     return value.strip()
 
 
+def _restore_token(data, key="token"):
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            f"{key} is required.",
+        )
+    if not _TOKEN_RE.fullmatch(value.strip()):
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This restore link is no longer valid.",
+        )
+    return value.strip()
+
+
 def _validate_invite_role(actor_role, role):
     if not isinstance(role, str) or role not in INVITABLE_ROLES:
         if role == "owner":
@@ -204,8 +226,10 @@ def _member_management(actor_role, actor_uid, target_uid, target_role):
 
 
 def _is_writeable(farm, now=None):
-    """Mirror firestore.rules isWriteableState for server-side gates."""
+    """Mirror firestore.rules isWriteableState plus the team deletion gate."""
     now = now or _now()
+    if farm.get("deletionScheduledAt"):
+        return False
     if farm.get("plan") == "legacy":
         return True
     status = farm.get("planStatus")
@@ -453,6 +477,252 @@ def _send_ownership_transfer_email(
         ),
         unsubscribe_url=None,
     )
+
+
+def _render_farm_deletion_email(
+    *,
+    farm_name,
+    recipient_name,
+    is_owner,
+    scheduled_at,
+    restore_url=None,
+    subscription_canceled=False,
+):
+    safe_farm = escape(farm_name)
+    safe_name = escape(recipient_name or "there")
+    expiry_text = scheduled_at.strftime("%B %d, %Y")
+    if is_owner:
+        subject = f"{farm_name} is scheduled for deletion"
+        heading = "Your farm is scheduled for deletion"
+        paragraphs = [
+            f"This confirms that <strong>{safe_farm}</strong> was scheduled for deletion. All member access was revoked immediately, and pending invitations and ownership transfers were canceled.",
+            f"The farm and its data will be permanently deleted on {escape(expiry_text)} unless you restore it before then.",
+        ]
+        if subscription_canceled:
+            paragraphs.append(
+                "An active paid subscription was canceled immediately. Charges already paid are not refunded. Restoring the farm does not reactivate that subscription; choose a plan again after restoring if you need write access."
+            )
+        button = (
+            f'<p style="margin:24px 0 0;"><a href="{escape(restore_url or "", quote=True)}" '
+            'style="display:inline-block;background:#146c5a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Restore farm</a></p>'
+        )
+        paragraphs.append(
+            "Restoring brings back the farm's data and the memberships that were active when it was deleted. After the deadline, deletion is permanent."
+        )
+        paragraphs.append(
+            "If you didn't request this, contact support immediately."
+        )
+        text_extra = (
+            f"Restore the farm before {expiry_text}: {restore_url}\n\n"
+            if restore_url
+            else ""
+        )
+    else:
+        subject = f"Your access to {farm_name} has ended"
+        heading = f"Your access to {farm_name} has ended"
+        paragraphs = [
+            f"The owner of <strong>{safe_farm}</strong> scheduled the farm for deletion. Your access was revoked immediately.",
+            f"Unless the owner restores the farm, the farm and its data will be permanently deleted on {escape(expiry_text)}.",
+            "If you weren't expecting this, contact the farm owner.",
+        ]
+        button = ""
+        text_extra = ""
+
+    html_body = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escape(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2933;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f2;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;padding:32px;">
+          <tr>
+            <td>
+              <div style="font-size:18px;font-weight:700;color:#14532d;margin-bottom:24px;">{APP_NAME}</div>
+              <h1 style="font-size:24px;line-height:1.25;margin:0 0 20px;color:#102a2a;">{escape(heading)}</h1>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.55;">Hi {safe_name},</p>
+              {"".join(f'<p style="margin:0 0 16px;font-size:16px;line-height:1.55;">{p}</p>' for p in paragraphs)}
+              {button}
+              <p style="margin:28px 0 0;font-size:12px;line-height:1.5;color:#7b8794;">{escape(OPERATOR_FOOTER)}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
+    plain_paragraphs = [
+        "This confirms that {} was scheduled for deletion. All member access was revoked immediately, and pending invitations and ownership transfers were canceled.".format(farm_name)
+        if is_owner
+        else "The owner of {} scheduled the farm for deletion. Your access was revoked immediately.".format(farm_name)
+    ]
+    if is_owner:
+        plain_paragraphs.append(
+            f"The farm and its data will be permanently deleted on {expiry_text} unless you restore it before then."
+        )
+        if subscription_canceled:
+            plain_paragraphs.append(
+                "An active paid subscription was canceled immediately. Charges already paid are not refunded. Restoring the farm does not reactivate that subscription; choose a plan again after restoring if you need write access."
+            )
+        plain_paragraphs.append(text_extra.rstrip())
+        plain_paragraphs.append(
+            "Restoring brings back the farm's data and the memberships that were active when it was deleted. After the deadline, deletion is permanent."
+        )
+        plain_paragraphs.append("If you didn't request this, contact support immediately.")
+    else:
+        plain_paragraphs.append(
+            f"Unless the owner restores the farm, the farm and its data will be permanently deleted on {expiry_text}."
+        )
+        plain_paragraphs.append("If you weren't expecting this, contact the farm owner.")
+    text_body = (
+        f"{APP_NAME}\n\n{heading}\n\nHi {recipient_name or 'there'},\n\n"
+        + "\n\n".join(p for p in plain_paragraphs if p)
+        + f"\n\n--\n{OPERATOR_FOOTER}\n"
+    )
+    return {"subject": subject, "html": html_body, "text": text_body}
+
+
+def _send_farm_deletion_email(
+    config,
+    *,
+    farm_id,
+    recipient_uid,
+    email,
+    farm_name,
+    recipient_name,
+    is_owner,
+    scheduled_at,
+    restore_url=None,
+    subscription_canceled=False,
+):
+    rendered = _render_farm_deletion_email(
+        farm_name=farm_name,
+        recipient_name=recipient_name,
+        is_owner=is_owner,
+        scheduled_at=scheduled_at,
+        restore_url=restore_url,
+        subscription_canceled=subscription_canceled,
+    )
+    return _send_email(
+        config,
+        to=email,
+        subject=rendered["subject"],
+        html_body=rendered["html"],
+        text_body=rendered["text"],
+        idempotency_key=(
+            f"rationprofit-farm-deletion-{farm_id}-{recipient_uid}-"
+            f"{int(scheduled_at.timestamp())}"
+        ),
+        unsubscribe_url=None,
+    )
+
+
+def _notify_farm_deletion(
+    db,
+    config,
+    *,
+    farm_id,
+    farm_name,
+    owner_uid,
+    member_uids,
+    scheduled_at,
+    restore_token,
+    subscription_canceled,
+):
+    profiles = _active_profile_names(db, list(member_uids) + [owner_uid])
+    recipients = {}
+    owner_email = _normal_email((profiles.get(owner_uid) or {}).get("email"))
+    if owner_email:
+        recipients[owner_email] = {"uid": owner_uid, "is_owner": True}
+    for uid in member_uids:
+        if uid == owner_uid:
+            continue
+        email = _normal_email((profiles.get(uid) or {}).get("email"))
+        if not email or email in recipients:
+            continue
+        recipients[email] = {"uid": uid, "is_owner": False}
+    restore_url = (
+        f"{config['app_url'].rstrip('/')}/restore-farm"
+        f"?farm={quote(farm_id, safe='')}&token={quote(restore_token, safe='')}"
+    )
+    sent = 0
+    failed = 0
+    owner_email_sent = False
+    for email, recipient in recipients.items():
+        profile = profiles.get(recipient["uid"]) or {}
+        try:
+            _send_farm_deletion_email(
+                config,
+                farm_id=farm_id,
+                recipient_uid=recipient["uid"],
+                email=email,
+                farm_name=farm_name,
+                recipient_name=profile.get("displayName") or "",
+                is_owner=recipient["is_owner"],
+                scheduled_at=scheduled_at,
+                restore_url=restore_url if recipient["is_owner"] else None,
+                subscription_canceled=subscription_canceled,
+            )
+            sent += 1
+            if recipient["is_owner"]:
+                owner_email_sent = True
+        except EmailSendError:
+            failed += 1
+            logger.exception(
+                "Farm-deletion notification to %s for farm %s failed",
+                recipient["uid"],
+                farm_id,
+            )
+    return {
+        "sent": sent,
+        "failed": failed,
+        "ownerEmailSent": owner_email_sent,
+        "restoreUrl": restore_url,
+    }
+
+
+def _cleanup_deleted_farm_profiles(db, farm_id, member_uids):
+    """Best-effort move of each member's active farm off a deleted farm."""
+    moved = 0
+    cleared = 0
+    failed = 0
+    for uid in member_uids:
+        try:
+            user_ref = db.collection("users").document(uid)
+            user_snap = user_ref.get()
+            if (
+                not user_snap.exists
+                or (user_snap.to_dict() or {}).get("farmId") != farm_id
+            ):
+                continue
+            next_farm_id = ""
+            for membership in (
+                db.collection("farmMembers").where("uid", "==", uid).stream()
+            ):
+                data = membership.to_dict() or {}
+                if (
+                    data.get("status") == "active"
+                    and data.get("farmId") != farm_id
+                ):
+                    next_farm_id = str(data.get("farmId") or "")
+                    break
+            user_ref.update({"farmId": next_farm_id})
+            if next_farm_id:
+                moved += 1
+            else:
+                cleared += 1
+        except Exception:
+            failed += 1
+            logger.exception(
+                "Could not move active farm for %s after deleting %s", uid, farm_id
+            )
+    return {"moved": moved, "cleared": cleared, "failed": failed}
 
 
 def _invitation_error(invitation, now):
@@ -2337,4 +2607,462 @@ def confirm_ownership_transfer(req: https_fn.CallableRequest):
         )
     outcome["billingContactSynced"] = billing_contact_synced
     outcome["warning"] = warning
+    return outcome
+
+
+# ── Owner-initiated farm deletion ────────────────────────────────────────────
+# Deleting revokes all access immediately, cancels active Stripe billing and
+# starts a 30-day restore window. The owner receives a one-purpose restore link;
+# active members receive a service notice. After the window, a scheduled job
+# permanently removes the farm document and subcollections, farm memberships,
+# invitations and ownership-transfer records.
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=120,
+    memory=options.MemoryOption.MB_256,
+)
+def request_farm_deletion(req: https_fn.CallableRequest):
+    """Owner deletes a farm into a 30-day restorable scheduled state."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    confirmation = data.get("confirmation")
+    if not isinstance(confirmation, str) or not confirmation.strip():
+        raise _error(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "Type the farm name to confirm deletion.",
+        )
+    db = firestore.client()
+    actor_member = _member_data(_member_ref(db, farm_id, actor_uid).get())
+    if (
+        actor_member.get("status") != "active"
+        or actor_member.get("role") != "owner"
+    ):
+        raise _error(
+            https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            "Only the farm owner can delete the farm.",
+        )
+    farm_ref = db.collection("farms").document(farm_id)
+    farm_snap = farm_ref.get()
+    if not farm_snap.exists:
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "Farm not found.",
+        )
+    farm = farm_snap.to_dict() or {}
+    farm_name = str(farm.get("name") or "")
+    if confirmation.strip() != farm_name:
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Type the farm name exactly to confirm deletion.",
+        )
+    if farm.get("ownerUid") != actor_uid:
+        raise _error(
+            https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            "Only the farm owner can delete the farm.",
+        )
+    if farm.get("deletionScheduledAt"):
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This farm is already scheduled for deletion.",
+        )
+    config, missing = _email_config()
+    if config is None:
+        logger.error(
+            "Farm-deletion email is not configured; missing env vars: %s", missing
+        )
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Deletion notification email is not configured. Contact support.",
+        )
+    try:
+        billing_result = cancel_billing_for_farm(db, farm_id)
+    except BillingCancellationError as exc:
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            str(exc),
+        )
+
+    token = secrets.token_urlsafe(32)
+    now = _now()
+    scheduled_at = now + dt.timedelta(days=FARM_DELETION_GRACE_DAYS)
+    subscriptions_canceled = int(billing_result.get("subscriptionsCanceled") or 0)
+    team_state_ref = (
+        db.collection("farms")
+        .document(farm_id)
+        .collection("teamState")
+        .document("main")
+    )
+    members_query = db.collection("farmMembers").where("farmId", "==", farm_id)
+    invitations_query = db.collection("invitations").where("farmId", "==", farm_id)
+    transfers_query = db.collection("ownershipTransfers").where(
+        "farmId", "==", farm_id
+    )
+
+    @firestore.transactional
+    def apply(transaction):
+        owner_member = _member_data(
+            _member_ref(db, farm_id, actor_uid).get(transaction=transaction)
+        )
+        if (
+            owner_member.get("status") != "active"
+            or owner_member.get("role") != "owner"
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the farm owner can delete the farm.",
+            )
+        current_farm_snap = farm_ref.get(transaction=transaction)
+        if not current_farm_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "Farm not found.",
+            )
+        current_farm = current_farm_snap.to_dict() or {}
+        if (
+            current_farm.get("ownerUid") != actor_uid
+            or current_farm.get("deletionScheduledAt")
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "The farm changed before deletion could start. Refresh and try again.",
+            )
+        team_state = team_state_ref.get(transaction=transaction)
+        member_snaps = list(transaction.get(members_query))
+        active_memberships = [
+            (snap, snap.to_dict() or {})
+            for snap in member_snaps
+            if (snap.to_dict() or {}).get("status") == "active"
+        ]
+        if not any(
+            (data.get("uid") == actor_uid) for _, data in active_memberships
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the farm owner can delete the farm.",
+            )
+        invitation_snaps = [
+            snap
+            for snap in transaction.get(invitations_query)
+            if (snap.to_dict() or {}).get("status") == "pending"
+        ]
+        transfer_snaps = [
+            snap
+            for snap in transaction.get(transfers_query)
+            if (snap.to_dict() or {}).get("status") == "pending"
+        ]
+        active_member_uids = [
+            str(data.get("uid") or "") for _, data in active_memberships
+        ]
+
+        transaction.update(
+            farm_ref,
+            {
+                "deletionScheduledAt": scheduled_at,
+                "deletionRequestedAt": now,
+                "deletionRequestedBy": actor_uid,
+                "deletionRestoreToken": token,
+                "deletionSubscriptionCanceled": subscriptions_canceled > 0,
+            },
+        )
+        for snap, _ in active_memberships:
+            transaction.update(
+                snap.reference,
+                {
+                    "status": "revoked",
+                    "updatedAt": now,
+                    "revokedAt": now,
+                    "revokedBy": actor_uid,
+                    "revokedReason": "farm_deletion",
+                    "revokedForFarmDeletion": True,
+                },
+            )
+        for snap in invitation_snaps:
+            transaction.update(
+                snap.reference,
+                {
+                    "status": "revoked",
+                    "updatedAt": now,
+                    "revokedAt": now,
+                    "revokedBy": actor_uid,
+                    "revokedReason": "farm_deletion",
+                },
+            )
+        for snap in transfer_snaps:
+            transaction.update(
+                snap.reference,
+                {
+                    "status": "revoked",
+                    "updatedAt": now,
+                    "revokedAt": now,
+                    "revokedBy": actor_uid,
+                    "revokedReason": "farm_deletion",
+                },
+            )
+        transaction.set(
+            team_state_ref,
+            {
+                "teamRevision": int(
+                    (team_state.to_dict() or {}).get("teamRevision") or 0
+                ) + 1,
+                "updatedAt": now,
+            },
+            merge=True,
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.farm.deletion_requested",
+                "farmId": farm_id,
+                "ownerUid": actor_uid,
+                "deletionScheduledAt": scheduled_at,
+                "activeMemberCount": len(active_memberships),
+                "subscriptionCanceled": subscriptions_canceled > 0,
+                "at": now,
+            },
+        )
+        return {
+            "farmName": str(current_farm.get("name") or farm_name),
+            "activeMemberUids": active_member_uids,
+        }
+
+    outcome = apply(db.transaction())
+    try:
+        cleanup = _cleanup_deleted_farm_profiles(
+            db, farm_id, outcome["activeMemberUids"]
+        )
+    except Exception:
+        cleanup = {"failed": len(outcome["activeMemberUids"])}
+        logger.exception("Profile cleanup after farm deletion failed for %s", farm_id)
+    try:
+        notifications = _notify_farm_deletion(
+            db,
+            config,
+            farm_id=farm_id,
+            farm_name=outcome["farmName"],
+            owner_uid=actor_uid,
+            member_uids=outcome["activeMemberUids"],
+            scheduled_at=scheduled_at,
+            restore_token=token,
+            subscription_canceled=subscriptions_canceled > 0,
+        )
+    except Exception:
+        notifications = {
+            "sent": 0,
+            "failed": len(outcome["activeMemberUids"]),
+            "ownerEmailSent": False,
+        }
+        logger.exception(
+            "Farm-deletion notifications could not be sent for %s", farm_id
+        )
+    return {
+        "farmId": farm_id,
+        "farmName": outcome["farmName"],
+        "scheduledDeletionAt": _millis(scheduled_at),
+        "restorePath": (
+            f"/restore-farm?farm={quote(farm_id, safe='')}"
+            f"&token={quote(token, safe='')}"
+        ),
+        "subscriptionCanceled": subscriptions_canceled > 0,
+        "notificationsSent": notifications["sent"],
+        "notificationsFailed": notifications["failed"],
+        "ownerEmailSent": notifications["ownerEmailSent"],
+        "profileCleanupFailed": cleanup["failed"],
+    }
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=30,
+    memory=options.MemoryOption.MB_256,
+)
+def get_farm_restore(req: https_fn.CallableRequest):
+    """Public preview for the owner's /restore-farm link."""
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    token = _restore_token(data)
+    db = firestore.client()
+    farm_snap = db.collection("farms").document(farm_id).get()
+    if not farm_snap.exists:
+        raise _error(
+            https_fn.FunctionsErrorCode.NOT_FOUND,
+            "This restore link is no longer valid.",
+        )
+    farm = farm_snap.to_dict() or {}
+    stored = str(farm.get("deletionRestoreToken") or "")
+    scheduled = _utc(farm.get("deletionScheduledAt"))
+    now = _now()
+    if (
+        not stored
+        or not stored == token
+        or scheduled is None
+        or farm.get("deletionPurgeStartedAt")
+    ):
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This restore link is no longer valid.",
+        )
+    if now >= scheduled:
+        raise _error(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This restore window has closed.",
+        )
+    owner_uid = str(farm.get("ownerUid") or "")
+    owner_profile = (
+        db.collection("users").document(owner_uid).get().to_dict()
+        if owner_uid
+        else {}
+    ) or {}
+    return {
+        "farmName": str(farm.get("name") or ""),
+        "ownerEmail": _normal_email(owner_profile.get("email")),
+        "ownerName": owner_profile.get("displayName") or "",
+        "scheduledDeletionAt": _millis(scheduled),
+        "subscriptionCanceled": bool(farm.get("deletionSubscriptionCanceled")),
+    }
+
+
+@https_fn.on_call(
+    region="europe-west1",
+    timeout_sec=60,
+    memory=options.MemoryOption.MB_256,
+)
+def restore_farm(req: https_fn.CallableRequest):
+    """Owner restores a scheduled-deletion farm and its active memberships."""
+    actor_uid = _require_auth(req)
+    data = req.data or {}
+    farm_id = _farm_id_from(data)
+    token = _restore_token(data)
+    db = firestore.client()
+    farm_ref = db.collection("farms").document(farm_id)
+    team_state_ref = (
+        db.collection("farms")
+        .document(farm_id)
+        .collection("teamState")
+        .document("main")
+    )
+    user_ref = db.collection("users").document(actor_uid)
+    now = _now()
+
+    @firestore.transactional
+    def apply(transaction):
+        farm_snap = farm_ref.get(transaction=transaction)
+        if not farm_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "This restore link is no longer valid.",
+            )
+        farm = farm_snap.to_dict() or {}
+        if str(farm.get("ownerUid") or "") != actor_uid:
+            raise _error(
+                https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+                "Only the farm owner can restore it.",
+            )
+        stored = str(farm.get("deletionRestoreToken") or "")
+        scheduled = _utc(farm.get("deletionScheduledAt"))
+        if (
+            not stored
+            or not stored == token
+            or scheduled is None
+            or farm.get("deletionPurgeStartedAt")
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This restore link is no longer valid.",
+            )
+        if now >= scheduled:
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This restore window has closed.",
+            )
+        user_snap = user_ref.get(transaction=transaction)
+        if not user_snap.exists:
+            raise _error(
+                https_fn.FunctionsErrorCode.NOT_FOUND,
+                "User profile not found.",
+            )
+        team_state = team_state_ref.get(transaction=transaction)
+        member_snaps = list(
+            transaction.get(
+                db.collection("farmMembers").where("farmId", "==", farm_id)
+            )
+        )
+        flagged = [
+            snap
+            for snap in member_snaps
+            if (snap.to_dict() or {}).get("revokedForFarmDeletion") is True
+        ]
+        if not any(
+            (snap.to_dict() or {}).get("uid") == actor_uid for snap in flagged
+        ):
+            raise _error(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "The farm's memberships could not be restored. Contact support.",
+            )
+
+        transaction.update(
+            farm_ref,
+            {
+                "deletionScheduledAt": firestore.DELETE_FIELD,
+                "deletionRequestedAt": firestore.DELETE_FIELD,
+                "deletionRequestedBy": firestore.DELETE_FIELD,
+                "deletionRestoreToken": firestore.DELETE_FIELD,
+                "deletionSubscriptionCanceled": firestore.DELETE_FIELD,
+                "deletionRestoredAt": now,
+                "deletionRestoredBy": actor_uid,
+            },
+        )
+        for snap in flagged:
+            transaction.update(
+                snap.reference,
+                {
+                    "status": "active",
+                    "updatedAt": now,
+                    "restoredAt": now,
+                    "revokedAt": firestore.DELETE_FIELD,
+                    "revokedBy": firestore.DELETE_FIELD,
+                    "revokedReason": firestore.DELETE_FIELD,
+                    "revokedForFarmDeletion": firestore.DELETE_FIELD,
+                },
+            )
+        transaction.update(user_ref, {"farmId": farm_id})
+        transaction.set(
+            team_state_ref,
+            {
+                "teamRevision": int(
+                    (team_state.to_dict() or {}).get("teamRevision") or 0
+                ) + 1,
+                "updatedAt": now,
+            },
+            merge=True,
+        )
+        _audit(
+            transaction,
+            db,
+            farm_id,
+            {
+                "action": "team.farm.deletion_restored",
+                "farmId": farm_id,
+                "ownerUid": actor_uid,
+                "restoredMemberCount": len(flagged),
+                "at": now,
+            },
+        )
+        return {
+            "farmId": farm_id,
+            "farmName": str(farm.get("name") or ""),
+            "restoredMembers": len(flagged),
+        }
+
+    outcome = apply(db.transaction(max_attempts=10))
+    try:
+        recompute_seat_hold(db, farm_id)
+    except Exception:
+        logger.exception(
+            "Seat hold recompute after restoring farm %s failed", farm_id
+        )
     return outcome

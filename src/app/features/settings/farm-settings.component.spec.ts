@@ -50,6 +50,7 @@ describe('FarmSettingsComponent', () => {
       'revokeInvitation',
       'acceptInvitation',
       'getInvitation',
+      'requestFarmDeletion',
     ]);
     teamService.getTeam.and.returnValue(
       Promise.resolve({
@@ -89,6 +90,7 @@ describe('FarmSettingsComponent', () => {
           useValue: {
             activeFarmId: signal('farm-1'),
             activeRole: role,
+            activeFarmName: signal('Old Farm'),
             loading: signal(false),
             currencySymbol: signal('$'),
           },
@@ -105,6 +107,7 @@ describe('FarmSettingsComponent', () => {
 
   it('loads the current name and saves a trimmed rename', async () => {
     expect(fixture.nativeElement.querySelector('#team-settings-card')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#farm-deletion-card')).not.toBeNull();
     expect(component.farmName()).toBe('Old Farm');
     expect(component.milkPrice()).toBe(0.52);
     expect(component.canSave()).toBeFalse();
@@ -143,6 +146,7 @@ describe('FarmSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('#milk-price-display').textContent).toContain('0.52');
     expect(fixture.nativeElement.querySelector('#milk-price-save')).toBeNull();
     expect(fixture.nativeElement.querySelector('#team-settings-card')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#farm-deletion-card')).toBeNull();
   });
 
   it('saves marketing consent from Settings', async () => {

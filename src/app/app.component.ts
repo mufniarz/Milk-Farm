@@ -428,7 +428,9 @@ export class AppComponent {
     this.translate.addLangs(['it', 'en']);
     this.language.init();
     const isStandalone = (url: string) =>
-      url.startsWith('/accept-invite') || url.startsWith('/confirm-ownership');
+      url.startsWith('/accept-invite') ||
+      url.startsWith('/confirm-ownership') ||
+      url.startsWith('/restore-farm');
     this.standaloneRoute.set(isStandalone(this.router.url));
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {

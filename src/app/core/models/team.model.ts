@@ -116,6 +116,32 @@ export interface OwnershipTransferConfirmResult {
   warning: string | null;
 }
 
+export interface FarmDeletionRequestResult {
+  farmId: string;
+  farmName: string;
+  scheduledDeletionAt: number | null;
+  restorePath: string;
+  subscriptionCanceled: boolean;
+  notificationsSent: number;
+  notificationsFailed: number;
+  ownerEmailSent: boolean;
+  profileCleanupFailed: number;
+}
+
+export interface FarmRestorePreview {
+  farmName: string;
+  ownerEmail: string;
+  ownerName: string;
+  scheduledDeletionAt: number | null;
+  subscriptionCanceled: boolean;
+}
+
+export interface FarmRestoreResult {
+  farmId: string;
+  farmName: string;
+  restoredMembers: number;
+}
+
 export interface AcceptInvitationInput {
   token: string;
   displayName?: string;

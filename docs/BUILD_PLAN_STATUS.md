@@ -18,9 +18,10 @@ production has 0 external trials as of this audit.
 The three priority fixes from the first audit — subprocessor disclosure,
 pricing page and email-hash cooldown — are now shipped.
 
-Team management slices 1A and 1B (invitations, acceptance, roster and seat
-enforcement; role changes, member revocation and ownership transfer) are live in
-staging and production. Owner-initiated farm deletion remains open.
+Team management slices 1A, 1B and 1C (invitations, acceptance, roster and seat
+enforcement; role changes, member revocation and ownership transfer; and
+owner-initiated farm deletion with a 30-day restore window) are live in staging
+and production.
 
 A follow-up write-rule audit also found and fixed three more client-write
 gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-audit-30-dec-2026).
@@ -118,7 +119,7 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
   grants until cancellation → grace. No separate dunning implementation is
   required by the plan as written.
 
-### Phase 3 — member management (1A and 1B shipped; farm deletion open)
+### Phase 3 — member management (1A, 1B and 1C shipped)
 
 **Shipped 31 December 2026 — team slice 1A:**
 
@@ -214,11 +215,61 @@ functions are ACTIVE in production; production ruleset is
 `767a8405-4608-414c-bcbc-5285d69a903a`. Production received no live ownership
 transfer or member removal during this verification.
 
-**Still open in Phase 3:** owner-initiated farm deletion (typed-name
-confirmation, soft-delete/restore window, hard-delete job and member
-notification). The 24-month dormant-deletion job is a separate unimplemented
-feature. The `phase3Members` flag remains unused. Invites, roles, removal and
-ownership transfer are now built.
+**Shipped 31 December 2026 — team slice 1C (completes the team-management
+scope):**
+
+- **Owner-only Danger zone:** Settings shows a Delete farm card to the owner
+  only. Deletion requires typing the current farm name exactly and acknowledging
+  that access ends immediately. The callable also verifies the owner and name.
+  The active owner's membership is revoked like everyone else's; a separate tab
+  loses normal Settings/farm access immediately.
+- **Billing and access:** the deletion request cancels every active Stripe
+  subscription and expires open Checkout sessions before revoking access.
+  Manual-billing farms are blocked and directed to support. All active
+  memberships are marked revoked with a farm-deletion flag, pending invitations
+  and ownership transfers are canceled, and the owner's and members' active-farm
+  pointers are moved or cleared. Members receive a service email; the owner
+  receives a restore link and is taken to the restore page immediately.
+- **30-day restore window:** the farm data is retained with
+  `deletionScheduledAt` and a one-purpose restore token. `/restore-farm` requires
+  the owner account and token, only works before the deadline, and reactivates
+  only the memberships that were active at deletion. Restored memberships are
+  active again, the owner's active farm is restored, and the deletion fields are
+  cleared. Canceled invitations, transfers and subscriptions are not restored.
+  Any canceled paid plan must be reselected if write access is needed. While
+  deletion is pending, client reads and renames of the farm document are denied.
+- **Hard deletion:** the new `farm_deletion_job` runs every six hours in
+  `europe-west1`. It atomically claims due farms, rechecks/cancels any remaining
+  billing, removes farm memberships, invitations and ownership-transfer records,
+  clears user farm references, then recursively deletes the farm document and
+  all subcollections (feeds, recipes, billing, audit, team state, etc.). A
+  restore cannot run once a farm has been claimed for purge. The separate
+  24-month dormant deletion job is not built and is not conflated with this
+  feature.
+
+**Verification and deployment (1C):** backend **186 passed**, rules **53/53**,
+Karma **154/154**, and `npm run verify` passed. Tests cover owner/name
+validation, manual-billing blocking, Stripe cancellation/checkout expiry,
+owner/member email content, revocation of all access, cancellation of pending
+team actions, restore before/after the window, reactivation of only
+active-at-deletion memberships, and the purge job's due-farm selection, atomic
+claim and removal of farm data/memberships/invitations/transfer records/user
+references. Staging live rehearsal deleted the test farm through the UI
+(wrong-name button state, exact-name confirmation, `notificationsSent: 1`,
+`notificationsFailed: 0`), verified a separate tab lost Settings access, then
+restored the farm via the emailed-token route and confirmed the sidebar farm and
+owner roster returned. Production functions are ACTIVE, the production ruleset
+is `30065919-0692-49e6-b4f3-b9da87b93d31`, and both the `farm_deletion_job` and
+`trial_email_job` Cloud Scheduler triggers are ENABLED. The public invalid-token
+restore preview returns `FAILED_PRECONDITION`. Production received no live
+deletion or restore. The 24-month dormant-deletion job remains open, and legal
+review should reconcile the public retention wording (including backups and
+Stripe billing/tax records) with the new owner-initiated deletion path.
+
+**Phase 3 team status:** all six planned team-management capabilities are
+implemented. The `phase3Members` flag remains unused. No team-management code
+work is queued without a trigger; the remaining deletion-adjacent item is the
+separate 24-month dormant-data job.
 
 ### Phase 4 — shared multi-tenant
 

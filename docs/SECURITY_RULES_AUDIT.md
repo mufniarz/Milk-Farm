@@ -250,8 +250,9 @@ of this document.
   increase across the app.
 - Role changes, member revocation, ownership transfer and farm deletion were
   not implemented in the 1A release. Role changes, revocation and ownership
-  transfer shipped in the 1B follow-up below. Farm deletion remains open and
-  must remain a callable/Admin-only, audited, owner-only design.
+  transfer shipped in the 1B follow-up below. Owner-initiated farm deletion
+  shipped in the 1C follow-up and is a callable/Admin-only, audited, owner-only
+  design.
 
 ### Verification and deployment
 
@@ -357,9 +358,8 @@ of this document.
   instructing them to contact support; the Firestore transfer is complete and
   the transfer record retains the accepted state. Support should reconcile the
   Stripe customer email before assuming billing notices reached the new owner.
-- Farm deletion remains unimplemented and is the only remaining Phase 3 team
-  feature. It will need its own owner-only confirmation, soft-delete/restore
-  policy and hard-delete job; the 24-month dormant deletion job is separate.
+- Farm deletion shipped in the 1C follow-up below. The 24-month dormant
+  deletion job remains separate and unimplemented.
 
 ### Verification and deployment
 
@@ -386,3 +386,124 @@ of this document.
   was performed during verification. The staging test farm is now owned by the
   team E2E test account; the former test owner was removed from that staging
   farm only.
+
+## Team-management 1C follow-up: owner-initiated farm deletion (31 December 2026)
+
+### Boundary and rules
+
+- Farm deletion adds owner-only `request_farm_deletion`, public `get_farm_restore`
+  (token preview) and authenticated `restore_farm` callables, plus the scheduled
+  `farm_deletion_job`. All farm data, membership and token writes use callables
+  or the Admin SDK; no client write was added.
+- The `farms/{farmId}` read and update rules now require
+  `resource.data.get('deletionScheduledAt', null) == null`. Once deletion is
+  scheduled, clients cannot read or rename the farm document even if they know
+  the farm id (the former owner's ownerUid match is no longer sufficient).
+  Reads of farm subcollections already require active membership; all active
+  members are revoked at soft-delete. Rules tests are **53/53**.
+- The soft-delete request sets `deletionScheduledAt`,
+  `deletionRequestedAt`, `deletionRequestedBy`, `deletionRestoreToken` and
+  `deletionSubscriptionCanceled` on the farm. These are Admin-only fields; no
+  client allowlist includes them.
+
+### Request authorization and billing
+
+- `request_farm_deletion` requires an active owner membership, the current
+  `farm.ownerUid`, an exact match of the typed current farm name, an email
+  configuration and no existing deletion schedule. The transaction rechecks the
+  owner membership and ownerUid before writing.
+- Stripe cancellation runs before the Firestore mutation:
+  `cancel_billing_for_farm` lists the farm customer's subscriptions and cancels
+  every non-terminal subscription, expires open Checkout sessions, and blocks
+  manual-billing accounts. A Stripe/config failure raises and aborts deletion
+  before Firestore state changes, so a farm is not access-revoked while billing
+  is still active. If the Firestore transaction fails after a successful Stripe
+  cancellation, the owner may retry; the Stripe cancellation is not reversible
+  but no farm access is lost unexpectedly by the billing step itself.
+- The owner-only Danger zone requires an acknowledgement checkbox in the UI. The
+  callable itself only trusts the typed name plus owner identity; UI state is
+  not a security boundary. The owner can restore through the emailed token and
+  the immediate restore page redirect.
+
+### Revocation, notification and restore-token handling
+
+- The request transaction marks every active membership revoked with
+  `revokedForFarmDeletion: true`, `revokedReason: "farm_deletion"`, revokedAt
+  and revokedBy, revokes every pending invitation and pending ownership
+  transfer, bumps the team-state revision, and writes an audit entry. The
+  owner's membership is included, so no role retains operational access.
+- Post-commit helpers move active-farm pointers for those members to another
+  active membership or clear them, and send service notices to every active
+  member and the owner. SMTP failures are logged/returned; they do not roll back
+  a completed deletion. The owner notice contains a 256-bit restore token and is
+  the durable recovery path; the UI also immediately routes the owner to the
+  restore page.
+- `get_farm_restore` exposes only the farm name, owner email/name, scheduled
+  deletion date and subscription-canceled flag to a holder of the token. It
+  rejects missing/restored/expired/purge-started farms. `restore_farm` requires
+  the signed-in UID to equal `farm.ownerUid`, the token to match, now to be before
+  `deletionScheduledAt`, and no `deletionPurgeStartedAt`.
+- Restore runs in a transaction that reads the farm, owner profile, team-state
+  and all farm memberships. It reactivates only memberships carrying
+  `revokedForFarmDeletion: true`, clears their revocation/deletion fields,
+  clears the deletion fields on the farm, moves the owner's active farm back,
+  bumps the team-state revision, writes an audit entry and recomputes the seat
+  hold. Pending invitations/ownership transfers and canceled subscriptions are
+  deliberately not restored.
+
+### Hard-delete job
+
+- `farm_deletion_job` runs every six hours in `europe-west1`. It scans farms with
+  `deletionScheduledAt <= now`. `hard_delete_farm` first atomically claims each
+  due farm by setting `deletionPurgeStartedAt` in a transaction. A restore that
+  commits before the claim clears `deletionScheduledAt` and prevents deletion;
+  after the claim, restore is rejected. Re-running the job on a claimed farm is
+  idempotent and can finish an interrupted purge.
+- The job re-runs `cancel_billing_for_farm` before purging. A Stripe failure
+  leaves the farm claimed and retries next run; the farm is past its restore
+  window either way. Manual-billing farms would also be skipped for support
+  intervention, though the request callable already blocks them.
+- After billing is cleared, the job deletes top-level `farmMembers`,
+  `invitations`, `ownershipTransfers` and `analyticsEvents` documents for the
+  farm, clears `users/{uid}.farmId` references, then recursively deletes
+  `farms/{farmId}` and all its subcollections (including feeds, recipes,
+  billing/account, auditLog, teamState, inventory, etc.). It logs counts and
+  errors to Cloud Logging.
+- Residual data after a hard delete: user accounts remain (they are not account
+  deletion), Stripe customers/invoices and Stripe webhook records remain for
+  billing/tax obligations, trial email lookup hashes follow their own 90-day
+  retention, and Cloud Firestore backups are overwritten on the normal backup
+  cycle (up to 90 days per the retention policy). Operator-initiated support
+  communications and legal holds follow their own retention periods. This is
+  consistent with handling owner deletion as a deletion request; the public
+  retention wording should still be reviewed by counsel.
+- Trial-sequence emails are suppressed while `deletionScheduledAt` is set
+  (`plan_due_milestones` returns no milestones). This prevents “day N” trial
+  emails during the deletion window. The separate 24-month dormant deletion job
+  remains unimplemented and is not called by this feature.
+
+### Verification and deployment
+
+- Backend **186 passed**; rules **53/53**; Karma **154/154**; `npm run verify`
+  passed. Tests cover typed-name and owner checks, manual-billing blocking,
+  billing/checkout cancellation and failure, member/owner notifications,
+  immediate full access revocation, cancellation of pending invites/transfers,
+  restore before/after expiry, restoration of only active-at-deletion
+  memberships, purge-claim idempotency, deletion of all farm records including
+  analytics, and user farm-reference cleanup. Trial-email suppression is tested
+  separately.
+- Staging live rehearsal (31 Dec): the owner saw the Danger zone, the Delete
+  button stayed disabled for a wrong name and became enabled only for the exact
+  name plus acknowledgement, deletion returned `notificationsSent: 1` and
+  `notificationsFailed: 0`, the owner was routed to `/restore-farm`, a separate
+  tab’s `/settings` redirected to `/dashboard` with no sidebar farm, and
+  restoring via the token page returned the sidebar farm and restored owner
+  roster. The staging test farm was restored and remains owned by the team E2E
+  test account. No production deletion was performed.
+- Production functions `request_farm_deletion`, `get_farm_restore`,
+  `restore_farm` and `farm_deletion_job` are ACTIVE; `trial_email_job` is active
+  with the deletion guard. The production ruleset is
+  `30065919-0692-49e6-b4f3-b9da87b93d31`; both `farm_deletion_job` and
+  `trial_email_job` Cloud Scheduler jobs are ENABLED at the six-hour cadence.
+  The live invalid restore preview returns `FAILED_PRECONDITION`, and the live
+  `/restore-farm` route and bundle are present.

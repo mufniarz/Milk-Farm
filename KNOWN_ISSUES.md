@@ -118,12 +118,13 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   genuinely different email.
 - There is no operator-only script yet to clear a trial cooldown or
   `users/{uid}.trialUsedAt` for a legitimate exception.
-- Self-service invitations, acceptance, the team roster and seat enforcement
-  shipped on 31 Dec 2026 (team slice 1A), followed by role changes, member
-  revocation and two-step ownership transfer (slice 1B). Owner-initiated farm
-  deletion remains unimplemented. Membership, invitation, ownership-transfer,
-  team-state and role writes remain server-only; future team features must use
-  callables/Admin SDK and must not add client writes to roles or status.
+- All six team-management capabilities shipped on 31 Dec 2026: invitations,
+  acceptance, roster/seats (1A); role changes, member revocation and two-step
+  ownership transfer (1B); owner-initiated farm deletion with a 30-day restore
+  window and scheduled purge (1C). Membership, invitation, ownership-transfer,
+  team-state, role and farm-deletion writes remain server-only; future team
+  features must use callables/Admin SDK and must not add client writes to roles
+  or status.
 - Ownership transfer is billing-aware but not fully self-healing: if the farm
   has a Stripe customer, the billing contact email is updated after the
   Firestore transfer commits. A Stripe failure leaves the transfer complete and
@@ -136,3 +137,11 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   email from Settings and are directed to contact support.
 - The dormant-data deletion job is not implemented; the retention policy is
   recorded in [docs/legal/README.md](docs/legal/README.md).
+- Owner-initiated farm deletion is not account deletion. User accounts, Stripe
+  customers/invoices and webhook records, support communications and the
+  separate trial-abuse hash remain after the scheduled farm purge; backups are
+  overwritten on the normal cycle (up to 90 days). The public retention wording
+  should be reviewed against this self-serve path. Deletion notifications use
+  SMTP and are best-effort; a transport failure is logged and reported to the
+  caller, but the request does not roll back. No live deletion was performed in
+  production during implementation.

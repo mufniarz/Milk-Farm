@@ -237,6 +237,77 @@ def sync_billing_owner_contact(db, farm_id, new_owner_uid):
     return {"needed": True, "updated": True, "reason": None}
 
 
+class BillingCancellationError(Exception):
+    """Raised when deletion cannot safely stop the farm's billing."""
+
+
+def cancel_billing_for_farm(db, farm_id):
+    """Cancel subscriptions and expire open Checkout sessions before deletion.
+
+    Farm deletion must not leave a subscription charging for a farm that no
+    longer exists. This cancels every non-terminal Stripe subscription for the
+    farm's customer and expires open Checkout sessions. Manual-billing farms are
+    blocked because their agreements are closed by support. Any Stripe/config
+    failure is raised so deletion aborts and can be retried.
+    """
+    account_ref = (
+        db.collection("farms").document(farm_id).collection("billing").document("account")
+    )
+    account_snap = account_ref.get()
+    account = account_snap.to_dict() if account_snap.exists else {}
+    if account.get("manualBilling"):
+        raise BillingCancellationError(
+            "This farm is billed manually. Contact support to close the agreement before deleting the farm."
+        )
+    customer_id = account.get("stripeCustomerId")
+    if not customer_id:
+        return {
+            "customer": False,
+            "subscriptionsCanceled": 0,
+            "checkoutSessionsExpired": 0,
+        }
+    try:
+        _configure_stripe()
+    except Exception as exc:
+        raise BillingCancellationError(
+            "Billing is not configured right now. Contact support before deleting the farm."
+        ) from exc
+
+    subscriptions_canceled = 0
+    checkout_sessions_expired = 0
+    try:
+        for subscription in stripe.Subscription.list(
+            customer=customer_id, status="all", limit=100
+        ).auto_paging_iter():
+            obj = (
+                subscription.to_dict()
+                if hasattr(subscription, "to_dict")
+                else subscription
+            )
+            if obj.get("status") in ("canceled", "incomplete_expired"):
+                continue
+            stripe.Subscription.cancel(obj["id"])
+            subscriptions_canceled += 1
+        for session in stripe.checkout.Session.list(
+            customer=customer_id, status="open", limit=100
+        ).auto_paging_iter():
+            obj = session.to_dict() if hasattr(session, "to_dict") else session
+            stripe.checkout.Session.expire(obj["id"])
+            checkout_sessions_expired += 1
+    except Exception as exc:
+        logger.exception(
+            "Could not cancel billing for farm %s before deletion", farm_id
+        )
+        raise BillingCancellationError(
+            "Could not cancel this farm's active billing. Try deleting again, or contact support."
+        ) from exc
+    return {
+        "customer": True,
+        "subscriptionsCanceled": subscriptions_canceled,
+        "checkoutSessionsExpired": checkout_sessions_expired,
+    }
+
+
 @https_fn.on_call(region="europe-west1", timeout_sec=30, memory=options.MemoryOption.MB_256)
 def create_checkout_session(req: https_fn.CallableRequest):
     """Create a Stripe Checkout subscription session for the owner."""

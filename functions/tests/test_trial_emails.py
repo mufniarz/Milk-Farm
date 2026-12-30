@@ -97,6 +97,13 @@ def test_day_one_welcome_is_due_at_trial_start():
     assert plan_due_milestones(_due_farm(now), _user(), now) == ["day1"]
 
 
+def test_deletion_scheduled_farm_gets_no_trial_emails():
+    now = datetime(2027, 1, 20, 12, 0, tzinfo=timezone.utc)
+    farm = _due_farm(now - timedelta(days=2))
+    farm["deletionScheduledAt"] = now + timedelta(days=30)
+    assert plan_due_milestones(farm, _user(), now) == []
+
+
 def test_due_milestones_use_trial_start_and_skip_already_sent():
     now = datetime(2027, 1, 20, 12, 0, tzinfo=timezone.utc)
     start = now - timedelta(days=3, hours=2)

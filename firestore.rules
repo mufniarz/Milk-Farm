@@ -113,6 +113,7 @@ service cloud.firestore {
     // ─── Farms ──────────────────────────────────────────────────────────
     match /farms/{farmId} {
       allow read: if isAuthenticated()
+        && resource.data.get('deletionScheduledAt', null) == null
         && (resource.data.ownerUid == request.auth.uid
             || isMember(farmId));
       // Phase 1A: server-only creation via the start_trial callable.
@@ -120,6 +121,7 @@ service cloud.firestore {
       // Clients may only rename the farm or record onboarding progress.
       // Plan, trial, currency and feature grants are Admin SDK / webhook-only.
       allow update: if isAuthenticated()
+        && resource.data.get('deletionScheduledAt', null) == null
         && (resource.data.ownerUid == request.auth.uid
             || hasRole(farmId, ['owner', 'farmAdmin']))
         && request.resource.data.ownerUid == resource.data.ownerUid

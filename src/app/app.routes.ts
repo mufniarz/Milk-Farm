@@ -28,6 +28,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'restore-farm',
+    loadComponent: () =>
+      import('./features/team/restore-farm.component').then(
+        (m) => m.RestoreFarmComponent,
+      ),
+  },
+  {
     path: 'register',
     canActivate: [guestGuard, trialSignupGuard],
     loadComponent: () =>

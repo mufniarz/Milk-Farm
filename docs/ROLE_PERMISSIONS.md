@@ -30,7 +30,7 @@ implemented team behavior that extends the original 11-page matrix.
   open Settings (owner, farm admin and consultant); feeders are still redirected
   from Settings by `operatorGuard`.
 
-## Team management (implemented 31 Dec 2026; farm deletion remains open)
+## Team management (implemented 31 Dec 2026)
 
 The Settings → Team card is the team-management surface. It is available to an
 active **owner** or **farm admin**; consultants and feeders have no Team access.
@@ -49,7 +49,7 @@ collection reads.
 | Change another active member's role | Yes: farmAdmin/consultant/feeder | Yes: consultant/feeder only | No | No |
 | Remove another active member | Yes: any non-owner | Yes: consultant/feeder only | No | No |
 | Transfer ownership | Initiates to an active non-owner; target must confirm | No | No | No |
-| Delete the farm | Not implemented; owner-only by design | No | No | No |
+| Delete the farm | Owner only; typed farm-name confirmation; 30-day restore window | No | No | No |
 
 Rules enforced by the team callables:
 
@@ -91,11 +91,24 @@ Rules enforced by the team callables:
   writes an audit entry. If the farm has a Stripe customer, the billing contact
   email is updated to the new owner's account email after the commit; a Stripe
   failure is surfaced as a warning rather than a false failure.
+- Farm deletion is owner-only and requires typing the current farm name exactly.
+  The server verifies the owner and name, cancels active Stripe subscriptions and
+  open Checkout sessions (manual-billing farms are blocked and directed to
+  support), revokes every active membership immediately, cancels pending
+  invitations and ownership transfers, and schedules permanent deletion in 30
+  days. Members and the owner receive email notice; the owner receives the
+  restore link, and only the owner can restore before the deadline. Restoring
+  reactivates only the memberships that were active at deletion; canceled
+  invitations, transfers and subscriptions are not restored. A scheduled job
+  purges the farm document and all subcollections, memberships, invitations and
+  ownership-transfer records after the window, and clears user active-farm
+  pointers. While deletion is pending, clients cannot read or rename the farm
+  document.
 
-Remaining team-management work: owner-initiated farm deletion (typed-name
-confirmation, soft-delete/restore window, hard-delete job and member notice).
-Existing client rules keep all membership, invitation, transfer, team-state and
-role writes server-only.
+All six team-management capabilities are implemented. The separate 24-month
+dormant-data deletion job is not part of this feature and remains open. Existing
+client rules keep all membership, invitation, transfer, team-state, role and
+farm-deletion writes server-only.
 
 ## Intended matrix
 

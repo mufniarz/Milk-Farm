@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { FarmService } from '../../core/services/farm.service';
+import { FarmDeletionCardComponent } from './farm-deletion-card.component';
 import { TeamSettingsComponent } from './team-settings.component';
 
 @Component({
@@ -20,6 +21,7 @@ import { TeamSettingsComponent } from './team-settings.component';
     MatFormFieldModule,
     MatInputModule,
     TranslatePipe,
+    FarmDeletionCardComponent,
     TeamSettingsComponent,
   ],
   template: `
@@ -189,6 +191,10 @@ import { TeamSettingsComponent } from './team-settings.component';
             }
           </mat-card-content>
         </mat-card>
+
+        @if (farmContext.activeRole() === 'owner') {
+          <mf-farm-deletion />
+        }
       }
     </div>
   `,

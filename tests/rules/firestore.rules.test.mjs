@@ -704,6 +704,18 @@ test('an owner can rename the farm and update onboarding, but cannot change bill
   await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { name: '' }));
 });
 
+test('a farm scheduled for deletion is hidden and read-only to clients', async () => {
+  const owner = dbFor('owner');
+  await assertSucceeds(getDoc(doc(owner, 'farms', 'f1')));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'farms', 'f1'), {
+      deletionScheduledAt: new Date(),
+    });
+  });
+  await assertFails(getDoc(doc(owner, 'farms', 'f1')));
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { name: 'After deletion' }));
+});
+
 test('a farm admin can rename the farm; consultant and feeder cannot', async () => {
   const farmAdmin = dbFor('member');
   await assertSucceeds(updateDoc(doc(farmAdmin, 'farms', 'f1'), { name: 'Admin Rename' }));

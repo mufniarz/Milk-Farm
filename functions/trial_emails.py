@@ -100,6 +100,8 @@ def plan_due_milestones(farm, user, now):
     """
     if farm.get("planStatus") not in TRIAL_STATUSES:
         return []
+    if farm.get("deletionScheduledAt"):
+        return []
     if farm.get("convertedAt"):
         return []
     if user.get("trialEmailOptOutAt"):

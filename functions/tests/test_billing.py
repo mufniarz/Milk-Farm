@@ -255,3 +255,109 @@ def test_sync_billing_owner_contact_is_noop_without_a_stripe_customer():
     DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": uid})
     result = sync_billing_owner_contact(DB, farm_id, uid)
     assert result == {"needed": False, "updated": False, "reason": "no_customer"}
+
+
+def test_cancel_billing_for_farm_cancels_subscriptions_and_open_checkout(monkeypatch):
+    import billing as billing_mod
+    from billing import cancel_billing_for_farm
+
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": "owner"})
+    DB.document(f"farms/{farm_id}/billing/account").set(
+        {"stripeCustomerId": "cus_delete_test"}
+    )
+    calls = []
+
+    class ListStub:
+        def __init__(self, items):
+            self.items = items
+
+        def auto_paging_iter(self):
+            return iter(self.items)
+
+    class SubscriptionStub:
+        def __init__(self, subscription_id, status):
+            self.data = {"id": subscription_id, "status": status}
+
+        def to_dict(self):
+            return self.data
+
+    class SessionStub:
+        def __init__(self, session_id):
+            self.data = {"id": session_id}
+
+        def to_dict(self):
+            return self.data
+
+    def fake_subscription_list(**kwargs):
+        calls.append(("subscription.list", kwargs))
+        return ListStub(
+            [
+                SubscriptionStub("sub_active", "active"),
+                SubscriptionStub("sub_canceled", "canceled"),
+            ]
+        )
+
+    def fake_subscription_cancel(subscription_id):
+        calls.append(("subscription.cancel", subscription_id))
+        return {}
+
+    def fake_session_list(**kwargs):
+        calls.append(("checkout.list", kwargs))
+        return ListStub([SessionStub("cs_open")])
+
+    def fake_session_expire(session_id):
+        calls.append(("checkout.expire", session_id))
+        return {}
+
+    monkeypatch.setattr(billing_mod, "_configure_stripe", lambda: None)
+    monkeypatch.setattr(
+        billing_mod,
+        "stripe",
+        SimpleNamespace(
+            Subscription=SimpleNamespace(
+                list=fake_subscription_list,
+                cancel=fake_subscription_cancel,
+            ),
+            checkout=SimpleNamespace(
+                Session=SimpleNamespace(
+                    list=fake_session_list,
+                    expire=fake_session_expire,
+                )
+            ),
+        ),
+    )
+    result = cancel_billing_for_farm(DB, farm_id)
+    assert result == {
+        "customer": True,
+        "subscriptionsCanceled": 1,
+        "checkoutSessionsExpired": 1,
+    }
+    assert calls == [
+        ("subscription.list", {"customer": "cus_delete_test", "status": "all", "limit": 100}),
+        ("subscription.cancel", "sub_active"),
+        ("checkout.list", {"customer": "cus_delete_test", "status": "open", "limit": 100}),
+        ("checkout.expire", "cs_open"),
+    ]
+
+
+def test_cancel_billing_for_farm_blocks_manual_billing_and_handles_no_customer():
+    from billing import BillingCancellationError, cancel_billing_for_farm
+
+    manual_farm = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{manual_farm}").set({"name": manual_farm, "ownerUid": "owner"})
+    DB.document(f"farms/{manual_farm}/billing/account").set(
+        {"manualBilling": True}
+    )
+    with pytest.raises(BillingCancellationError):
+        cancel_billing_for_farm(DB, manual_farm)
+
+    no_customer_farm = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{no_customer_farm}").set(
+        {"name": no_customer_farm, "ownerUid": "owner"}
+    )
+    assert cancel_billing_for_farm(DB, no_customer_farm) == {
+        "customer": False,
+        "subscriptionsCanceled": 0,
+        "checkoutSessionsExpired": 0,
+    }

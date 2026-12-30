@@ -3,6 +3,9 @@ import { Functions, httpsCallable } from '@angular/fire/functions';
 import {
   AcceptInvitationInput,
   AcceptInvitationResult,
+  FarmDeletionRequestResult,
+  FarmRestorePreview,
+  FarmRestoreResult,
   InvitationPreview,
   OwnershipTransferConfirmResult,
   OwnershipTransferPreview,
@@ -132,6 +135,33 @@ export class TeamService {
       OwnershipTransferConfirmResult
     >(this.functions, 'confirm_ownership_transfer');
     return (await callable({ token })).data;
+  }
+
+  async requestFarmDeletion(
+    farmId: string,
+    confirmation: string,
+  ): Promise<FarmDeletionRequestResult> {
+    const callable = httpsCallable<
+      { farmId: string; confirmation: string },
+      FarmDeletionRequestResult
+    >(this.functions, 'request_farm_deletion');
+    return (await callable({ farmId, confirmation })).data;
+  }
+
+  async getFarmRestore(farmId: string, token: string): Promise<FarmRestorePreview> {
+    const callable = httpsCallable<
+      { farmId: string; token: string },
+      FarmRestorePreview
+    >(this.functions, 'get_farm_restore');
+    return (await callable({ farmId, token })).data;
+  }
+
+  async restoreFarm(farmId: string, token: string): Promise<FarmRestoreResult> {
+    const callable = httpsCallable<
+      { farmId: string; token: string },
+      FarmRestoreResult
+    >(this.functions, 'restore_farm');
+    return (await callable({ farmId, token })).data;
   }
 
   async getInvitation(token: string): Promise<InvitationPreview> {

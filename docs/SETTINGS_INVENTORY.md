@@ -16,7 +16,7 @@ removed from the dashboard.
 | Farm name | Farm | `farms/{farmId}.name`, client update limited by rules to `name` and `onboarding` | Sidebar farm label and the Settings page itself | Owner / farm admin |
 | IOFC milk price default | Farm | `farms/{farmId}.milkPricePerKg` via `set_farm_milk_price` callable (audit entry `farm.milk_price_changed`) | Default for new IOFC calculations | Owner / farm admin |
 | Email preferences | Account | `users/{uid}.marketingConsent` + `marketingConsentAt` via `set_email_preferences` callable; `trialEmailOptOutAt` is the global unsubscribe marker | Trial email scheduler (marketing milestones); Settings | Signed-in user (any role that can open Settings) |
-| Team (invitations, members, seats, ownership) | Farm | `invitations/{token}`, `ownershipTransfers/{token}` and `farmMembers/{farmId}_{uid}` via team callables; membership/seat/roster data is displayed through `get_team` | Roster, pending invites, roles, seat usage and ownership transfer in Settings; acceptance on `/accept-invite`; target confirmation on `/confirm-ownership` | Owner; farm admin for consultant/feeder invitations, roles and removal only |
+| Team, ownership and farm deletion | Farm | `invitations/{token}`, `ownershipTransfers/{token}`, `farmMembers/{farmId}_{uid}` and deletion fields on the farm via team callables; roster/seat data via `get_team`; restore links use `/restore-farm` | Roster, pending invites, roles, seat usage, ownership transfer and the owner Danger zone in Settings; acceptance/confirmation on `/accept-invite` and `/confirm-ownership`; restore page | Owner; farm admin for consultant/feeder invitations, roles and removal only |
 
 The milk-price default was previously editable only on the IOFC page; Settings
 now exposes the same audited callable. The account-level email preferences
@@ -122,13 +122,30 @@ preference; its current scope and remaining work are in section 3.
   email is moved to the new owner's account email after the transfer commits.
   A Stripe failure is shown to the new owner as a warning rather than hiding
   the completed transfer.
-- **Not yet implemented:** owner-initiated farm deletion (typed-name
-  confirmation, soft-delete/restore window, hard-delete job and member
-  notification). The dormant deletion job for 24 months of inactivity is a
-  separate, still-unimplemented feature.
-- **Urgency now:** invitations, roles, removal and ownership transfer are
-  built. The remaining team-management trigger is a customer who wants the farm
-  itself deleted.
+- **Implemented 31 December 2026 (team slice 1C):** the owner-only Danger zone
+  in Settings requires the exact farm name and an acknowledgement before
+  deleting. The callable verifies ownership and name, cancels active Stripe
+  subscriptions and open Checkout sessions (blocking manual-billing farms and
+  directing them to support), revokes all active memberships immediately,
+  cancels pending invitations and ownership transfers, schedules permanent
+  deletion in 30 days, emails all active members and sends the owner a restore
+  link. The owner is taken straight to the restore page after deletion; a
+  separate tab shows normal Settings access is gone.
+- **Restore and purge:** `/restore-farm` requires the owner account and the
+  emailed token, and closes at the 30-day deadline. Restoring reactivates the
+  memberships that were active at deletion, clears the deletion fields, restores
+  the owner's active farm and makes the farm usable again. Canceled invitations,
+  ownership transfers and subscriptions do not come back. A scheduled job
+  (`farm_deletion_job`, every six hours) atomically claims due farms, rechecks
+  billing, removes farm memberships, invitations, ownership-transfer records and
+  user farm references, then recursively deletes the farm document and all
+  subcollections. While deletion is pending, clients cannot read or rename the
+  farm document.
+- **Policy note:** the 24-month dormant-data deletion job for inactive farms is
+  still a separate, unimplemented feature. Owner-initiated deletion is a
+  customer deletion request; backups and billing/tax records follow the
+  retention policy. Legal review should check the public retention wording
+  against the new self-serve path.
 
 ### 4. Read-only/contextual items (not editable settings)
 
@@ -147,7 +164,6 @@ preference; its current scope and remaining work are in section 3.
 
 - Notification preferences (no notification system).
 - Account deletion or self-serve data export (not implemented).
-- Farm deletion (still not implemented; ownership transfer is live).
 - Units such as `$/cwt` or `$/ton` (deliberately deferred; the app uses `$/kg`).
 
 ## Suggested order
@@ -156,8 +172,5 @@ preference; its current scope and remaining work are in section 3.
    nice-to-have rather than urgent.
 2. **Full billing-frontend coverage** — checkout/portal callable paths and
    `hasFeature` reactivity; role/plan visibility is now covered.
-3. **Farm deletion** — owner-initiated confirmation, soft-delete/restore window
-   and hard-delete job. Invitations, acceptance, the roster, seat enforcement,
-   role changes, member revocation and ownership transfer shipped on 31 Dec 2026.
-4. Revisit language sync and data/privacy controls when email localization and
+3. Revisit language sync and data/privacy controls when email localization and
    account deletion/export are designed.

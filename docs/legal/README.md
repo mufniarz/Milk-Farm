@@ -4,6 +4,18 @@
 
 **Update 30 December 2026:** the email subprocessor disclosure was corrected to match the active transport. The Privacy Policy (English and Italian) and DPA Annex 2 now name Google Workspace SMTP for transactional email; the previous Resend entry was removed because Resend is not in use. The Privacy Policy "last updated" date was advanced to 30 December 2026.
 
+**Update 31 December 2026:** owner-initiated farm deletion is now available in
+Settings. It is operated as a customer deletion request under section 3 of the
+Data Retention Policy: access is revoked immediately, the farm remains
+restorable for 30 days, and live farm data (including farm-subcollection data
+and farm-linked analytics events) is permanently purged after that window.
+Stripe customers/invoices and other billing/tax records, webhook records and
+support communications remain on their own retention periods, user accounts
+remain, and backups are overwritten on the normal 90-day rotation. The public
+retention wording ("24 months after closure or dormancy") and the Terms'
+30-day export sentence should be reviewed by counsel against this earlier
+owner-requested path.
+
 | Document | File | Language |
 |---|---|---|
 | Privacy Policy | [PRIVACY_POLICY.md](PRIVACY_POLICY.md) · [PRIVACY_POLICY_IT.md](PRIVACY_POLICY_IT.md) | English final; Italian first-pass (professional review required) |
@@ -27,3 +39,8 @@
 4. **Lawyer review** of the finalized text, especially the consumer-vs-B2B classification of Italian farmers and the enforceability of the Illinois governing-law / liability-cap / indemnity provisions for any user who qualifies as a consumer.
 5. **Dormant-data deletion job.** The retention policy commits to deleting/anonymising dormant data 24 months after dormancy; the `dormantSince` timestamp is recorded, but the cleanup job is not yet implemented.
 6. **Cookie/analytics notice** — revisit when analytics is added (Phase 1B).
+7. **Owner-initiated deletion wording.** The product now offers immediate access
+   revocation, a 30-day restore window and a live-data purge after that window.
+   Counsel should confirm how this self-serve deletion request sits with the
+   general 24-month retention statement, the Terms' 30-day export sentence and
+   the backup/Stripe retention disclosures.
