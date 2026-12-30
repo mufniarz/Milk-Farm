@@ -89,6 +89,12 @@ def test_milestone_schedule_covers_the_ten_planned_days():
     assert [m["marketing"] for m in MILESTONES] == [
         False, False, False, False, False, True, True, True, True, True,
     ]
+    assert MILESTONES[0]["due_day"] == 0
+
+
+def test_day_one_welcome_is_due_at_trial_start():
+    now = datetime(2027, 1, 20, 12, 0, tzinfo=timezone.utc)
+    assert plan_due_milestones(_due_farm(now), _user(), now) == ["day1"]
 
 
 def test_due_milestones_use_trial_start_and_skip_already_sent():

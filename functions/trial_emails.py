@@ -90,9 +90,10 @@ def plan_due_milestones(farm, user, now):
     """Return due, unsent, eligible milestone keys in send order.
 
     Timing is measured from trialStartedAt so the email sequence is independent
-    of the trial-expiry state job. The day-13 reminder is suppressed once the
-    trial has actually ended. Marketing milestones (day 21+) require explicit
-    consent; a converted farm or an opted-out user gets nothing.
+    of the trial-expiry state job. The welcome (day 1) is due at trial start;
+    later milestones use their day offsets. The day-13 reminder is suppressed
+    once the trial has actually ended. Marketing milestones (day 21+) require
+    explicit consent; a converted farm or an opted-out user gets nothing.
     The caller sends only the newest due key and marks older due keys skipped.
     """
     if farm.get("planStatus") not in TRIAL_STATUSES:
@@ -114,7 +115,9 @@ def plan_due_milestones(farm, user, now):
         key = milestone["key"]
         if key in sent:
             continue
-        if now < started + dt.timedelta(days=milestone["day"]):
+        if now < started + dt.timedelta(
+            days=milestone.get("due_day", milestone["day"])
+        ):
             break
         if key == "day13" and now >= trial_ends:
             continue

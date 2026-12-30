@@ -6,7 +6,7 @@ Current transport is Gmail/Workspace SMTP (`EMAIL_PROVIDER=smtp`); `EMAIL_FROM`/
 
 ## Delivery rules
 
-- Milestones are dated from `farms/{farmId}.trialStartedAt`: days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365.
+- The day-1 welcome is due at trial start (next scheduler run); later milestones are at +3, +7, +13, +14, +21, +44, +90, +180 and +365 days from `farms/{farmId}.trialStartedAt`.
 - Days 1–14 are trial/onboarding emails and do not require marketing consent. Days 21+ are marketing emails and require `users/{uid}.marketingConsent === true`.
 - The day-13 reminder is suppressed once the trial has ended.
 - Farms with `convertedAt`, users with `trialEmailOptOutAt`, and users without an email are skipped.

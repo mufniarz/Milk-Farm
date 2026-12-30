@@ -18,6 +18,7 @@ MILESTONES = (
     {
         "key": "day1",
         "day": 1,
+        "due_day": 0,
         "marketing": False,
         "subject": "Welcome to RationProfit — your 14-day trial is ready",
         "preheader": "Import your feeds, review your targets, save your first recipe.",
