@@ -69,6 +69,7 @@ def apply_unsubscribe(db, uid):
         return False
     ref.set({
         "marketingConsent": False,
+        "marketingConsentAt": firestore.SERVER_TIMESTAMP,
         "trialEmailOptOutAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)
     return True

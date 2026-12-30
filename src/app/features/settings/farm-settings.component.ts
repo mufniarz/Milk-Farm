@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
 import { FarmService } from '../../core/services/farm.service';
 
@@ -136,6 +137,52 @@ import { FarmService } from '../../core/services/farm.service';
             }
           </mat-card-content>
         </mat-card>
+
+        <mat-card appearance="outlined" class="settings-card" id="email-preferences-card">
+          <mat-card-content>
+            <h2>{{ 'SETTINGS.EMAIL_PREFS_TITLE' | translate }}</h2>
+            <p class="help">{{ 'SETTINGS.EMAIL_PREFS_HELP' | translate }}</p>
+
+            @if (!auth.userProfile()) {
+              <p class="loading">{{ 'COMMON.LOADING' | translate }}</p>
+            } @else if (emailOptedOut()) {
+              <p class="readonly-note">
+                {{ 'SETTINGS.EMAIL_GLOBAL_OPTOUT' | translate }}
+                <a class="support-link" href="mailto:marcin.ufniarz@savvyworker.com">{{ 'SETTINGS.CONTACT_SUPPORT' | translate }}</a>
+              </p>
+            } @else {
+              <label class="pref-toggle">
+                <input
+                  type="checkbox"
+                  id="marketing-consent-input"
+                  name="marketingConsent"
+                  [ngModel]="marketingConsent()"
+                  (ngModelChange)="onMarketingConsentChange($event)"
+                />
+                <span>{{ 'SETTINGS.MARKETING_CONSENT_LABEL' | translate }}</span>
+              </label>
+              <p class="pref-help">{{ 'SETTINGS.MARKETING_CONSENT_HELP' | translate }}</p>
+
+              @if (emailPrefsSaveFailed()) {
+                <p class="error" role="alert">{{ 'SETTINGS.EMAIL_PREFS_SAVE_FAILED' | translate }}</p>
+              }
+              @if (emailPrefsSaved()) {
+                <p class="success" role="status">{{ 'SETTINGS.EMAIL_PREFS_SAVED' | translate }}</p>
+              }
+
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                id="email-preferences-save"
+                [disabled]="emailPrefsSaving() || !canSaveEmailPreferences()"
+                (click)="saveEmailPreferences()"
+              >
+                {{ (emailPrefsSaving() ? 'SETTINGS.EMAIL_PREFS_SAVING' : 'SETTINGS.EMAIL_PREFS_SAVE') | translate }}
+              </button>
+            }
+          </mat-card-content>
+        </mat-card>
       }
     </div>
   `,
@@ -153,9 +200,14 @@ import { FarmService } from '../../core/services/farm.service';
     .readonly-note, .loading { margin: 8px 0 0; color: rgba(0,0,0,0.6); font-size: 14px; }
     .error { margin: 8px 0; color: #c62828; font-size: 14px; }
     .success { margin: 8px 0; color: #2e7d32; font-size: 14px; }
+    .pref-toggle { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 8px; color: rgba(0,0,0,0.78); font-size: 14px; cursor: pointer; }
+    .pref-toggle input { margin-top: 3px; }
+    .pref-help { margin: 0 0 18px; color: rgba(0,0,0,0.55); font-size: 13px; line-height: 1.45; }
+    .support-link { color: #1a1a3e; font-weight: 600; margin-left: 4px; }
   `,
 })
 export class FarmSettingsComponent {
+  readonly auth = inject(AuthService);
   readonly farmContext = inject(FarmContextService);
   private farmService = inject(FarmService);
 
@@ -172,6 +224,14 @@ export class FarmSettingsComponent {
   readonly milkPriceSaving = signal(false);
   readonly milkPriceSaveFailed = signal(false);
   readonly milkPriceSaved = signal(false);
+  readonly marketingConsent = signal(false);
+  readonly originalMarketingConsent = signal(false);
+  readonly emailPrefsSaving = signal(false);
+  readonly emailPrefsSaveFailed = signal(false);
+  readonly emailPrefsSaved = signal(false);
+  readonly emailOptedOut = computed(() =>
+    Boolean(this.auth.userProfile()?.trialEmailOptOutAt),
+  );
 
   readonly canEdit = computed(() => {
     const role = this.farmContext.activeRole();
@@ -200,6 +260,12 @@ export class FarmSettingsComponent {
     );
   });
 
+  readonly canSaveEmailPreferences = computed(
+    () =>
+      !this.emailOptedOut() &&
+      this.marketingConsent() !== this.originalMarketingConsent(),
+  );
+
   private loadedFarmId = '';
 
   constructor() {
@@ -215,6 +281,11 @@ export class FarmSettingsComponent {
         this.loadedFarmId = farmId;
         void this.load();
       }
+    });
+    effect(() => {
+      const consent = this.auth.userProfile()?.marketingConsent === true;
+      this.marketingConsent.set(consent);
+      this.originalMarketingConsent.set(consent);
     });
   }
 
@@ -286,6 +357,29 @@ export class FarmSettingsComponent {
       this.milkPriceSaveFailed.set(true);
     } finally {
       this.milkPriceSaving.set(false);
+    }
+  }
+
+  onMarketingConsentChange(value: boolean): void {
+    this.marketingConsent.set(value);
+    this.emailPrefsSaveFailed.set(false);
+    this.emailPrefsSaved.set(false);
+  }
+
+  async saveEmailPreferences(): Promise<void> {
+    if (!this.canSaveEmailPreferences()) return;
+    const consent = this.marketingConsent();
+    this.emailPrefsSaving.set(true);
+    this.emailPrefsSaveFailed.set(false);
+    this.emailPrefsSaved.set(false);
+    try {
+      await this.auth.setEmailPreferences(consent);
+      this.originalMarketingConsent.set(consent);
+      this.emailPrefsSaved.set(true);
+    } catch {
+      this.emailPrefsSaveFailed.set(true);
+    } finally {
+      this.emailPrefsSaving.set(false);
     }
   }
 }

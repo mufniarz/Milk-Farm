@@ -872,7 +872,7 @@
     "SAVED": "Nome azienda salvato.",
     "SAVE_FAILED": "Impossibile salvare il nome azienda. Riprova.",
     "LOAD_FAILED": "Impossibile caricare le impostazioni azienda.",
-    "READ_ONLY": "Solo il titolare o un amministratore azienda può modificare queste impostazioni.",
+    "READ_ONLY": "Solo il titolare o un amministratore azienda può modificare nome azienda e prezzo latte IOFC. Le preferenze email sono personali del tuo account.",
     "MILK_PRICE_TITLE": "Prezzo latte predefinito per IOFC",
     "MILK_PRICE_HELP": "Prezzo del latte predefinito usato quando inizi un nuovo calcolo IOFC.",
     "MILK_PRICE_LABEL": "Prezzo del latte ({{ currency }}/kg)",
@@ -881,6 +881,16 @@
     "MILK_PRICE_SAVED": "Prezzo del latte salvato.",
     "MILK_PRICE_SAVE_FAILED": "Impossibile salvare il prezzo del latte. Riprova.",
     "MILK_PRICE_NOT_SET": "Non impostato",
-    "NO_FARM": "Nessuna azienda disponibile per questo account."
+    "NO_FARM": "Nessuna azienda disponibile per questo account.",
+    "EMAIL_PREFS_TITLE": "Preferenze email",
+    "EMAIL_PREFS_HELP": "Scegli se RationProfit può inviarti aggiornamenti sui prodotti e offerte.",
+    "EMAIL_GLOBAL_OPTOUT": "Ti sei disiscritto da tutte le email di prova e sui prodotti di RationProfit.",
+    "CONTACT_SUPPORT": "Contatta l'assistenza",
+    "MARKETING_CONSENT_LABEL": "Invia aggiornamenti sui prodotti e offerte",
+    "MARKETING_CONSENT_HELP": "Email di marketing facoltative su nuove funzionalità, suggerimenti e offerte. Le email di configurazione e scadenza del trial sono separate; ogni email include un link per disiscriversi.",
+    "EMAIL_PREFS_SAVE": "Salva preferenze email",
+    "EMAIL_PREFS_SAVING": "Salvataggio...",
+    "EMAIL_PREFS_SAVED": "Preferenze email salvate.",
+    "EMAIL_PREFS_SAVE_FAILED": "Impossibile salvare le preferenze email. Riprova."
   }
 }

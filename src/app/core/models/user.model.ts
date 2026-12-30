@@ -20,6 +20,8 @@ export interface UserProfile {
   trialUsedAt?: Date;
   /** Explicit opt-in for post-trial email follow-ups. */
   marketingConsent?: boolean;
+  /** Server timestamp of the latest marketing-consent change. */
+  marketingConsentAt?: Date;
   /** Set when the user opts out of trial/onboarding/product emails. */
   trialEmailOptOutAt?: Date;
 }

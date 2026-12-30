@@ -872,7 +872,7 @@
     "SAVED": "Farm name saved.",
     "SAVE_FAILED": "Could not save the farm name. Please try again.",
     "LOAD_FAILED": "Could not load the farm settings.",
-    "READ_ONLY": "Only the farm owner or a farm admin can change these settings.",
+    "READ_ONLY": "Only the farm owner or a farm admin can change the farm name and IOFC milk price. Email preferences are personal to your account.",
     "MILK_PRICE_TITLE": "IOFC milk price default",
     "MILK_PRICE_HELP": "The default milk price used when starting a new IOFC calculation.",
     "MILK_PRICE_LABEL": "Milk price ({{ currency }}/kg)",
@@ -881,6 +881,16 @@
     "MILK_PRICE_SAVED": "Milk price saved.",
     "MILK_PRICE_SAVE_FAILED": "Could not save the milk price. Please try again.",
     "MILK_PRICE_NOT_SET": "Not set",
-    "NO_FARM": "No farm is available for this account."
+    "NO_FARM": "No farm is available for this account.",
+    "EMAIL_PREFS_TITLE": "Email preferences",
+    "EMAIL_PREFS_HELP": "Choose whether RationProfit may send you product updates and offers.",
+    "EMAIL_GLOBAL_OPTOUT": "You have unsubscribed from all RationProfit trial and product emails.",
+    "CONTACT_SUPPORT": "Contact support",
+    "MARKETING_CONSENT_LABEL": "Send me product updates and offers",
+    "MARKETING_CONSENT_HELP": "Optional marketing emails about new features, tips and offers. Trial setup and expiry emails are separate; every email includes an unsubscribe link.",
+    "EMAIL_PREFS_SAVE": "Save email preferences",
+    "EMAIL_PREFS_SAVING": "Saving...",
+    "EMAIL_PREFS_SAVED": "Email preferences saved.",
+    "EMAIL_PREFS_SAVE_FAILED": "Could not save email preferences. Please try again."
   }
 }

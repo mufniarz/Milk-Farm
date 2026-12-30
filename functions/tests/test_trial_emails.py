@@ -548,6 +548,7 @@ def test_unsubscribe_get_does_not_change_state_and_post_opts_out(monkeypatch):
     user = DB.document(f"users/{uid}").get().to_dict()
     assert user["marketingConsent"] is False
     assert user.get("trialEmailOptOutAt")
+    assert user.get("marketingConsentAt")
 
     bad_page, bad_status = handle_unsubscribe(DB, uid, "not-a-valid-token", method="GET", action_url=url)
     assert bad_status == 400

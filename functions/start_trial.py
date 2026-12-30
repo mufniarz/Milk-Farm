@@ -72,7 +72,8 @@ def start_trial(req: https_fn.CallableRequest):
     batch.set(user_ref, {
         "email": email,
         "displayName": display_name or (req.auth.token or {}).get("name", ""),
-        "marketingConsent": consent, "trialUsedAt": firestore.SERVER_TIMESTAMP,
+        "marketingConsent": consent, "marketingConsentAt": firestore.SERVER_TIMESTAMP,
+        "trialUsedAt": firestore.SERVER_TIMESTAMP,
         "farmId": farm_id, "language": language, "createdAt": firestore.SERVER_TIMESTAMP,
         "usAttestationAt": firestore.SERVER_TIMESTAMP,
     }, merge=True)

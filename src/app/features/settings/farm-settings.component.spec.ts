@@ -1,8 +1,9 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../core/services/auth.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
-import { FarmRole } from '../../core/models/user.model';
+import { FarmRole, UserProfile } from '../../core/models/user.model';
 import { FarmService } from '../../core/services/farm.service';
 import { FarmSettingsComponent } from './farm-settings.component';
 
@@ -11,6 +12,8 @@ describe('FarmSettingsComponent', () => {
   let component: FarmSettingsComponent;
   let farmService: jasmine.SpyObj<FarmService>;
   let role: WritableSignal<FarmRole | null>;
+  let profile: WritableSignal<UserProfile | null>;
+  let authStub: { userProfile: WritableSignal<UserProfile | null>; setEmailPreferences: jasmine.Spy };
 
   beforeEach(async () => {
     role = signal<FarmRole | null>('owner');
@@ -24,12 +27,26 @@ describe('FarmSettingsComponent', () => {
     farmService.getMilkPricePerKg.and.returnValue(Promise.resolve(0.52));
     farmService.updateFarmName.and.returnValue(Promise.resolve('New Farm'));
     farmService.setMilkPricePerKg.and.returnValue(Promise.resolve());
+    profile = signal<UserProfile | null>({
+      uid: 'owner',
+      displayName: 'Trial User',
+      email: 'owner@example.test',
+      farmId: 'farm-1',
+      language: 'en',
+      createdAt: new Date(),
+      marketingConsent: false,
+    });
+    authStub = {
+      userProfile: profile,
+      setEmailPreferences: jasmine.createSpy('setEmailPreferences').and.returnValue(Promise.resolve()),
+    };
 
     await TestBed.configureTestingModule({
       imports: [FarmSettingsComponent],
       providers: [
         provideTranslateService({ lang: 'en' }),
         { provide: FarmService, useValue: farmService },
+        { provide: AuthService, useValue: authStub },
         {
           provide: FarmContextService,
           useValue: {
@@ -87,5 +104,26 @@ describe('FarmSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('#milk-price-input')).toBeNull();
     expect(fixture.nativeElement.querySelector('#milk-price-display').textContent).toContain('0.52');
     expect(fixture.nativeElement.querySelector('#milk-price-save')).toBeNull();
+  });
+
+  it('saves marketing consent from Settings', async () => {
+    expect(component.marketingConsent()).toBeFalse();
+    component.onMarketingConsentChange(true);
+    expect(component.canSaveEmailPreferences()).toBeTrue();
+
+    await component.saveEmailPreferences();
+    fixture.detectChanges();
+
+    expect(authStub.setEmailPreferences).toHaveBeenCalledWith(true);
+    expect(component.emailPrefsSaved()).toBeTrue();
+  });
+
+  it('shows the global opt-out message instead of the marketing toggle', () => {
+    profile.update((value) => (value ? { ...value, trialEmailOptOutAt: new Date() } : value));
+    fixture.detectChanges();
+
+    expect(component.emailOptedOut()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('#marketing-consent-input')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#email-preferences-save')).toBeNull();
   });
 });

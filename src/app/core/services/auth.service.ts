@@ -137,6 +137,27 @@ export class AuthService {
   }
 
   /**
+   * Update the caller's marketing consent via the server-owned profile fields.
+   * Returns only after the refreshed profile is available to the UI.
+   */
+  async setEmailPreferences(marketingConsent: boolean): Promise<void> {
+    const callable = httpsCallable<{ marketingConsent: boolean }, { marketingConsent: boolean }>(
+      this.functions,
+      'set_email_preferences',
+    );
+    await callable({ marketingConsent });
+    await this.refreshProfile();
+  }
+
+  /** Refresh the signed-in user's Firestore profile from the server. */
+  async refreshProfile(): Promise<void> {
+    const uid = this._currentUser()?.uid;
+    if (uid) {
+      await this.loadUserProfile(uid);
+    }
+  }
+
+  /**
    * Sign out and redirect to login.
    */
   async logout(): Promise<void> {

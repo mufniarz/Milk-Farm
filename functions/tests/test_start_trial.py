@@ -75,6 +75,7 @@ def test_happy_path_then_idempotent_retry():
     assert farm["sampleSeedVersion"] == 1
     assert DB.document(f"farmMembers/farm-{uid}_{uid}").get().exists
     assert DB.document(f"users/{uid}").get().to_dict()["marketingConsent"] is True
+    assert DB.document(f"users/{uid}").get().to_dict()["marketingConsentAt"]
     assert DB.document(f"users/{uid}").get().to_dict()["trialUsedAt"]
     assert DB.document(f"users/{uid}").get().to_dict()["displayName"] == "Trial User"
     # 8 feeds, 1 recipe, 8 recipe lines and 1 group.
