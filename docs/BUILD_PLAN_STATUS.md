@@ -46,12 +46,19 @@ pricing page and email-hash cooldown — are now shipped.
   trial CTAs and an Enterprise contact-sales email. It is bilingual (English
   and Italian) and works signed-out. Signed-in visitors now get the billing
   panel in-place (current plan, plan picker, upgrade and Manage billing)
-  instead of a round-trip CTA back to the dashboard.
+  instead of a round-trip CTA back to the dashboard. All signed-in users have a
+  **Plans & pricing** sidebar link; the duplicate Plan card was removed from
+  the dashboard.
 - Farm settings (`/settings`) for owner and farm admin: rename the active farm,
-  with read-only display for other member roles. The active name is shown in
-  the sidebar and updates immediately after saving. The farm update rule was
+  or change the IOFC milk-price default (the existing audited
+  `set_farm_milk_price` callable), with read-only display for other member
+  roles. The active name is shown in the sidebar and updates immediately after
+  saving. The farm update rule was
   narrowed to `name` and `onboarding`, closing a browser-side path that could
   otherwise rewrite plan, trial, currency or feature grants.
+- Settings scope and the next candidates (account display name, email
+  preferences, team/invitations) are recorded in
+  [SETTINGS_INVENTORY.md](SETTINGS_INVENTORY.md).
 - The 10 approved trial emails (days 1, 3, 7, 13, 14, 21, 44, 90, 180, 365)
   via Gmail SMTP; marketing milestones require consent.
 - Live Stripe Checkout, Customer Portal, signed webhook, plan/entitlement
@@ -95,8 +102,9 @@ the app. This phase is explicitly post-launch.
 
 There is currently **no self-service way to invite anyone**: signup creates
 only the owner membership, member creation is server-only, and the settings
-page covers farm-name editing only. A manual Admin SDK membership edit is the
-only interim path and is not a substitute for an invitation flow.
+page covers only the farm name and IOFC milk-price default. A manual Admin SDK
+membership edit is the only interim path and is not a substitute for an
+invitation flow.
 
 ### Phase 4 — shared multi-tenant
 

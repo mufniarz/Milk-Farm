@@ -239,5 +239,11 @@ The rule change is deployed to staging and production and covered by rules
 tests. Any future field that a browser must write needs to be added to the
 rule's affected-keys allowlist and to the rules tests.
 
+The same page exposes the IOFC milk-price default. Saving it calls
+`set_farm_milk_price`, which writes `farms/{farmId}.milkPricePerKg` and the
+`farm.milk_price_changed` audit entry; it is restricted to owner and farm admin.
+The sidebar **Plans & pricing** link opens `/pricing` for every signed-in user;
+plan changes happen through the billing panel there, not in Settings.
+
 Inviting and managing members is not implemented yet; `/settings` does not
 yet provide a team or invitation flow. Self-service invitations remain Phase 3.
