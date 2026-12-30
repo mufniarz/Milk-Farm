@@ -23,8 +23,10 @@ export const routes: Routes = [
   },
   {
     path: 'pricing',
-    redirectTo: 'dashboard',
-    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/pricing/pricing.component').then(
+        (m) => m.PricingComponent
+      ),
   },
   {
     path: 'privacy',

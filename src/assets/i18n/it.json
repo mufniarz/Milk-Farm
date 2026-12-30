@@ -809,5 +809,54 @@
     "RETRY": "Riprova",
     "FAILED": "Impossibile completare la configurazione. Riprova.",
     "SUPPORT": "Ancora problemi? Contatta l'assistenza."
+  },
+  "PRICING": {
+    "EYEBROW": "Piani RationProfit",
+    "TITLE": "Prezzi chiari per la tua azienda.",
+    "SUBTITLE": "Inizia con 14 giorni di prova gratuita. Nessuna carta di credito richiesta.",
+    "START_TRIAL": "Inizia la prova gratuita di 14 giorni",
+    "SIGN_IN": "Accedi",
+    "GO_TO_DASHBOARD": "Vai alla dashboard",
+    "DASHBOARD_NOTE": "Scegli o gestisci il tuo piano dalla sezione di fatturazione della tua dashboard.",
+    "PLANS_LABEL": "Piani",
+    "PLAN_TRIAL_CTA": "Inizia la prova gratuita",
+    "STARTER": {
+      "NAME": "Starter",
+      "TAGLINE": "Per aziende che gestiscono le proprie razioni.",
+      "PRICE": "$39",
+      "PERIOD": "/mese",
+      "ANNUAL": "oppure $390 fatturati annualmente (due mesi gratis)",
+      "F1": "Alimenti, ricette e formulazione",
+      "F2": "Gruppi, obiettivi e inventario",
+      "F3": "Schede di carico e IOFC",
+      "F4": "Fino a 3 membri del team"
+    },
+    "PROFESSIONAL": {
+      "NAME": "Professional",
+      "TAGLINE": "Per aziende in crescita che confrontano scenari e analisi più approfondite.",
+      "PRICE": "$89",
+      "PERIOD": "/mese",
+      "ANNUAL": "oppure $890 fatturati annualmente (due mesi gratis)",
+      "F1": "Tutto ciò che include Starter",
+      "F2": "Scenari e confronti what-if",
+      "F3": "Monitoraggio dell'accuratezza",
+      "F4": "Esportazioni Excel",
+      "F5": "Fino a 10 membri del team"
+    },
+    "ENTERPRISE": {
+      "NAME": "Enterprise",
+      "TAGLINE": "Per team più grandi ed esigenze personalizzate.",
+      "PRICE": "Personalizzato",
+      "PERIOD": "",
+      "ANNUAL": "Su misura per la tua attività",
+      "F1": "Tutto ciò che include Professional",
+      "F2": "Membri del team illimitati",
+      "F3": "Onboarding e supporto prioritari",
+      "F4": "Condizioni commerciali personalizzate",
+      "CTA": "Contatta il reparto commerciale"
+    },
+    "NOTE": "Disponibile per aziende negli Stati Uniti. I prezzi sono in USD per azienda; la fatturazione annuale è addebitata una volta all'anno per dieci volte il prezzo mensile.",
+    "PRIVACY": "Informativa sulla privacy",
+    "TERMS": "Termini di servizio"
   }
 }
