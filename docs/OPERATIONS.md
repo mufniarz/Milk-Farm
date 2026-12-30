@@ -306,6 +306,11 @@ owner membership remains active, no deletion field is written and no email is
 sent. The hard-delete job calls the cancellation helper again before purging a
 claimed farm. Restoring a farm does not reactivate a canceled subscription.
 
+The helper also verifies the Stripe customer's `metadata.app` and
+`metadata.farmId` against the farm before canceling anything. A mismatched or
+unverified customer aborts deletion for support follow-up instead of canceling
+another farm's subscription.
+
 This protects against the catastrophic ordering “access revoked, subscription
 still billing,” but it is **not** a substitute for an integration rehearsal
 against the live Stripe restricted key. The live account had no active

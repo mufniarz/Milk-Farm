@@ -268,10 +268,19 @@ def cancel_billing_for_farm(db, farm_id):
         }
     try:
         _configure_stripe()
+        customer = stripe.Customer.retrieve(customer_id)
+        customer = (
+            customer.to_dict() if hasattr(customer, "to_dict") else customer
+        )
     except Exception as exc:
         raise BillingCancellationError(
-            "Billing is not configured right now. Contact support before deleting the farm."
+            "Billing is not configured or the billing account could not be verified. Contact support before deleting the farm."
         ) from exc
+    metadata = (customer or {}).get("metadata") or {}
+    if metadata.get("app") != "rationprofit" or metadata.get("farmId") != farm_id:
+        raise BillingCancellationError(
+            "The farm's billing account could not be verified. Contact support before deleting the farm."
+        )
 
     subscriptions_canceled = 0
     checkout_sessions_expired = 0

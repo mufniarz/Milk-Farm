@@ -282,6 +282,15 @@ def test_cancel_billing_for_farm_cancels_subscriptions_and_open_checkout(monkeyp
         def to_dict(self):
             return self.data
 
+    def fake_customer_retrieve(customer_id):
+        calls.append(("customer.retrieve", customer_id))
+        return {
+            "metadata": {
+                "app": "rationprofit",
+                "farmId": farm_id,
+            }
+        }
+
     class SessionStub:
         def __init__(self, session_id):
             self.data = {"id": session_id}
@@ -315,6 +324,7 @@ def test_cancel_billing_for_farm_cancels_subscriptions_and_open_checkout(monkeyp
         billing_mod,
         "stripe",
         SimpleNamespace(
+            Customer=SimpleNamespace(retrieve=fake_customer_retrieve),
             Subscription=SimpleNamespace(
                 list=fake_subscription_list,
                 cancel=fake_subscription_cancel,
@@ -334,6 +344,7 @@ def test_cancel_billing_for_farm_cancels_subscriptions_and_open_checkout(monkeyp
         "checkoutSessionsExpired": 1,
     }
     assert calls == [
+        ("customer.retrieve", "cus_delete_test"),
         ("subscription.list", {"customer": "cus_delete_test", "status": "all", "limit": 100}),
         ("subscription.cancel", "sub_active"),
         ("checkout.list", {"customer": "cus_delete_test", "status": "open", "limit": 100}),
@@ -361,3 +372,31 @@ def test_cancel_billing_for_farm_blocks_manual_billing_and_handles_no_customer()
         "subscriptionsCanceled": 0,
         "checkoutSessionsExpired": 0,
     }
+
+
+def test_cancel_billing_for_farm_refuses_a_customer_for_another_farm(monkeypatch):
+    import billing as billing_mod
+    from billing import BillingCancellationError, cancel_billing_for_farm
+
+    farm_id = f"f-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({"name": farm_id, "ownerUid": "owner"})
+    DB.document(f"farms/{farm_id}/billing/account").set(
+        {"stripeCustomerId": "cus_other_farm"}
+    )
+    monkeypatch.setattr(billing_mod, "_configure_stripe", lambda: None)
+    monkeypatch.setattr(
+        billing_mod,
+        "stripe",
+        SimpleNamespace(
+            Customer=SimpleNamespace(
+                retrieve=lambda customer_id: {
+                    "metadata": {
+                        "app": "rationprofit",
+                        "farmId": "some-other-farm",
+                    }
+                }
+            )
+        ),
+    )
+    with pytest.raises(BillingCancellationError):
+        cancel_billing_for_farm(DB, farm_id)

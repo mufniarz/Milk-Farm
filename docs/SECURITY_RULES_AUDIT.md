@@ -536,6 +536,11 @@ of this document.
   owner remains active, no deletion is scheduled and no email is sent. The
   purge job re-cancels before hard delete. This is fail-closed, not the
   “access revoked while Stripe keeps billing” ordering.
+- `cancel_billing_for_farm` retrieves the stored Stripe customer and verifies
+  `metadata.app == "rationprofit"` and `metadata.farmId == farmId` before any
+  subscription is touched. A corrupted/mismatched billing reference aborts
+  deletion instead of canceling another farm's subscription. All live
+  RationProfit customers observed on 31 Dec 2026 had matching metadata.
 - The remaining uncertainty is live Stripe integration: the production account
   uses a restricted live key and the live account had **no active RationProfit
   subscriptions** at the time of this review. A live test-farm checkout +
@@ -570,7 +575,7 @@ of this document.
 
 ### Tests and deployment
 
-- Backend **187 passed** (new invitation-cap and operator-alert tests); rules
+- Backend **188 passed** (new invitation-cap, customer-linkage and operator-alert tests); rules
   **53/53**; Karma **155/155** (new no-farm support-link test); `npm run verify`
   passed. `send_invitation`, `resend_invitation` and
   `confirm_ownership_transfer` plus hosting were deployed to both projects.
