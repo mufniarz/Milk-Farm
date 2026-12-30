@@ -83,7 +83,9 @@ def _first_name(user):
     display_name = (user.get("displayName") or "").strip()
     if not display_name:
         return "there"
-    return display_name.split()[0]
+    first = display_name.split()[0]
+    # Some providers fall back to an email address as the display name.
+    return "there" if "@" in first else first
 
 
 def plan_due_milestones(farm, user, now):

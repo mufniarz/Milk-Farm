@@ -169,6 +169,24 @@ def test_render_escapes_personal_data_and_builds_plain_and_html_links():
     assert rendered["subject"] == milestone["subject"]
 
 
+def test_first_name_falls_back_when_display_name_is_missing_or_an_email():
+    assert trial_emails._first_name({"displayName": ""}) == "there"
+    assert trial_emails._first_name({"displayName": "   "}) == "there"
+    assert trial_emails._first_name({"displayName": "Jane Farmer"}) == "Jane"
+    assert trial_emails._first_name({"displayName": "jane@example.test"}) == "there"
+
+
+def test_render_greeting_uses_there_when_first_name_is_missing():
+    rendered = render_trial_email(
+        milestone_by_key("day1"),
+        first_name="",
+        app_url="https://app.example.test/",
+        unsubscribe_url="https://unsubscribe.example.test/u?uid=u1&token=abc",
+    )
+    assert "Hi there," in rendered["html"]
+    assert "Hi there," in rendered["text"]
+
+
 def test_resend_payload_has_list_unsubscribe_headers():
     payload = _build_resend_payload(
         CONFIG,

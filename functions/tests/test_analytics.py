@@ -17,7 +17,12 @@ if not firebase_admin._apps:
 
 from firebase_functions import https_fn
 
-from analytics import record_trial_event, record_first_own_recipe_saved
+from analytics import (
+    CLIENT_EVENT_TYPES,
+    SERVER_EVENT_TYPES,
+    record_trial_event,
+    record_first_own_recipe_saved,
+)
 
 DB = firestore.client()
 
@@ -44,13 +49,24 @@ def _seed(uid, farm_id):
     )
 
 
-def test_record_trial_event_writes_allowed_event():
+@pytest.mark.parametrize("event_type", sorted(CLIENT_EVENT_TYPES))
+def test_record_trial_event_writes_allowed_client_event(event_type):
     uid = f"u-{uuid.uuid4().hex}"
     farm_id = f"f-{uuid.uuid4().hex}"
     _seed(uid, farm_id)
-    result = RECORD(_req(uid, {"farmId": farm_id, "type": "feed_created", "data": {"feedId": "x"}}))
+    result = RECORD(_req(uid, {"farmId": farm_id, "type": event_type, "data": {"feedId": "x"}}))
     doc = DB.document(f"analyticsEvents/{result['eventId']}").get().to_dict()
-    assert doc["farmId"] == farm_id and doc["type"] == "feed_created" and doc["uid"] == uid
+    assert doc["farmId"] == farm_id and doc["type"] == event_type and doc["uid"] == uid
+
+
+@pytest.mark.parametrize("event_type", sorted(SERVER_EVENT_TYPES))
+def test_record_trial_event_rejects_server_owned_events(event_type):
+    uid = f"u-{uuid.uuid4().hex}"
+    farm_id = f"f-{uuid.uuid4().hex}"
+    _seed(uid, farm_id)
+    with pytest.raises(https_fn.HttpsError):
+        RECORD(_req(uid, {"farmId": farm_id, "type": event_type, "data": {}}))
+    assert not DB.collection("analyticsEvents").where("farmId", "==", farm_id).get()
 
 
 def test_record_trial_event_rejects_unknown_type_and_nonmember():

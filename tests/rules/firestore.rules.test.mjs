@@ -17,6 +17,7 @@ import {
 import {
   Timestamp,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -513,7 +514,104 @@ test('registration farm and owner-membership creation is server-only', async () 
   );
 });
 
-test('an owner can rename the farm and update onboarding, but cannot change plan or grants', async () => {
+test('user profile updates are field-whitelisted server-owned data stays immutable', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await setDoc(doc(adminDb, 'users', 'owner'), {
+      uid: 'owner',
+      farmId: 'f1',
+      displayName: 'Old Name',
+      email: 'owner@example.com',
+      language: 'en',
+      createdAt: Timestamp.now(),
+      trialUsedAt: Timestamp.now(),
+      marketingConsent: false,
+      trialEmailOptOutAt: Timestamp.now(),
+      usAttestationAt: Timestamp.now(),
+    });
+  });
+
+  const owner = testEnv
+    .authenticatedContext('owner', { email: 'owner@example.com' })
+    .firestore();
+  await assertSucceeds(
+    updateDoc(doc(owner, 'users', 'owner'), {
+      displayName: 'New Name',
+      language: 'it',
+      lastLoginAt: new Date(),
+      uid: 'owner',
+    }),
+  );
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { trialUsedAt: new Date() }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { marketingConsent: true }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { trialEmailOptOutAt: null }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { usAttestationAt: null }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { farmId: 'f2' }));
+  await assertFails(
+    updateDoc(doc(owner, 'users', 'owner'), { email: 'someone-else@example.com' }),
+  );
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { uid: 'someone-else' }));
+  await assertFails(updateDoc(doc(owner, 'users', 'owner'), { unexpectedField: true }));
+
+  const other = dbFor('other');
+  await assertFails(updateDoc(doc(other, 'users', 'owner'), { displayName: 'Hijacked' }));
+});
+
+test('user profile creation is self-only and field-whitelisted', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await setDoc(doc(adminDb, 'farms', 'f-create'), {
+      name: 'Creator Farm',
+      ownerUid: 'creator',
+      plan: 'legacy',
+      planStatus: 'active',
+      featureGrants: { all: true },
+    });
+    await setDoc(doc(adminDb, 'farms', 'f-create2'), {
+      name: 'Creator Farm 2',
+      ownerUid: 'creator2',
+      plan: 'legacy',
+      planStatus: 'active',
+      featureGrants: { all: true },
+    });
+  });
+
+  const creator = testEnv
+    .authenticatedContext('creator', { email: 'creator@example.com' })
+    .firestore();
+  await assertSucceeds(
+    setDoc(doc(creator, 'users', 'creator'), {
+      uid: 'creator',
+      farmId: 'f-create',
+      displayName: 'Creator',
+      email: 'creator@example.com',
+      language: 'en',
+      lastLoginAt: new Date(),
+    }),
+  );
+
+  const creator2 = testEnv
+    .authenticatedContext('creator2', { email: 'creator2@example.com' })
+    .firestore();
+  await assertFails(
+    setDoc(doc(creator2, 'users', 'creator2'), {
+      uid: 'creator2',
+      farmId: 'f-create2',
+      displayName: 'Creator 2',
+      email: 'creator2@example.com',
+      language: 'en',
+      trialUsedAt: new Date(),
+    }),
+  );
+});
+
+test('farm memberships cannot be updated or deleted by clients', async () => {
+  const member = dbFor('member');
+  await assertFails(updateDoc(doc(member, 'farmMembers', 'f1_member'), { role: 'owner' }));
+  await assertFails(deleteDoc(doc(member, 'farmMembers', 'f1_member')));
+});
+
+test('an owner can rename the farm and update onboarding, but cannot change billing state', async () => {
   const owner = dbFor('owner');
 
   await assertSucceeds(updateDoc(doc(owner, 'farms', 'f1'), { name: 'Renamed Farm' }));
@@ -526,6 +624,10 @@ test('an owner can rename the farm and update onboarding, but cannot change plan
   await assertFails(
     updateDoc(doc(owner, 'farms', 'f1'), { featureGrants: { all: true, scenarios: true } }),
   );
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { trialEndsAt: Timestamp.now() }));
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { graceEndsAt: Timestamp.now() }));
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { currency: 'EUR' }));
+  await assertFails(updateDoc(doc(owner, 'farms', 'f1'), { ownerUid: 'someone-else' }));
   await assertFails(
     updateDoc(doc(owner, 'farms', 'f1'), { name: 'Sneaky', plan: 'professional' }),
   );
@@ -812,20 +914,57 @@ test('trial active can write feeds; grace and dormant are read-only', async () =
   await assertFails(feed('f-trial-dormant', 'feed-trial-dormant'));
 });
 
-test('analytics events are member-created, allowlisted, and client-read-denied', async () => {
+test('grace and dormant block writes to recipes, groups, feeders, feedings and milk records', async () => {
   const db = dbFor('owner');
-  await assertSucceeds(setDoc(doc(db, 'analyticsEvents', 'ev-ok'), {
+  const cases = [
+    ['groups', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'groups', id), { name: id })],
+    ['feeders', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'feeders', id), { farmId, name: id })],
+    ['feedings', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'feedings', id), { farmId, status: 'draft' })],
+    ['milkRecords', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'milkRecords', id), { farmId })],
+    ['recipes', (farmId, id) => setDoc(doc(db, 'recipes', id), { farmId, name: id })],
+  ];
+
+  for (const [kind, write] of cases) {
+    await assertSucceeds(write('f-trial-active', `life-${kind}-active`));
+    await assertFails(write('f-trial-grace', `life-${kind}-grace`));
+    await assertFails(write('f-trial-dormant', `life-${kind}-dormant`));
+  }
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await setDoc(doc(adminDb, 'recipes', 'life-feeds-active'), {
+      farmId: 'f-trial-active',
+      name: 'Active recipe',
+    });
+    await setDoc(doc(adminDb, 'recipes', 'life-feeds-grace'), {
+      farmId: 'f-trial-grace',
+      name: 'Grace recipe',
+    });
+  });
+  await assertSucceeds(
+    setDoc(doc(db, 'recipes', 'life-feeds-active', 'feeds', 'line1'), { feedId: 'x' }),
+  );
+  await assertFails(
+    setDoc(doc(db, 'recipes', 'life-feeds-grace', 'feeds', 'line1'), { feedId: 'x' }),
+  );
+});
+
+test('analytics events are server-written only', async () => {
+  const owner = dbFor('owner');
+  await assertFails(setDoc(doc(owner, 'analyticsEvents', 'ev-direct'), {
     uid: 'owner', farmId: 'f1', type: 'feed_created', data: {},
   }));
-  await assertFails(setDoc(doc(db, 'analyticsEvents', 'ev-bad'), {
-    uid: 'owner', farmId: 'f1', type: 'not_allowed', data: {},
+  await assertFails(setDoc(doc(owner, 'analyticsEvents', 'ev-conversion'), {
+    uid: 'owner', farmId: 'f1', type: 'trial_converted', data: {},
   }));
-  await assertFails(getDoc(doc(db, 'analyticsEvents', 'ev-ok')));
+  await assertFails(setDoc(doc(owner, 'analyticsEvents', 'ev-expired'), {
+    uid: 'owner', farmId: 'f1', type: 'trial_expired', data: {},
+  }));
+});
 
-  const other = dbFor('other');
-  await assertFails(setDoc(doc(other, 'analyticsEvents', 'ev-out'), {
-    uid: 'other', farmId: 'f1', type: 'feed_created', data: {},
-  }));
+test('a recipe cannot be moved to another farm', async () => {
+  const member = dbFor('member');
+  await assertFails(updateDoc(doc(member, 'recipes', 'r1'), { farmId: 'f2' }));
 });
 
 test('scenarios read is feature-gated: starter denied, professional allowed', async () => {

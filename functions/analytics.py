@@ -1,28 +1,37 @@
 """Phase 1B measurement callables.
 
-`record_trial_event` is the generic, server-validated event sink used by the
-client emitters. `record_first_own_recipe_saved` verifies a saved recipe uses
-at least one non-sample feed and sets `farms/{farmId}.firstOwnRecipeSavedAt`
-exactly once, then emits the corresponding analytics event.
+`record_trial_event` is the generic, server-validated event sink for the
+events clients are allowed to report. Server-owned lifecycle and conversion
+events cannot be submitted through it. `record_first_own_recipe_saved` verifies
+a saved recipe uses at least one non-sample feed and sets
+`farms/{farmId}.firstOwnRecipeSavedAt` exactly once, then emits the
+corresponding analytics event.
 """
 import uuid
 from firebase_admin import firestore
 from firebase_functions import https_fn, options
 
-# Keep this list in sync with the analyticsEvents allowlist in firestore.rules.
-ALLOWED_EVENT_TYPES = {
-    "trial_started",
+# Client-emitter types accepted by record_trial_event. These mirror the events
+# emitted by TrialEventService and are explicitly client-reported metrics.
+CLIENT_EVENT_TYPES = {
     "feed_created",
     "feed_imported",
     "recipe_saved",
     "group_created",
     "targets_viewed",
-    "first_own_recipe_saved",
+}
+
+# Lifecycle, conversion and first-value events are written only by server
+# jobs/callables. The generic callable must never accept these from a browser.
+SERVER_EVENT_TYPES = {
+    "trial_started",
     "trial_expired",
     "trial_converted",
-    "checkout_started",
     "subscription_active",
+    "checkout_started",
+    "first_own_recipe_saved",
 }
+ALLOWED_EVENT_TYPES = CLIENT_EVENT_TYPES | SERVER_EVENT_TYPES
 
 _EDITOR_ROLES = ("owner", "farmAdmin", "consultant")
 
@@ -80,7 +89,7 @@ def record_trial_event(req: https_fn.CallableRequest):
     event_type = (data.get("type") or "").strip()
     if not farm_id:
         raise _error(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "farmId is required.")
-    if event_type not in ALLOWED_EVENT_TYPES:
+    if event_type not in CLIENT_EVENT_TYPES:
         raise _error(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "Unknown event type.")
 
     db, _ = _member_db(uid, farm_id)

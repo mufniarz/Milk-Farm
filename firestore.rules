@@ -135,7 +135,8 @@ service cloud.firestore {
         allow create, update, delete: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant']
-        );
+        )
+          && isWriteableState(farmId);
       }
 
       // ── Feeders (names, not logins) ──
@@ -145,8 +146,10 @@ service cloud.firestore {
           farmId,
           ['owner', 'farmAdmin', 'consultant']
         )
-          && request.resource.data.farmId == farmId;
-        allow delete: if hasRole(farmId, ['owner', 'farmAdmin']);
+          && request.resource.data.farmId == farmId
+          && isWriteableState(farmId);
+        allow delete: if hasRole(farmId, ['owner', 'farmAdmin'])
+          && isWriteableState(farmId);
       }
 
       // ── Feedings (draft by the barn, confirmed once) ──
@@ -168,16 +171,19 @@ service cloud.firestore {
           ['owner', 'farmAdmin', 'consultant']
         )
           && request.resource.data.farmId == farmId
-          && request.resource.data.status == 'draft';
+          && request.resource.data.status == 'draft'
+          && isWriteableState(farmId);
         allow update: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant']
         )
           && resource.data.status == 'draft'
           && request.resource.data.farmId == resource.data.farmId
-          && request.resource.data.status in ['draft', 'confirmed'];
+          && request.resource.data.status in ['draft', 'confirmed']
+          && isWriteableState(farmId);
         allow delete: if hasRole(farmId, ['owner', 'farmAdmin'])
-          && resource.data.status == 'draft';
+          && resource.data.status == 'draft'
+          && isWriteableState(farmId);
       }
 
       // ── Scenarios (callable-written; owner/admin/consultant read) ──
@@ -200,8 +206,10 @@ service cloud.firestore {
           farmId,
           ['owner', 'farmAdmin', 'consultant']
         )
-          && request.resource.data.farmId == farmId;
-        allow delete: if hasRole(farmId, ['owner', 'farmAdmin']);
+          && request.resource.data.farmId == farmId
+          && isWriteableState(farmId);
+        allow delete: if hasRole(farmId, ['owner', 'farmAdmin'])
+          && isWriteableState(farmId);
       }
 
       // ── Trigger failure queue (server-written, operator-readable) ──
@@ -249,18 +257,22 @@ service cloud.firestore {
       allow read: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
       allow create: if isAuthenticated()
-        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
+        && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
+        && isWriteableState(request.resource.data.farmId);
       allow delete: if isAuthenticated()
-        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
+        && isWriteableState(resource.data.farmId);
       allow update: if isAuthenticated()
         && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
-        && request.resource.data.farmId == resource.data.farmId;
+        && request.resource.data.farmId == resource.data.farmId
+        && isWriteableState(resource.data.farmId);
 
       match /feeds/{feedEntryId} {
         allow read: if isAuthenticated()
           && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant']);
         allow write: if isAuthenticated()
-          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant']);
+          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant'])
+          && isWriteableState(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId);
       }
     }
 
@@ -268,38 +280,35 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAuthenticated() && request.auth.uid == userId;
       allow create: if isAuthenticated() && request.auth.uid == userId
-        && get(/databases/$(database)/documents/farms/$(request.resource.data.farmId)).data.ownerUid == request.auth.uid;
-      // farmId is immutable after creation — only non-farm profile fields
-      // (displayName, language, ...) may be updated.
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.farmId is string
+        && get(/databases/$(database)/documents/farms/$(request.resource.data.farmId)).data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'farmId', 'displayName', 'email', 'language', 'lastLoginAt'])
+        && request.resource.data.email == request.auth.token.email;
+      // Only login/profile-sync fields are client-writable. Trial use,
+      // consent, opt-out, attestation, farm assignment and creation metadata
+      // are server-owned; changing them needs an Admin SDK/callable write.
       allow update: if isAuthenticated() && request.auth.uid == userId
-        && request.resource.data.farmId == resource.data.farmId;
+        && request.resource.data.farmId == resource.data.farmId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'displayName', 'email', 'language', 'lastLoginAt'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid'])
+            || request.resource.data.uid == request.auth.uid)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email'])
+            || request.resource.data.email == request.auth.token.email)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['language'])
+            || request.resource.data.language in ['en', 'it']);
       allow delete: if false;
     }
 
     // ─── Analytics events ──────────────────────────────────────────────
-    // Phase 1B measurement. Keep the allowlist in sync with
-    // functions/analytics.py ALLOWED_EVENT_TYPES. A farm member may append an allowlisted event
-    // for their own farm. No client reads; the gate report reads these via
-    // the Admin SDK only. Events are append-only.
+    // Phase 1B measurement. All events are written by the record_trial_event
+    // callable or server jobs (Admin SDK); clients cannot write them directly.
+    // The generic callable only accepts client-emitted types, while
+    // trial_started/expired/converted/subscription_active are server-only.
+    // No client reads; the gate report reads these via the Admin SDK only.
     match /analyticsEvents/{eventId} {
       allow read: if false;
-      allow create: if isAuthenticated()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.farmId is string
-        && request.resource.data.type in [
-          'trial_started',
-          'feed_created',
-          'feed_imported',
-          'recipe_saved',
-          'group_created',
-          'targets_viewed',
-          'first_own_recipe_saved',
-          'trial_expired',
-          'trial_converted',
-          'checkout_started',
-          'subscription_active'
-        ]
-        && isMember(request.resource.data.farmId);
+      allow create: if false;
       allow update, delete: if false;
     }
   }
