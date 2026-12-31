@@ -613,59 +613,79 @@ The only added reads are the read-only inputs needed to render Loading.
   Logout. The Dashboard shows a feeder-specific "Record feed loads" shortcut
   and does not load the operator counts or quick actions or the trial onboarding
   checklist.
-- On Loading, a feeder cannot see the New feeder control. A hint tells them
-  feeder names are maintained by an owner, farm admin or consultant. The
-  failure-recovery buttons are owner/farm-admin only, and a feeder's Loading
-  view does not subscribe to the failure queue or retry-scan heartbeat.
-- A feeder can select a group and an existing feeder name, enter quantities,
-  save drafts and confirm a load. The chosen feeder name remains separate farm
-  data; `FeedingService.saveDraft` records the signed-in account in `createdBy`.
+- On Loading, a feeder cannot see the New feeder control. Its Feeder field is
+  fixed to its account-linked feeder name; a hint says the name is linked to
+  the account and cannot be changed there. It auto-provisions its own
+  uid-keyed feeder record (`accountUid` = uid) from its profile display name
+  on first use if no linked record exists. Operator-created feeder names
+  remain available to owner/farm admin/consultant.
+- A feeder can select a group, enter quantities under its linked name, save
+  drafts and confirm loads it created. It sees posting failures read-only: the
+  failure banner, failed-load marker and retry-scan warning are visible, but
+  recovery buttons are owner/farm-admin only. The failure queue and heartbeat
+  are subscribed for every active role; `canRetry` gates the actions.
 - `addFeeder`, `retryFailures` and `markHandled` also guard the action in the
   component, in addition to being hidden in the template.
 
 ### Firestore rules boundary
 
 - **Added reads for feeder:** `farms/{farmId}/groups`, `recipes/{recipeId}` and
-  `recipes/{recipeId}/feeds`, `farms/{farmId}/inventoryItems`, and
-  `farms/{farmId}/feedings`. `farms/{farmId}/feeders` was already readable by
-  any active member. These are the inputs Loading needs to build the sheet,
-  validate stock and resume a draft.
+  `recipes/{recipeId}/feeds`, `farms/{farmId}/inventoryItems`,
+  `farms/{farmId}/feedings`, and `farms/{farmId}/feedingTriggerFailures`.
+  `farms/{farmId}/feeders` was already readable by any active member. These are
+  the inputs Loading needs to build the sheet, validate stock, see failures and
+  resume a draft.
 - **Unchanged denials:** top-level `feeds`, `inventoryTransactions`,
-  `targetOverrides`, `scenarios`, `milkRecords`, `feedingTriggerFailures`,
-  `auditLog`, Team/invitation data and all membership/enrolment writes remain
-  unavailable to a feeder. Role changes, ownership transfer and farm deletion
-  remain server-callable only.
+  `targetOverrides`, `scenarios`, `milkRecords`, `auditLog`, Team/invitation data
+  and all membership/enrolment writes remain unavailable to a feeder. Role
+  changes, ownership transfer and farm deletion remain server-callable only.
+- **Feeder-name self-create:** a feeder-role client may create only
+  `farms/{farmId}/feeders/{uid}` with its own `accountUid`, active true, a
+  bounded name and only the allowed feeder fields. Operators alone maintain
+  other feeder names. Feeders cannot update or delete feeder names.
 - **Feeding writes:** a feeder can create a feeding document with
-  `status: 'draft'`, update an existing draft and change it to `confirmed`, only
-  for the active farm and a writeable lifecycle state. The existing rule blocks
-  any client edit after confirmation. Delete remains owner/farm-admin and draft
-  only. A feeder cannot write groups, recipes, recipe lines, inventory, feeder
-  names or targets.
+  `status: 'draft'` only if `createdBy` is its own uid and its `feederId` maps
+  back to its own `accountUid`. On update it may not change `feederId` or
+  `createdBy`, may only continue a draft it created, and may only use its
+  linked feeder identity. The existing rule blocks any client edit after
+  confirmation. Delete remains owner/farm-admin and draft only. A feeder cannot
+  write groups, recipes, recipe lines, inventory or targets.
 - **Recovery:** `retry_feeding_failures` and
   `mark_feeding_failure_handled` still require owner/farm admin in the backend
-  callable; a feeder's client does not read the failure queue.
+  callables. Feeders can read the failure queue for status but have no recovery
+  UI or callable access.
 
 ### Verification and deployment
 
-- Rules tests are **53/53**. The updated tests prove a feeder can read the
-  Loading inputs, create and confirm a draft feeding, cannot delete a draft or
-  edit a confirmed feeding, cannot write the underlying groups/recipes/inventory
-  and cannot create or confirm a feeding when the farm is in grace or dormant.
-  They also keep the failures, scenarios, milk records, targets, audit, team
-  and membership boundaries covered.
-- Karma is **158/158** including the Loading role test (feeder allowed without
-  feeder-name maintenance or failure recovery; operator controls remain
-  available). `npm run verify` passed. The backend suite is unchanged at
-  **188 passed**.
+- Rules tests are **53/53**. The updated tests prove a feeder can self-create
+  only its own linked feeder name, can create and confirm a feeding only with
+  its linked `feederId` and own `createdBy`, cannot spoof either field, cannot
+  complete an operator-prepared draft, cannot delete a draft or edit a
+  confirmed feeding, and cannot write the underlying groups/recipes/inventory.
+  A feeder can read the failure queue but cannot write it. The tests also keep
+  the grace/dormant, scenarios, milk records, targets, audit, team and
+  membership boundaries covered.
+- Karma is **159/159** including the Loading role tests for auto-provisioning,
+  the own-name filter, read-only failure visibility with no recovery buttons,
+  and operator-only feeder-name maintenance/recovery. `npm run verify` passed.
+  The backend suite is unchanged at **188 passed**.
 - **Deployed:** Firestore rules and hosting to `nicola-milk-farm` and
   `rationprofit-prod`. No Cloud Function code or backend environment changed.
-- **Staging end-to-end:** a revoked test account was re-invited to the
-  disposable Option A Test Farm as Feeder, accepted the invite, and saw only
-  Dashboard, Loading, Plans & pricing and Logout. Direct URLs to Feeds,
-  Recipes, Groups, Inventory, Targets and Settings redirected to Dashboard. A
-  feeder name already added by the owner was selected; the account entered and
-  confirmed the sample lactating load. The saved feeding records
-  `createdBy = N140qjCGMrUoMVPob9a4QfmCnvS2` (the feeder account), the chosen
-  `feederId` separately, the 8 recipe lines, `status = confirmed`, and the stock
-  trigger ran. With no inventory items on the test farm, the trigger marked the
-  lines as not posted rather than changing stock.
+- **Staging end-to-end after the identity lock:** the same disposable test
+  account (`N140qjCGMrUoMVPob9a4QfmCnvS2`) logged in as Feeder on Option A Test
+  Farm. With only the operator-created "Morning Feeder" present, its first
+  Loading visit auto-created `farms/{farm}/feeders/N140qjCGMrUoMVPob9a4QfmCnvS2`
+  named "Option A Test" with `accountUid` equal to its uid. The Feeder field
+  rendered disabled with "Option A Test" and did not offer "Morning Feeder".
+  The account created and confirmed a load for a second test group. The saved
+  feeding has `feederId = N140qjCGMrUoMVPob9a4QfmCnvS2`, `createdBy` the same
+  uid, 8 lines, `status = confirmed`, and the trigger set `inventoryPostedAt`.
+  The test farm has no inventory items, so the trigger listed the lines as not
+  posted. The account's earlier pre-lock load still carries the historical
+  operator-created `feederId` (xMhKQyAItQKsJjV2SQFB) and its uid in
+  `createdBy`; existing records were not rewritten.
+- **Residual:** an operator-created feeder name that already existed for the
+  same person is not automatically merged with the account-linked record. On
+  the test farm both "Morning Feeder" (unlinked) and "Option A Test" (linked)
+  remain visible to operators. Linking an existing name to an account is a
+  possible follow-up; the feeder-role login itself is now unambiguous.

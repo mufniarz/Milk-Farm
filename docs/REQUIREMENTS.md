@@ -207,19 +207,23 @@ The report is the first consumer of the ingestion/loading trail. Decisions:
 - **Intake efficiency.** The on-screen summary now shows
   `100 x (1 - refused / loaded)` alongside deviation; the CSV keeps the
   per-line refusal.
-- **Access control.** Feeders are names, not logins: the loading sheet is
-  operated by the owner, farm admin or consultant, and the `feedings` rules
-  allow only those roles to read/write. A feeder-role account cannot read
-  feedings at all, so it cannot see colleagues' loads through the collection;
-  the accuracy page is restricted to owner/admin/consultant. If feeder logins
-  become a product requirement, add an explicit `feederUid` to the feeding
-  and scope on that. A server-side report callable is still the right
+- **Access control.** Loading is the only operational page for a feeder login.
+  Owner, farm admin and consultant may select any feeder name; a feeder account
+  is linked to its own feeder name and can record or confirm only its own
+  drafts under that linked `feederId` and its own `createdBy`. Feeders may read
+  the Loading inputs (groups, active recipe and ingredient lines, inventory
+  items, feeder names, feedings) and the failure queue, but have no Feeds,
+  Recipes, Groups, Inventory, Accuracy or Targets page and no recovery actions.
+  A feeder cannot record under another name, continue another account's draft,
+  delete a feeding or resolve posting failures; those actions remain
+  owner/farm-admin only. A server-side report callable is still the right
   consultant-scale path.
 - **Intake divide-by-zero.** `loaded = 0` yields `intakeEfficiencyPct: null`
   (rendered `—`), consistent with `computeDeviationPct`.
-- **Identical feeder names.** Feeder identity is a name; two people called
-  "Marco" aggregate. The report is where that becomes visible; a true feeder
-  account is the eventual fix.
+- **Identical feeder names.** The accuracy report groups by `feederId`, so two
+  separate feeder records with the same display name appear as separate rows
+  carrying the same label. Feeder-role accounts use their own uid-keyed linked
+  record; operator-created duplicate names remain separate records.
 - **Aggregation.** Per feeder (filterable by herd group and 7/28/90-day
   window): load count, line count, mean absolute deviation,
   load-weighted deviation (`sum |loaded - called| / sum called`), worst three

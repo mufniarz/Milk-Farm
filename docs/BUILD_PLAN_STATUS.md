@@ -287,16 +287,28 @@ job remain open.
 feeder scope: Dashboard and Loading, with the ability to enter called/loaded
 refusal quantities, save a draft and confirm a load. The intermediate
 Dashboard-only role from commit `82d8753` was replaced in code, rules, tests
-and documentation. A feeder still has no Feeds, Recipes, Scenarios, Groups,
-Inventory, Accuracy, IOFC, Targets, Settings, Team or billing actions; the
-pre-20 December Feeds access was the undocumented SECURITY-001 gap and was not
-restored. Firestore now grants a feeder only the reads needed by Loading plus
-draft/confirm writes to feedings. Operator-only feeder-name maintenance and
-failure recovery remain gated. The user guide is Edition 1.3 / Edizione 1.3.
-Rules **53/53**, Karma **158/158**, backend unchanged at **188 passed**, and
-`npm run verify` passed. Rules and hosting are deployed to both projects. A
-staging test account was invited as Feeder, accepted, recorded and confirmed a
-load; the feeding recorded that account's uid in `createdBy`. Details:
+and documentation. Firestore grants a feeder only the reads needed by Loading
+(including the read-only failure queue) plus feeding draft/confirm writes.
+A feeder still has no Feeds, Recipes, Scenarios, Groups, Inventory, Accuracy,
+IOFC, Targets, Settings, Team or billing actions; the pre-20 December Feeds
+access was the undocumented SECURITY-001 gap and was not restored.
+
+The same-day identity follow-up locked each feeder login to its own uid-keyed
+feeder record (`accountUid` = uid), auto-provisioned from the profile display
+name on first Loading use. Feeder-role feeding writes require that linked
+`feederId`, its own immutable `createdBy` and a draft it created itself.
+Owner, farm admin and consultant retain the full feeder-name list for loads
+recorded for people without logins. The failure queue is now visible read-only
+to feeders; retry, write-off, mark-handled and acknowledge remain owner/farm
+admin only. The Dashboard Loading shortcut and the sidebar Loading entry are
+both intentional. Pre-existing operator-created feeder names are not merged
+with an account-linked record.
+
+User guides are Edition 1.4 / Edizione 1.4. Rules **53/53**, Karma **159/159**,
+backend unchanged at **188 passed**, and `npm run verify` passed. Rules and
+hosting are deployed to both projects. Staging end-to-end confirmed the feeder
+account's own linked name, the disabled Feeder field and a confirmed load with
+`feederId` and `createdBy` equal to the feeder's uid. Details:
 [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md) and
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 

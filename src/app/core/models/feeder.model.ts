@@ -1,14 +1,19 @@
 /**
  * A person who loads feed, stored at `/farms/{farmId}/feeders/{feederId}`.
  *
- * Feeders are names, not logins: the accuracy report attributes loads by
- * name, while `Feeding.createdBy` records the logged-in operator who entered
- * the load.
+ * Operator-created feeder names have no `accountUid` and are selected from the
+ * Loading dropdown by owners, farm admins and consultants. A feeder-role login
+ * is linked to its own record by `accountUid`; the record id is the account
+ * uid and is provisioned on first use. The accuracy report still attributes
+ * loads by feeder name, while `Feeding.createdBy` records the signed-in
+ * account that entered the load.
  */
 export interface Feeder {
   id?: string;
   farmId: string;
   name: string;
   active: boolean;
+  /** Set only on the feeder name linked to a feeder-role login. */
+  accountUid?: string;
   createdAt?: Date;
 }

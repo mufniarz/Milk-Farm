@@ -22,6 +22,7 @@ import { InventoryService } from '../../core/services/inventory.service';
 import { FeederService } from '../../core/services/feeder.service';
 import { FeedingFailureService } from '../../core/services/feeding-failure.service';
 import { FarmContextService } from '../../core/services/farm-context.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   RetryScanHeartbeat,
   SystemHealthService,
@@ -50,9 +51,10 @@ import {
  * The recent list shows the skipped lines after the trigger runs.
  *
  * Owner, farm admin and consultant operate the page as before. A feeder
- * account may select an existing feeder name, enter quantities, save drafts
- * and confirm loads. Feeder-name maintenance and failure recovery remain with
- * the operator roles; the server rules and callables enforce the same split.
+ * account is linked to its own feeder name, enters quantities, saves drafts
+ * and confirms loads. It can see posting failures but not resolve them;
+ * feeder-name maintenance and recovery remain with the operator roles. The
+ * server rules and callables enforce the same split.
  */
 @Component({
   selector: 'mf-loading',
@@ -118,8 +120,12 @@ import {
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'LOADING.FEEDER' | translate }}</mat-label>
-            <mat-select [(ngModel)]="selectedFeederId">
-              @for (feeder of feeders; track feeder.id) {
+            <mat-select
+              id="loading-feeder-select"
+              [(ngModel)]="selectedFeederId"
+              [disabled]="!canManageFeeders"
+            >
+              @for (feeder of visibleFeeders; track feeder.id) {
                 <mat-option [value]="feeder.id">{{ feeder.name }}</mat-option>
               }
             </mat-select>
@@ -525,6 +531,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
   private failureService = inject(FeedingFailureService);
   private systemHealth = inject(SystemHealthService);
   private farmContext = inject(FarmContextService);
+  private auth = inject(AuthService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
@@ -552,19 +559,18 @@ export class LoadingComponent implements OnInit, OnDestroy {
   readonly today = localDateKey();
 
   private subscribedToHealth = false;
+  private feedersLoaded = false;
+  private ensuringFeeder = false;
 
   constructor() {
     effect(() => {
       const role = this.farmContext.activeRole();
-      // Feeders use Loading but do not see or resolve posting failures.
-      if (
-        this.subscribedToHealth ||
-        !role ||
-        role === 'feeder'
-      ) {
-        return;
-      }
+      if (!role) return;
+      void this.ensureOwnFeederIfNeeded();
+      if (this.subscribedToHealth) return;
       this.subscribedToHealth = true;
+      // Every active role may see the failure queue; only owner/farm admin
+      // get the recovery actions in the template and callables.
       this.failureService
         .getOpenFailures()
         .subscribe((failures) => (this.failures = failures));
@@ -581,7 +587,11 @@ export class LoadingComponent implements OnInit, OnDestroy {
       .subscribe((groups) => (this.groups = groups));
     this.feederService
       .getFeeders()
-      .subscribe((feeders) => (this.feeders = feeders));
+      .subscribe((feeders) => {
+        this.feeders = feeders;
+        this.feedersLoaded = true;
+        void this.ensureOwnFeederIfNeeded();
+      });
     this.inventoryService
       .getItems()
       .subscribe((items) => (this.inventoryItems = items));
@@ -603,9 +613,64 @@ export class LoadingComponent implements OnInit, OnDestroy {
     return role === 'owner' || role === 'farmAdmin';
   }
 
-  /** Only operators may add a feeder name; a feeder selects an existing one. */
+  /** Only operators may add feeder names; a feeder is locked to its own. */
   get canManageFeeders(): boolean {
     return this.farmContext.canOperate();
+  }
+
+  get feederAccountUid(): string {
+    return this.auth.currentUser()?.uid ?? '';
+  }
+
+  /**
+   * Operators choose any feeder name. A feeder-role account is locked to the
+   * feeder record whose accountUid is its own uid.
+   */
+  get visibleFeeders(): Feeder[] {
+    if (this.canManageFeeders) return this.feeders;
+    const uid = this.feederAccountUid;
+    return uid ? this.feeders.filter((feeder) => feeder.accountUid === uid) : [];
+  }
+
+  /**
+   * Create or find the feeder name linked to the signed-in feeder account.
+   * The document id is the uid, so this is idempotent and cannot claim another
+   * person's feeder name. Owner/admin/consultant accounts keep using the full
+   * feeder-name list.
+   */
+  private async ensureOwnFeederIfNeeded(): Promise<void> {
+    if (
+      this.farmContext.activeRole() !== 'feeder' ||
+      !this.feedersLoaded ||
+      this.ensuringFeeder
+    ) {
+      return;
+    }
+    const uid = this.feederAccountUid;
+    if (!uid) return;
+    const own = this.feeders.find((feeder) => feeder.accountUid === uid);
+    if (own?.id) {
+      if (this.selectedFeederId !== own.id) this.selectedFeederId = own.id;
+      return;
+    }
+    this.ensuringFeeder = true;
+    try {
+      const fallback = this.auth.currentUser()?.email?.split('@')[0] ?? 'Feeder';
+      const id = await this.feederService.ensureAccountFeeder(
+        uid,
+        this.auth.displayName() || fallback,
+      );
+      this.selectedFeederId = id;
+    } catch (error) {
+      console.error('Failed to link the feeder account name', error);
+      this.snackBar.open(
+        this.translate.instant('LOADING.FEEDER_IDENTITY_FAILED'),
+        undefined,
+        { duration: 6000 },
+      );
+    } finally {
+      this.ensuringFeeder = false;
+    }
   }
 
   get scanStale(): boolean {
@@ -724,7 +789,10 @@ export class LoadingComponent implements OnInit, OnDestroy {
       (feeding) =>
         feeding.status === 'draft' &&
         feeding.herdGroupId === group.id &&
-        feeding.date === this.today,
+        feeding.date === this.today &&
+        (this.canManageFeeders ||
+          (feeding.feederId === this.selectedFeederId &&
+            feeding.createdBy === this.feederAccountUid)),
     );
     if (draft?.id) {
       this.feedingId = draft.id;

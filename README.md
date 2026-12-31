@@ -147,11 +147,14 @@ inventory, target overrides and milk records require `farmMembers`.
 - The feeding id is client-generated and `saveDraft` is idempotent, so a
   failed confirm can be retried without creating a duplicate draft. The
   recent list shows "posting…" until `inventoryPostedAt` is set.
-- Feeders are names in `farms/{farmId}/feeders`, not logins. `feederId` is
-  the name record; `createdBy` is the operator who entered the load. The
-  loading sheet is operated by owner/admin/consultant; a feeder-role account
-  cannot read or write feedings. If feeder logins become a requirement, add
-  an explicit `feederUid` and scope on it.
+- A feeder name is a record in `farms/{farmId}/feeders`. Names created by
+  owner/admin/consultant have no `accountUid` and are used for loads recorded
+  on behalf of people without logins. A feeder-role login is linked to its own
+  feeder record (`accountUid` is its uid; provisioned on first Loading use),
+  and `createdBy` is the signed-in account. Feeders can read the Loading inputs
+  and failure queue, create drafts and confirm loads under their own linked
+  `feederId`; they cannot record under another name, continue someone else's
+  draft, delete a feeding or resolve failures.
 - The recent list shows "posting…" until the trigger sets
   `inventoryPostedAt`, then "posting delayed — check back" after 30 seconds;
   a dead-letter view is the next operational addition.
@@ -169,8 +172,9 @@ inventory, target overrides and milk records require `farmMembers`.
   absolute deviation (ties alphabetical) and weeks as Monday-start.
 - The report loads the farm's feedings and groups in memory; the
   `feedings(feederId, date)` index is reserved for the future per-feeder
-  drill-down query. The feeder-role UI sees a restricted message, but the
-  rules still allow member reads until a report callable exists.
+  drill-down query. The Accuracy route is operator-only. Feeder-role clients
+  can read farm feedings and groups for Loading, but have no Accuracy page; a
+  server-side report callable remains the consultant-scale path.
 - The ledger uses `transaction.set` with deterministic ids. Concurrent trigger
   invocations are serialized by the transaction; the loser retries, sees
   `inventoryPostedAt`, and returns. Do not replace this with a

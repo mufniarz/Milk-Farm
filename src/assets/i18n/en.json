@@ -286,7 +286,8 @@
     "FEEDER": "Feeder",
     "NEW_FEEDER": "New feeder",
     "ADD_FEEDER": "Add",
-    "FEEDER_NAMES_HELP": "Feeder names are managed by an owner, farm admin or consultant. Ask them to add a name if it is missing.",
+    "FEEDER_NAMES_HELP": "Your feeder name is linked to your account and cannot be changed here.",
+    "FEEDER_IDENTITY_FAILED": "Could not link your feeder name to this account. Contact an owner or farm admin.",
     "REFUSED": "Refused (kg as fed)",
     "NO_RECIPE": "This group has no active ration. Assign one on the Groups page.",
     "UNTRACKED_BANNER": "feeds with no inventory item: their consumption will not be posted",
@@ -661,7 +662,7 @@
       "TITLE": "How to use Barn loading",
       "INTRO": "Record called and loaded quantities for a group, confirm the load and check whether stock posting succeeded.",
       "STEPS": [
-        "Choose the group and feeder. If the feeder is not listed, an owner, farm admin or consultant can add a name under New feeder and select Add.",
+        "Choose the group and feeder. A feeder-role account uses its own linked feeder name; an owner, farm admin or consultant can select any name or add a missing one under New feeder.",
         "Enter the refused quantity for the load, if any.",
         "For each feed, review Called, enter Loaded kg as fed and check the deviation. Review Total called and Total loaded.",
         "Resolve the warnings shown: a group without a recipe cannot be loaded, untracked feeds will not reduce stock, and an overdrawn load needs the acknowledgement checkbox before confirmation.",
@@ -673,7 +674,8 @@
         "A group can have only one confirmed load per day.",
         "Feeds without an inventory item are marked not posted; they do not silently change stock.",
         "A write-off records a loss. Mark handled and No ledger entry needed close the failure without creating a stock movement.",
-        "If the retry-scan warning is shown, automatic retries are not running; retry the load manually when possible."
+        "If the retry-scan warning is shown, automatic retries are not running; retry the load manually when possible.",
+        "A feeder account can see that a load failed to post, but only an owner or farm admin can retry or resolve it."
       ],
       "FIELDS": [
         "Group, feeder and date — identify the load.",
@@ -682,12 +684,12 @@
         "Deviation — difference between called and loaded.",
         "Save draft — stores an unposted record; selecting the group/date again restores feeder, refusal and quantities.",
         "Confirm load — posts tracked feeds to inventory.",
-        "Failure queue — retry, write off, mark handled or acknowledge (owner and farm admin)."
+        "Failure queue — visible read-only to a feeder account; retry, write off, mark handled or acknowledge are owner and farm admin only."
       ],
       "ROLES": [
-        "Owner, farm admin, consultant and feeder — record and confirm the load.",
+        "Owner, farm admin and consultant — select any feeder name, record and confirm the load.",
         "Owner and farm admin — retry and resolve posting failures.",
-        "Feeder — Loading only: select an existing feeder name, enter quantities, save drafts and confirm loads. A feeder cannot add feeder names or use failure-recovery actions."
+        "Feeder — Loading is the only operational page. The account records and confirms loads under its own linked feeder name and can see posting failures read-only. It cannot add feeder names or use recovery actions."
       ],
       "DATA": [
         "Called quantities come from the active recipe; confirmed quantities reduce inventory and feed Accuracy and IOFC.",
@@ -975,7 +977,7 @@
     "ROLE_ACCESS_OWNER": "Full access: all pages and settings, Team, billing, ownership transfer and farm deletion.",
     "ROLE_ACCESS_FARM_ADMIN": "All operational pages, target overrides and Settings, plus Team management of consultants and feeders. No billing changes, ownership transfer or farm deletion.",
     "ROLE_ACCESS_CONSULTANT": "All operational pages except target overrides and default milk price changes; Loading retry/write-off and unposted-inventory recovery are owner/admin-only. Settings is read-only. No Team or billing actions.",
-    "ROLE_ACCESS_FEEDER": "Loading only: select a group and an existing feeder, enter called/loaded quantities, save drafts and confirm loads. No other operational pages, Settings, Team or billing actions; adding feeder names is owner/admin/consultant and failure recovery is owner/admin."
+    "ROLE_ACCESS_FEEDER": "Loading is the only operational page. The feeder name is linked to the account automatically; the account records/confirms loads and can see posting failures read-only. No feeder-name maintenance, failure recovery, other operational pages, Settings, Team or billing actions."
   },
   "ACCEPT_INVITE": {
     "LOADING": "Loading invitation...",

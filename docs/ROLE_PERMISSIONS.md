@@ -2,9 +2,11 @@
 
 **STATUS: APPROVED by product owner on 20 December 2026 (review decision A).**
 
-**REVISION 31 December 2026 (implemented): the feeder login is now
-Loading-only. It can record and confirm feed loads. This supersedes the original
-Dashboard-only feeder scope recorded in the historical section below.**
+**REVISION 31 December 2026 (implemented): Loading is the feeder login's only
+operational page. Its feeder name is linked to its account and provisioned on
+first use; posting failures are visible read-only but cannot be resolved by the
+feeder. This supersedes the Dashboard-only feeder scope recorded in the
+historical section below.**
 
 This document is the intended access model and the reference for page tests and
 Guide copy. The post-launch addenda and Team management section record the
@@ -14,10 +16,11 @@ implemented team behavior that extends the original 11-page matrix.
 
 - **No access** means the page is not shown in the sidebar and a direct URL is redirected to Dashboard. It is not a read-only page.
 - **View** means read-only; **Edit** means view plus create/update/delete.
-- **Feeder login** is a restricted farm role that can use Loading only: it
-  records and confirms feed loads. The **feeder name** selected on a load is
-  farm data maintained by owner, farm admin or consultant, separate from the
-  signed-in account. Both are detailed under **Access summary** below.
+- **Feeder login** is a restricted farm role whose only operational page is
+  Loading. It records and confirms feed loads under the feeder name linked to
+  its own account. Operator-created feeder names for people without logins
+  remain separate and are still selected by owner, farm admin or consultant.
+  Details are under **Access summary** below.
 - **Owner and Farm admin are identical within the 11 pages.** Owner-only capabilities (ownership transfer, farm deletion, billing) are outside this page surface and this matrix. Member management is also outside this page matrix; owners and farm admins have different invite rights, defined under **Team management** below.
 
 ## Access summary — feeder and consultant (implemented 31 December 2026)
@@ -27,16 +30,22 @@ It is the plain-language reference for farm owners and team members. The
 page-by-page matrix below remains the more detailed per-action reference. The
 feeder Loading access was implemented on 31 December 2026; it is not a proposal.
 
-### Feeder account (Loading-only, implemented 31 December 2026)
+### Feeder account (Loading is the only operational page, implemented 31 December 2026)
 
 **Allowed**
 
-- **Loading.** Select a group and an existing feeder name, enter
-  called/loaded/refusal quantities, save drafts and confirm loads. The page
-  reads the active recipe, its ingredient lines, stock quantities, feeder names
-  and recent feedings to build and validate the load.
+- **Loading.** Select a group; the Feeder field is fixed to the feeder name
+  linked to the signed-in account (see below). Enter called/loaded/refusal
+  quantities, save drafts and confirm loads. The page reads the active recipe,
+  its ingredient lines, stock quantities, feeder names and recent feedings to
+  build and validate the load.
+- **Failure status.** The posting-failure banner, failed-load markers and the
+  retry-scan warning are visible read-only. Recovery acts are not offered.
 - **Dashboard.** A feeder-specific "Record feed loads" shortcut to Loading.
-  Feed and recipe counts and the operator quick actions are not shown.
+  Feed and recipe counts and the operator quick actions are not shown. The
+  Dashboard shortcut and the permanent **Loading** sidebar entry are both
+  intentional: the shortcut orients a first-time feeder, while the sidebar is
+  persistent navigation.
 - **Plans & pricing.** Current plan status only; no checkout or billing-portal
   controls.
 - Switching active farm when the account has more than one active membership.
@@ -46,26 +55,36 @@ feeder Loading access was implemented on 31 December 2026; it is not a proposal.
 - **Page access:** Feeds, Recipes, the recipe builder, Scenarios, IOFC,
   Accuracy, Groups, Inventory, Targets, Settings and Team. The sidebar hides
   them and direct URLs to those pages redirect to Dashboard.
-- **Loading actions reserved to operators:** adding or editing feeder names
-  (owner/farm admin/consultant); retrying or resolving posting failures, writing
-  off, marking failures handled or acknowledging them, and deleting a feeding
+- **Feeder identity:** choosing or using any other feeder name, recording under
+  another account, editing `createdBy`, or continuing another account's draft.
+  Adding or editing other feeder names remains owner/farm admin/consultant
+  only; the feeder's own linked record is provisioned automatically.
+- **Loading recovery:** retrying or resolving posting failures, writing off,
+  marking failures handled or acknowledging them, or deleting a feeding
   (owner/farm admin). A confirmed feeding cannot be edited by a client.
 - **Team and billing:** inviting, resending/canceling invitations, changing
   roles, removing members, transferring ownership, deleting the farm, starting
   checkout or opening the billing portal.
 
-**Feeder account is not the feeder name on a load.** On Loading, the
-signed-in feeder account selects an existing name from the farm's feeder list.
-That name is stored on the load as data. The account that creates a draft is
-recorded in `createdBy`; the feeder name and the login remain separate
-concepts.
+**Account-linked feeder name.** The feeder name is a farm record at
+`farms/{farmId}/feeders/{feederId}`. For a feeder-role login, its document id is
+the account uid and its `accountUid` is that same uid. On first Loading use it
+is auto-created from the account's profile display name if no linked record
+exists. The Loading Feeder field is fixed to that record and the feeder cannot
+change it. Firestore allows a feeder-role client to create only its own
+uid-keyed record. Feeder-role writes must use its linked `feederId` and its own
+`createdBy`; both fields are immutable on update, and a feeder may continue
+only a draft it created. Owner, farm admin and consultant retain the full
+feeder-name list for loads recorded for non-account feeders; operator-created
+records have no `accountUid`.
 
 **Support data reads.** To render and validate the loading sheet, the rules
 allow a feeder to read farm groups, recipes (including recipe ingredient
-lines), `inventoryItems`, feeder names and feedings. These reads do not grant
-the Feeds, Recipes, Groups, Inventory or Targets pages, and the feeder cannot
-write any of those collections. Inventory transaction history and target
-overrides remain unreadable.
+lines), `inventoryItems`, feeder names, feedings and the
+`feedingTriggerFailures` queue. These reads do not grant the Feeds, Recipes,
+Groups, Inventory or Targets pages, and the feeder cannot write any of those
+collections. Recovery actions on failures remain owner/farm-admin only.
+Inventory transaction history and target overrides remain unreadable.
 
 ### Consultant
 
@@ -102,20 +121,26 @@ read-only reporting role.
 
 - **Frontend:** `/loading` uses `loadingGuard`, which allows owner, farm admin,
   consultant and feeder. The sidebar shows Loading through `canLoad()` and the
-  Dashboard shows a feeder-specific Loading shortcut. Other operational routes
-  keep `operatorGuard`, which still redirects feeders to Dashboard. On Loading,
-  feeder-name maintenance and failure-recovery actions are hidden from feeders.
-- **Firestore:** feeder reads are limited to the Loading inputs and feedings.
-  A feeder can create a feeding draft, update a draft and confirm it; it cannot
-  delete a feeding, edit a confirmed feeding, or write any other operational
-  collection. Writes still require an active membership and a writeable farm
-  lifecycle state.
+  Dashboard shows a feeder-specific Loading shortcut; both entries are
+  intentional. Other operational routes keep `operatorGuard`, which still
+  redirects feeders to Dashboard. On Loading the feeder's account-linked name
+  is provisioned automatically, the Feeder field is fixed to it, and the New
+  feeder control is hidden. Failures are visible read-only; recovery buttons
+  are hidden.
+- **Firestore:** feeder reads are limited to the Loading inputs, feedings and
+  the read-only failure queue. A feeder may self-create only its own uid-keyed
+  feeder record with its own `accountUid`. It can create a feeding draft with
+  its linked `feederId` and own `createdBy`, update a draft it created and
+  confirm it. It cannot change `feederId` or `createdBy`, delete a feeding, edit
+  a confirmed feeding, or write any other operational collection. Writes still
+  require an active membership and a writeable farm lifecycle state.
 - **Server:** the feeding-confirmation trigger posts stock normally. Recovery
   callables (`retry_feeding_failures`, `mark_feeding_failure_handled`) remain
   restricted to owner/farm admin and are not exposed to feeders.
 - **Existing accounts:** the invite role label "Feeder" now matches the access
-  it grants. Existing feeder memberships take effect immediately; no invitation
-  or role migration is required.
+  it grants. Existing feeder memberships take effect immediately. Their own
+  linked feeder name is provisioned on the next Loading visit; no invitation or
+  role migration is required.
 
 ## Post-launch addendum (30 Dec 2026)
 
@@ -238,19 +263,20 @@ farm-deletion writes server-only.
 | Loading | Retry single failure | Edit | Edit | No | No access |
 | Loading | Retry all | Edit | Edit | No | No access |
 | Loading | Write off, mark handled, acknowledge | Edit | Edit | No | No access |
-| Loading failure queue | View | View | View | View | No access |
+| Loading failure queue | View | View | View | View | View |
 | Accuracy | View/export | Edit | Edit | Edit | No access |
 | IOFC | View/record/refresh | Edit | Edit | Edit | No access |
 | IOFC | Save default milk price | Edit | Edit | No | No access |
 | Targets | View reference and farm ranges | Edit | Edit | Edit | No access |
 | Targets | Edit/revert overrides | Edit | Edit | No | No access |
 
-For a feeder, **Edit** on the two Loading rows is limited to entering/updating a
-draft and confirming it. It does not include deletion. Feeder Loading support
-reads (groups, recipes, recipe ingredient lines, inventory items, feeder names
-and feedings) are read-only inputs to the loading sheet, not page access to
-those collections. The loading failure queue and recovery actions remain
-unavailable to feeders.
+For a feeder, **Edit** on the two Loading rows is limited to loads recorded
+under its own account-linked feeder name and to drafts it created. It includes
+entering/updating and confirming, not deletion. Feeder support reads (groups,
+recipes, recipe ingredient lines, inventory items, feeder names, feedings and
+the failure queue) are read-only inputs to the loading sheet, not page access
+to those collections. The failure queue is **View** only; recovery actions
+remain unavailable to feeders.
 
 ## Historical rules vs intended (audit 20 December 2026 — superseded for feeder access)
 
@@ -300,6 +326,19 @@ pre-revision feeder expectations.
   were updated. **No Feeds page access was restored**: Feeds was not in the
   original feeder permission table, and the pre-20 December ability to open it
   was the SECURITY-001 implementation gap, not an intended permission.
+- **31 December 2026 — feeder identity and failure visibility (same-day
+  follow-up).** "Selects an existing feeder name" was too broad: a feeder
+  could label a load with another person's name while `createdBy` showed the
+  signed-in account. A feeder login is now auto-provisioned with its own
+  uid-keyed feeder record (linked by `accountUid`) on first Loading use and
+  cannot select or record under another name. Feeder-role feeding writes
+  require that linked `feederId`, its own immutable `createdBy`, and a draft it
+  created itself. Operator-created feeder names remain for loads recorded by
+  owner, farm admin or consultant for non-account feeders. The failure queue,
+  previously hidden from feeders, is now **visible read-only** to them. Retry,
+  write-off and acknowledge remain owner/farm-admin only. The Dashboard Loading
+  shortcut and the sidebar Loading entry are both intentional. User guides and
+  Team role descriptions are now Edition 1.4 / Edizione 1.4.
 
 The original draft also showed Dashboard counts and quick actions for every
 role. Those are not restored for a feeder: the same original table denies the

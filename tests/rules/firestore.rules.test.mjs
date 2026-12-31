@@ -353,10 +353,39 @@ test('a farm admin can create and confirm a draft feeding once', async () => {
   );
 });
 
-test('a feeder can create and confirm a draft feeding but cannot delete or edit it after confirmation', async () => {
+test('a feeder records only under its linked feeder name and cannot delete or edit a confirmed load', async () => {
   const feeder = dbFor('feeder');
   await assertSucceeds(
     getDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding1')),
+  );
+  await assertSucceeds(
+    setDoc(doc(feeder, 'farms', 'f1', 'feeders', 'feeder'), {
+      farmId: 'f1',
+      name: 'Feeder One',
+      active: true,
+      accountUid: 'feeder',
+    }),
+  );
+  // Another feeder name cannot be chosen, and createdBy cannot be spoofed.
+  await assertFails(
+    setDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding-wrong-name'), {
+      farmId: 'f1',
+      herdGroupId: 'g1',
+      status: 'draft',
+      lines: [],
+      feederId: 'feeder1',
+      createdBy: 'feeder',
+    }),
+  );
+  await assertFails(
+    setDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding-wrong-creator'), {
+      farmId: 'f1',
+      herdGroupId: 'g1',
+      status: 'draft',
+      lines: [],
+      feederId: 'feeder',
+      createdBy: 'member',
+    }),
   );
   await assertSucceeds(
     setDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
@@ -365,6 +394,7 @@ test('a feeder can create and confirm a draft feeding but cannot delete or edit 
       status: 'draft',
       lines: [],
       idempotencyKey: 'feeding-key-3',
+      feederId: 'feeder',
       createdBy: 'feeder',
     }),
   );
@@ -384,6 +414,28 @@ test('a feeder can create and confirm a draft feeding but cannot delete or edit 
   await assertFails(
     deleteDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3')),
   );
+  // A draft prepared by someone else, even under the feeder's linked name,
+  // cannot be completed by the feeder account.
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await setDoc(
+      doc(adminDb, 'farms', 'f1', 'feedings', 'operator-prepared-draft'),
+      {
+        farmId: 'f1',
+        herdGroupId: 'g1',
+        status: 'draft',
+        lines: [],
+        feederId: 'feeder',
+        createdBy: 'member',
+      },
+    );
+  });
+  await assertFails(
+    updateDoc(
+      doc(feeder, 'farms', 'f1', 'feedings', 'operator-prepared-draft'),
+      { status: 'confirmed' },
+    ),
+  );
 });
 
 test('an outsider cannot create a feeding', async () => {
@@ -400,7 +452,7 @@ test('an outsider cannot create a feeding', async () => {
 });
 
 
-test('a member can read feeders; a feeder cannot create one', async () => {
+test('a member can read feeders; a feeder cannot create arbitrary feeder names', async () => {
   const member = dbFor('member');
   await assertSucceeds(
     getDoc(doc(member, 'farms', 'f1', 'feeders', 'feeder1')),
@@ -419,6 +471,14 @@ test('a member can read feeders; a feeder cannot create one', async () => {
       farmId: 'f1',
       name: 'Paolo',
       active: true,
+    }),
+  );
+  await assertFails(
+    setDoc(doc(feeder, 'farms', 'f1', 'feeders', 'feeder'), {
+      farmId: 'f1',
+      name: 'Feeder One',
+      active: true,
+      accountUid: 'member',
     }),
   );
 });
@@ -475,7 +535,7 @@ test('milk records are owner/admin/consultant only', async () => {
 });
 
 
-test('trigger failures are operator-readable and client-write-denied', async () => {
+test('trigger failures are operator- and feeder-readable and client-write-denied', async () => {
   const member = dbFor('member');
   await assertSucceeds(
     getDoc(
@@ -490,9 +550,15 @@ test('trigger failures are operator-readable and client-write-denied', async () 
   );
 
   const feeder = dbFor('feeder');
-  await assertFails(
+  await assertSucceeds(
     getDoc(
       doc(feeder, 'farms', 'f1', 'feedingTriggerFailures', 'feeding1'),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(feeder, 'farms', 'f1', 'feedingTriggerFailures', 'feeding1'),
+      { farmId: 'f1', status: 'resolved' },
     ),
   );
 });
@@ -1082,6 +1148,14 @@ test('a feeder cannot create or confirm a feeding when the farm is read-only', a
         farmId,
         herdGroupId: 'g',
         status: 'draft',
+        feederId: 'feeder',
+        createdBy: 'feeder',
+      });
+      await setDoc(doc(adminDb, 'farms', farmId, 'feeders', 'feeder'), {
+        farmId,
+        name: 'Feeder One',
+        active: true,
+        accountUid: 'feeder',
       });
     }
   });
@@ -1094,6 +1168,8 @@ test('a feeder cannot create or confirm a feeding when the farm is read-only', a
         herdGroupId: 'g',
         status: 'draft',
         lines: [],
+        feederId: 'feeder',
+        createdBy: 'feeder',
       }),
     );
     await assertFails(

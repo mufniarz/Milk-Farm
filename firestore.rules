@@ -20,6 +20,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/farmMembers/$(farmId + '_' + request.auth.uid)).data.role in roles;
     }
 
+    // A feeder-role login may only record loads under its own linked feeder
+    // name. The link is the accountUid on a farm feeder document.
+    function isLinkedFeeder(farmId, feederId) {
+      let feederPath = /databases/$(database)/documents/farms/$(farmId)/feeders/$(feederId);
+      return exists(feederPath)
+        && get(feederPath).data.accountUid == request.auth.uid;
+    }
+
     // `all: true` is the legacy/enterprise sentinel. Check it BEFORE the
     // per-feature key so future features are included without a backfill.
     // ENTITLEMENTS ONLY: hasFeature does not check trial/grace lifecycle.
@@ -162,10 +170,30 @@ service cloud.firestore {
           && isWriteableState(farmId);
       }
 
-      // ── Feeders (names, not logins) ──
+      // ── Feeders (names; accountUid links a Feeder-role login to its name) ──
       match /feeders/{feederId} {
         allow read: if isMember(farmId);
-        allow create, update: if hasRole(
+        // Operators create and maintain the feeder-name list. A feeder-role
+        // account may create only its own linked record, keyed by its uid and
+        // stamped with its own accountUid. This lets the Loading sheet
+        // provision a missing identity without letting a feeder claim any
+        // other feeder name.
+        allow create: if (
+          hasRole(farmId, ['owner', 'farmAdmin', 'consultant'])
+          && request.resource.data.farmId == farmId
+          && isWriteableState(farmId)
+        ) || (
+          hasRole(farmId, ['feeder'])
+          && feederId == request.auth.uid
+          && request.resource.data.farmId == farmId
+          && request.resource.data.accountUid == request.auth.uid
+          && request.resource.data.active == true
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.keys().hasOnly(['farmId', 'name', 'active', 'accountUid', 'createdAt', 'updatedAt'])
+        );
+        allow update: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant']
         )
@@ -183,9 +211,11 @@ service cloud.firestore {
       match /feedings/{feedingId} {
         // The loading sheet is operated by owner, farm admin and consultant,
         // and by the Loading-only feeder role. A feeder account may read
-        // feedings, create/update a draft and confirm it; it cannot delete or
-        // edit a confirmed feeding. The selected feeder name remains separate
-        // farm data, while createdBy records the signed-in account.
+        // feedings, create/update a draft and confirm it, but only under its
+        // own account-linked feeder name. It cannot delete or edit a confirmed
+        // feeding. createdBy must be the feeder's own account on create and
+        // stays immutable on update, so the feeder name and audit identity
+        // cannot be made to disagree.
         allow read: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant', 'feeder']
@@ -196,7 +226,15 @@ service cloud.firestore {
         )
           && request.resource.data.farmId == farmId
           && request.resource.data.status == 'draft'
-          && isWriteableState(farmId);
+          && isWriteableState(farmId)
+          && (
+            hasRole(farmId, ['owner', 'farmAdmin', 'consultant'])
+            || (
+              hasRole(farmId, ['feeder'])
+              && request.resource.data.createdBy == request.auth.uid
+              && isLinkedFeeder(farmId, request.resource.data.feederId)
+            )
+          );
         allow update: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant', 'feeder']
@@ -204,7 +242,17 @@ service cloud.firestore {
           && resource.data.status == 'draft'
           && request.resource.data.farmId == resource.data.farmId
           && request.resource.data.status in ['draft', 'confirmed']
-          && isWriteableState(farmId);
+          && isWriteableState(farmId)
+          && (
+            hasRole(farmId, ['owner', 'farmAdmin', 'consultant'])
+            || (
+              hasRole(farmId, ['feeder'])
+              && request.resource.data.feederId == resource.data.feederId
+              && request.resource.data.createdBy == resource.data.createdBy
+              && resource.data.createdBy == request.auth.uid
+              && isLinkedFeeder(farmId, resource.data.feederId)
+            )
+          );
         allow delete: if hasRole(farmId, ['owner', 'farmAdmin'])
           && resource.data.status == 'draft'
           && isWriteableState(farmId);
@@ -236,11 +284,14 @@ service cloud.firestore {
           && isWriteableState(farmId);
       }
 
-      // ── Trigger failure queue (server-written, operator-readable) ──
+      // ── Trigger failure queue (server-written; operators and feeders read) ──
+      // Feeders may see that a load failed and notify an operator, but cannot
+      // retry, write off, mark handled or acknowledge; those callables remain
+      // owner/farm-admin only.
       match /feedingTriggerFailures/{failureId} {
         allow read: if hasRole(
           farmId,
-          ['owner', 'farmAdmin', 'consultant']
+          ['owner', 'farmAdmin', 'consultant', 'feeder']
         );
         allow write: if false;
       }
