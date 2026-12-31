@@ -35,7 +35,9 @@ import { OnboardingChecklistComponent } from '../../core/components/onboarding-c
 
       <mf-page-guide page="dashboard" />
 
-      <mf-onboarding-checklist />
+      @if (canOperate()) {
+        <mf-onboarding-checklist />
+      }
 
       <!-- Stats Cards -->
       @if (canOperate()) {
@@ -76,6 +78,21 @@ import { OnboardingChecklistComponent } from '../../core/components/onboarding-c
           </mat-card-content>
         </mat-card>
       </div>
+      } @else if (isFeeder()) {
+        <h2 class="section-title">{{ 'DASHBOARD.FEEDER_TITLE' | translate }}</h2>
+        <div class="actions-grid">
+          <mat-card
+            class="action-card"
+            appearance="outlined"
+            routerLink="/loading"
+            id="dashboard-record-load"
+          >
+            <mat-card-content>
+              <mat-icon class="action-icon">scale</mat-icon>
+              <span class="action-label">{{ 'DASHBOARD.RECORD_LOAD' | translate }}</span>
+            </mat-card-content>
+          </mat-card>
+        </div>
       } @else {
         <mat-card class="restricted-card" appearance="outlined">
           <mat-card-content>
@@ -264,6 +281,7 @@ export class DashboardComponent implements OnInit {
   private recipeService = inject(RecipeService);
   private farmContext = inject(FarmContextService);
   readonly canOperate = computed(() => this.farmContext.canOperate());
+  readonly isFeeder = computed(() => this.farmContext.activeRole() === 'feeder');
 
   totalFeeds = signal(0);
   availableFeeds = signal(0);

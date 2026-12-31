@@ -582,3 +582,90 @@ of this document.
   Staging live check confirms the no-farm banner and support mailto link render
   for a staging account with no active membership. No live Stripe rehearsal was
   performed.
+
+## Feeder Loading-only restoration (31 December 2026)
+
+### Why this changed
+
+The first role-permission draft on 20 December 2026 (commit `823ca08`) limited
+a feeder login to **Dashboard and Loading**: view the loading sheet, enter
+called/loaded/refusal quantities, save a draft and confirm, with no retry or
+write-off and no access to Feeds, Recipes, Scenarios, Groups, Inventory,
+Accuracy, IOFC or Targets. Later the same day, commits `82d8753` and `589315b`
+rewrote the role as Dashboard-only; `cd38564` then removed feeder reads from
+feeds, recipes, groups, inventory and targets.
+
+On 31 December 2026 the original documented feeder scope was restored and
+implemented. The pre-20 December ability of feeder accounts to open Feeds was
+not a documented permission — routes then checked sign-in but not role, and
+several rules allowed any farm member to read or (for feeds/recipes) write.
+That was the SECURITY-001 gap. It remains closed: **the feeder still has no
+Feeds, Recipes, Scenarios, Groups, Inventory, Targets, Settings or Team page**.
+The only added reads are the read-only inputs needed to render Loading.
+
+### UI and route boundary
+
+- `/loading` now uses `loadingGuard`, which allows owner, farm admin, consultant
+  and feeder. Every other operational route and `/settings` still use
+  `operatorGuard`, which redirects a feeder to Dashboard.
+- The sidebar shows Loading through `canLoad()` for all four active roles. For a
+  feeder the sidebar contains only Dashboard, Loading, Plans & pricing and
+  Logout. The Dashboard shows a feeder-specific "Record feed loads" shortcut
+  and does not load the operator counts or quick actions or the trial onboarding
+  checklist.
+- On Loading, a feeder cannot see the New feeder control. A hint tells them
+  feeder names are maintained by an owner, farm admin or consultant. The
+  failure-recovery buttons are owner/farm-admin only, and a feeder's Loading
+  view does not subscribe to the failure queue or retry-scan heartbeat.
+- A feeder can select a group and an existing feeder name, enter quantities,
+  save drafts and confirm a load. The chosen feeder name remains separate farm
+  data; `FeedingService.saveDraft` records the signed-in account in `createdBy`.
+- `addFeeder`, `retryFailures` and `markHandled` also guard the action in the
+  component, in addition to being hidden in the template.
+
+### Firestore rules boundary
+
+- **Added reads for feeder:** `farms/{farmId}/groups`, `recipes/{recipeId}` and
+  `recipes/{recipeId}/feeds`, `farms/{farmId}/inventoryItems`, and
+  `farms/{farmId}/feedings`. `farms/{farmId}/feeders` was already readable by
+  any active member. These are the inputs Loading needs to build the sheet,
+  validate stock and resume a draft.
+- **Unchanged denials:** top-level `feeds`, `inventoryTransactions`,
+  `targetOverrides`, `scenarios`, `milkRecords`, `feedingTriggerFailures`,
+  `auditLog`, Team/invitation data and all membership/enrolment writes remain
+  unavailable to a feeder. Role changes, ownership transfer and farm deletion
+  remain server-callable only.
+- **Feeding writes:** a feeder can create a feeding document with
+  `status: 'draft'`, update an existing draft and change it to `confirmed`, only
+  for the active farm and a writeable lifecycle state. The existing rule blocks
+  any client edit after confirmation. Delete remains owner/farm-admin and draft
+  only. A feeder cannot write groups, recipes, recipe lines, inventory, feeder
+  names or targets.
+- **Recovery:** `retry_feeding_failures` and
+  `mark_feeding_failure_handled` still require owner/farm admin in the backend
+  callable; a feeder's client does not read the failure queue.
+
+### Verification and deployment
+
+- Rules tests are **53/53**. The updated tests prove a feeder can read the
+  Loading inputs, create and confirm a draft feeding, cannot delete a draft or
+  edit a confirmed feeding, cannot write the underlying groups/recipes/inventory
+  and cannot create or confirm a feeding when the farm is in grace or dormant.
+  They also keep the failures, scenarios, milk records, targets, audit, team
+  and membership boundaries covered.
+- Karma is **158/158** including the Loading role test (feeder allowed without
+  feeder-name maintenance or failure recovery; operator controls remain
+  available). `npm run verify` passed. The backend suite is unchanged at
+  **188 passed**.
+- **Deployed:** Firestore rules and hosting to `nicola-milk-farm` and
+  `rationprofit-prod`. No Cloud Function code or backend environment changed.
+- **Staging end-to-end:** a revoked test account was re-invited to the
+  disposable Option A Test Farm as Feeder, accepted the invite, and saw only
+  Dashboard, Loading, Plans & pricing and Logout. Direct URLs to Feeds,
+  Recipes, Groups, Inventory, Targets and Settings redirected to Dashboard. A
+  feeder name already added by the owner was selected; the account entered and
+  confirmed the sample lactating load. The saved feeding records
+  `createdBy = N140qjCGMrUoMVPob9a4QfmCnvS2` (the feeder account), the chosen
+  `feederId` separately, the 8 recipe lines, `status = confirmed`, and the stock
+  trigger ran. With no inventory items on the test farm, the trigger marked the
+  lines as not posted rather than changing stock.

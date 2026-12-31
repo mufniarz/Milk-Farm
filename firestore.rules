@@ -154,7 +154,7 @@ service cloud.firestore {
 
       // ── Herd groups (subcollection: the path scopes the farm) ──
       match /groups/{groupId} {
-        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant', 'feeder']);
         allow create, update, delete: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant']
@@ -181,24 +181,25 @@ service cloud.firestore {
       // the document is immutable from the client and the inventory trigger
       // writes inventoryPostedAt with the Admin SDK.
       match /feedings/{feedingId} {
-        // Feeders are names on the feeding, not logins: the loading sheet is
-        // operated by the owner, farm admin or consultant. A feeder-role
-        // account cannot read or write feedings; if feeder logins are added
-        // later, introduce an explicit feederUid and scope on it.
+        // The loading sheet is operated by owner, farm admin and consultant,
+        // and by the Loading-only feeder role. A feeder account may read
+        // feedings, create/update a draft and confirm it; it cannot delete or
+        // edit a confirmed feeding. The selected feeder name remains separate
+        // farm data, while createdBy records the signed-in account.
         allow read: if hasRole(
           farmId,
-          ['owner', 'farmAdmin', 'consultant']
+          ['owner', 'farmAdmin', 'consultant', 'feeder']
         );
         allow create: if hasRole(
           farmId,
-          ['owner', 'farmAdmin', 'consultant']
+          ['owner', 'farmAdmin', 'consultant', 'feeder']
         )
           && request.resource.data.farmId == farmId
           && request.resource.data.status == 'draft'
           && isWriteableState(farmId);
         allow update: if hasRole(
           farmId,
-          ['owner', 'farmAdmin', 'consultant']
+          ['owner', 'farmAdmin', 'consultant', 'feeder']
         )
           && resource.data.status == 'draft'
           && request.resource.data.farmId == resource.data.farmId
@@ -246,7 +247,8 @@ service cloud.firestore {
 
       // ── Inventory (callable-written, member-readable) ──
       match /inventoryItems/{itemId} {
-        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant']);
+        // Loading needs on-hand stock to show its overdrawn/untracked warnings.
+        allow read: if hasRole(farmId, ['owner', 'farmAdmin', 'consultant', 'feeder']);
         allow write: if false;
       }
       match /inventoryTransactions/{txId} {
@@ -278,7 +280,7 @@ service cloud.firestore {
     // ─── Recipes (per-farm) ─────────────────────────────────────────────
     match /recipes/{recipeId} {
       allow read: if isAuthenticated()
-        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant']);
+        && hasRole(resource.data.farmId, ['owner', 'farmAdmin', 'consultant', 'feeder']);
       allow create: if isAuthenticated()
         && hasRole(request.resource.data.farmId, ['owner', 'farmAdmin', 'consultant'])
         && isWriteableState(request.resource.data.farmId);
@@ -292,7 +294,7 @@ service cloud.firestore {
 
       match /feeds/{feedEntryId} {
         allow read: if isAuthenticated()
-          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant']);
+          && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant', 'feeder']);
         allow write: if isAuthenticated()
           && hasRole(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId, ['owner', 'farmAdmin', 'consultant'])
           && isWriteableState(get(/databases/$(database)/documents/recipes/$(recipeId)).data.farmId);

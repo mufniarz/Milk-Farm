@@ -44,9 +44,9 @@ export const guestGuard: CanActivateFn = () => {
 
 
 /**
- * Operational pages (feeds, recipes, loading, reports, targets) are limited to
- * owner, farm admin and consultant. A feeder account is Dashboard-only in this
- * release: feeder names are recorded on loads by an operator, not feeder logins.
+ * Operational pages (feeds, recipes, reports, groups, inventory, targets and
+ * settings) are limited to owner, farm admin and consultant. Loading has its
+ * own guard because a feeder account may record and confirm loads there.
  */
 export const operatorGuard: CanActivateFn = async () => {
   const auth = inject(Auth);
@@ -66,6 +66,30 @@ export const operatorGuard: CanActivateFn = async () => {
   }
 
   return farmContext.canOperate()
+    ? true
+    : router.createUrlTree(['/dashboard']);
+};
+
+/**
+ * Loading is available to the operational roles and to the Loading-only
+ * feeder role. Every other operational route still uses operatorGuard.
+ */
+export const loadingGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  const farmContext = inject(FarmContextService);
+
+  const firebaseUser = await firstValueFrom(user(auth).pipe(take(1)));
+  if (!firebaseUser) {
+    return router.createUrlTree(['/login']);
+  }
+
+  const started = Date.now();
+  while (farmContext.loading() && Date.now() - started < 5000) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+
+  return farmContext.canLoad()
     ? true
     : router.createUrlTree(['/dashboard']);
 };

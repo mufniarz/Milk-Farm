@@ -112,6 +112,11 @@ beforeEach(async () => {
       cost: 9.885,
       nutrientAnalysis: {},
     });
+    await setDoc(doc(db, 'recipes', 'r1', 'feeds', 'line1'), {
+      feedId: 'feed1',
+      feedName: 'Silage',
+      kgAsFed: 20,
+    });
     await setDoc(doc(db, 'farms', 'f1', 'groups', 'g1'), {
       name: 'High',
       animalGroupId: 'lactating',
@@ -348,19 +353,36 @@ test('a farm admin can create and confirm a draft feeding once', async () => {
   );
 });
 
-test('a feeder account cannot read or write feedings', async () => {
+test('a feeder can create and confirm a draft feeding but cannot delete or edit it after confirmation', async () => {
   const feeder = dbFor('feeder');
-  await assertFails(
+  await assertSucceeds(
     getDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding1')),
   );
-  await assertFails(
+  await assertSucceeds(
     setDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
       farmId: 'f1',
       herdGroupId: 'g1',
       status: 'draft',
       lines: [],
       idempotencyKey: 'feeding-key-3',
+      createdBy: 'feeder',
     }),
+  );
+  await assertFails(
+    deleteDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3')),
+  );
+  await assertSucceeds(
+    updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
+      status: 'confirmed',
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
+      status: 'draft',
+    }),
+  );
+  await assertFails(
+    deleteDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3')),
   );
 });
 
@@ -789,20 +811,33 @@ test('scenario list query excludes deleted and orders newest first', async () =>
   );
 });
 
-test('feeder is denied feeds and recipes read/write', async () => {
+test('feeder can read the Loading inputs but cannot change them or read unrelated data', async () => {
   const db = dbFor('feeder');
+  // Loading reads the group, active recipe (and its lines), feeders and stock.
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'groups', 'g1')));
+  await assertSucceeds(getDoc(doc(db, 'recipes', 'r1')));
+  await assertSucceeds(getDoc(doc(db, 'recipes', 'r1', 'feeds', 'line1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'feeders', 'feeder1')));
+  await assertSucceeds(getDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1')));
+  // The Feeds library and the Inventory/Targets pages remain unavailable.
   await assertFails(getDoc(doc(db, 'feeds', 'feed1')));
-  await assertFails(setDoc(doc(db, 'feeds', 'new-feed'), { farmId: 'f1', name: 'x' }));
-  await assertFails(getDoc(doc(db, 'recipes', 'r1')));
-  await assertFails(setDoc(doc(db, 'recipes', 'new-recipe'), { farmId: 'f1', name: 'x' }));
-});
-
-test('feeder is denied groups, inventory and target reads', async () => {
-  const db = dbFor('feeder');
-  await assertFails(getDoc(doc(db, 'farms', 'f1', 'groups', 'g1')));
-  await assertFails(getDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1')));
   await assertFails(getDoc(doc(db, 'farms', 'f1', 'inventoryTransactions', 'tx1')));
   await assertFails(getDoc(doc(db, 'farms', 'f1', 'targetOverrides', 'lactating')));
+  // Loading inputs are read-only for a feeder.
+  await assertFails(setDoc(doc(db, 'feeds', 'new-feed'), { farmId: 'f1', name: 'x' }));
+  await assertFails(
+    updateDoc(doc(db, 'farms', 'f1', 'groups', 'g1'), { headCount: 50 }),
+  );
+  await assertFails(updateDoc(doc(db, 'recipes', 'r1'), { name: 'Edited' }));
+  await assertFails(
+    setDoc(doc(db, 'recipes', 'feeder-recipe'), { farmId: 'f1', name: 'x' }),
+  );
+  await assertFails(
+    updateDoc(doc(db, 'farms', 'f1', 'inventoryItems', 'feed1'), { onHandKgAsFed: 0 }),
+  );
+  await assertFails(
+    updateDoc(doc(db, 'farms', 'f1', 'feeders', 'feeder1'), { name: 'Changed' }),
+  );
 });
 
 test('feeder can still read own membership', async () => {
@@ -1029,6 +1064,44 @@ test('grace and dormant block writes to recipes, groups, feeders, feedings and m
   await assertFails(
     setDoc(doc(db, 'recipes', 'life-feeds-grace', 'feeds', 'line1'), { feedId: 'x' }),
   );
+});
+
+test('a feeder cannot create or confirm a feeding when the farm is read-only', async () => {
+  const readOnlyFarms = ['f-trial-grace', 'f-trial-dormant'];
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    for (const farmId of readOnlyFarms) {
+      await setDoc(doc(adminDb, 'farmMembers', `${farmId}_feeder`), {
+        farmId,
+        uid: 'feeder',
+        role: 'feeder',
+        status: 'active',
+        invitedBy: null,
+      });
+      await setDoc(doc(adminDb, 'farms', farmId, 'feedings', 'readonly-draft'), {
+        farmId,
+        herdGroupId: 'g',
+        status: 'draft',
+      });
+    }
+  });
+
+  const feeder = dbFor('feeder');
+  for (const farmId of readOnlyFarms) {
+    await assertFails(
+      setDoc(doc(feeder, 'farms', farmId, 'feedings', 'new-draft'), {
+        farmId,
+        herdGroupId: 'g',
+        status: 'draft',
+        lines: [],
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(feeder, 'farms', farmId, 'feedings', 'readonly-draft'), {
+        status: 'confirmed',
+      }),
+    );
+  }
 });
 
 test('analytics events are server-written only', async () => {

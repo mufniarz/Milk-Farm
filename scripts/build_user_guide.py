@@ -167,7 +167,7 @@ r3.font.size = Pt(13)
 r3.font.color.rgb = GREY
 p4 = doc.add_paragraph()
 p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edition 1.2  ·  31 December 2026")
+r4 = p4.add_run("Edition 1.3  ·  31 December 2026")
 r4.font.size = Pt(10)
 r4.font.color.rgb = GREY
 p5 = doc.add_paragraph()
@@ -228,7 +228,7 @@ role_rows = [
     ("Owner", "Full control of the farm.", "All features, including Settings, Team, billing, ownership transfer and farm deletion."),
     ("Farm admin", "Day-to-day management and team administration.", "All operational and economic features, target overrides and Settings; Team management of consultants and feeders. No billing changes, ownership transfer or farm deletion."),
     ("Consultant", "Ration formulation, advice and day-to-day operation.", "Feeds, Recipes, Scenarios, IOFC, Accuracy, Loading, Groups and Inventory; Targets are read-only. Settings is read-only. No Team, role-management or billing actions."),
-    ("Feeder", "Restricted Dashboard access; cannot record feed loads.", "Restricted Dashboard and read-only Plans & pricing only. No operational pages, Settings, Team or billing actions."),
+    ("Feeder", "Record and confirm feed loads.", "Loading only: enter called/loaded quantities, save drafts and confirm loads. No other operational pages, Settings, Team or billing actions."),
 ]
 table = doc.add_table(rows=1, cols=3)
 table.style = "Table Grid"
@@ -252,10 +252,12 @@ doc.add_paragraph()
 doc.add_heading("Feeder and Consultant access in detail", level=2)
 doc.add_heading("Feeder access", level=3)
 bullets([
-    "Allowed: the restricted Dashboard summary, the read-only Plans & pricing page, farm switching when the account has more than one active membership, and the standard language and logout controls.",
-    "No access to Feeds, Recipes, Scenarios, IOFC, Accuracy, Loading, Groups, Inventory, Targets, Settings or Team. Direct URLs to operational pages redirect to Dashboard.",
+    "Allowed: Loading, the Dashboard with its Loading shortcut, read-only Plans & pricing, farm switching when the account has more than one active membership, and the standard language and logout controls.",
+    "On Loading can select a group and an existing feeder name, enter called/loaded/refusal quantities, save drafts and confirm loads. The sheet reads the active recipe and stock quantities to build and validate the load; those reads do not grant the Feeds, Recipes, Groups, Inventory or Targets pages or any write outside a feeding draft or confirmation.",
+    "Cannot add or edit feeder names, retry or resolve posting failures, write off a load, mark failures handled or acknowledge them, or delete a confirmed load.",
+    "No page access to Feeds, Recipes, Scenarios, IOFC, Accuracy, Groups, Inventory, Targets, Settings or Team. Direct URLs to those pages redirect to Dashboard.",
     "Cannot start checkout, open the billing portal, invite or remove members, change roles, transfer ownership or delete the farm.",
-    "A feeder-role account cannot record feed loads. On Loading, an owner, farm admin or consultant selects a feeder name from the farm's feeder list; that name is recorded on the load and is not a login.",
+    "The feeder name selected on a load is farm data maintained by owner, farm admin or consultant; it is separate from the signed-in feeder-role account. The account that creates a draft is recorded as createdBy.",
 ])
 doc.add_heading("Consultant access", level=3)
 bullets([
@@ -299,7 +301,7 @@ for menu, purpose, path in nav_rows:
         r = cells[i].paragraphs[0].add_run(text)
         r.font.size = Pt(9)
 set_col_widths(table, (Cm(4.0), Cm(9.3), Cm(3.3)))
-para("Visibility: feeder accounts see only the restricted Dashboard and read-only Plans & pricing; operational pages, Settings and Team are hidden and direct URLs redirect to Dashboard. Consultants can open Settings read-only by direct link but have no Team access. Settings editing and Team are limited to owner and farm admin. Billing checkout and the billing portal remain owner-only.", size=9, italic=True, color=GREY)
+para("Visibility: feeder accounts see Dashboard, Loading and read-only Plans & pricing; other operational pages, Settings and Team are hidden and direct URLs to them redirect to Dashboard. Consultants can open Settings read-only by direct link but have no Team access. Settings editing and Team are limited to owner and farm admin. Billing checkout and the billing portal remain owner-only.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Language and session", level=2)
@@ -479,14 +481,14 @@ feature("10", "Inventory", "Menu → Inventory [Scorte]",
 
 feature("11", "Loading", "Menu → Loading [Carico]",
         "The daily load sheet: called vs loaded quantities per group, refusals, confirmation and stock posting.",
-        "Owner, farm admin and consultant operate Loading. The feeder name is recorded as data on each load; a feeder login has no Loading access.",
+        "Owner, farm admin and consultant operate Loading as before. A feeder account can use Loading with an existing feeder name, enter quantities, save drafts and confirm loads; adding feeder names and failure recovery remain with operator roles. The feeder name on a load is data, separate from the signed-in account.",
         [
-            "Choose the group, the feeder and the date.",
+            "Choose the group, the feeder and the date. A feeder-role account must choose an existing feeder name; an owner, farm admin or consultant can add a missing name.",
             "Enter Called [Chiamato] and Loaded [Caricato] kg as fed for each feed; enter refusals [Rifiuti] where relevant.",
             "Check the deviation and the total called/loaded.",
             "Save Draft [Salva bozza] to return later. Selecting the same group/date again restores the draft, feeder, refusal and quantities; confirming it creates one record. Confirm load [Conferma carico] posts tracked feeds to inventory.",
             "If the load exceeds stock, tick the acknowledgement before confirming.",
-            "If a failure banner appears, use Retry all [Riprova tutti], or open the specific failure to Retry, Write off [Scarica in perdita], Mark handled [Segna gestito] or Acknowledge no action [Nessuna scrittura necessaria].",
+            "On an owner or farm admin account, if a failure banner appears, use Retry all [Riprova tutti], or open the specific failure to Retry, Write off [Scarica in perdita], Mark handled [Segna gestito] or Acknowledge no action [Nessuna scrittura necessaria].",
         ],
         [
             "A group can have only one confirmed load per day; a second confirmation is blocked to avoid double-posting inventory.",
@@ -641,11 +643,11 @@ callout("A note on this edition",
         "If a label differs from your farm's language or role, use the closest visible action and ask your farm administrator.")
 
 add_header(sec, "Milk Farm — User Guide")
-add_footer(sec, "Milk Farm User Guide · Edition 1.2 · 31 December 2026")
+add_footer(sec, "Milk Farm User Guide · Edition 1.3 · 31 December 2026")
 
 doc.core_properties.title = "Milk Farm — User Guide"
 doc.core_properties.subject = "Feature guide: location, purpose and usage"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edition 1.2, 31 December 2026"
+doc.core_properties.comments = "Edition 1.3, 31 December 2026"
 doc.save(OUT)
 print(OUT)

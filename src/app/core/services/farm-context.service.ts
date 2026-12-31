@@ -85,6 +85,11 @@ export class FarmContextService {
   /** Operational pages are limited to owner, farm admin and consultant. */
   readonly canOperate = computed(() => this.canWrite());
 
+  /** Loading is available to operators and to the Loading-only feeder role. */
+  readonly canLoad = computed(
+    () => this.canOperate() || this.activeRole() === 'feeder',
+  );
+
   /** True when the active farm grants `feature` (or all:true). */
   hasFeature(feature: string): boolean {
     const g = this._featureGrants();

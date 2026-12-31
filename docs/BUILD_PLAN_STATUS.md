@@ -283,6 +283,23 @@ rehearsal has not been run (the live account has no active RationProfit
 subscription); legal reconciliation and the separate 24-month dormant-deletion
 job remain open.
 
+**Feeder role correction (31 Dec 2026):** restored the original 20 December
+feeder scope: Dashboard and Loading, with the ability to enter called/loaded
+refusal quantities, save a draft and confirm a load. The intermediate
+Dashboard-only role from commit `82d8753` was replaced in code, rules, tests
+and documentation. A feeder still has no Feeds, Recipes, Scenarios, Groups,
+Inventory, Accuracy, IOFC, Targets, Settings, Team or billing actions; the
+pre-20 December Feeds access was the undocumented SECURITY-001 gap and was not
+restored. Firestore now grants a feeder only the reads needed by Loading plus
+draft/confirm writes to feedings. Operator-only feeder-name maintenance and
+failure recovery remain gated. The user guide is Edition 1.3 / Edizione 1.3.
+Rules **53/53**, Karma **158/158**, backend unchanged at **188 passed**, and
+`npm run verify` passed. Rules and hosting are deployed to both projects. A
+staging test account was invited as Feeder, accepted, recorded and confirmed a
+load; the feeding recorded that account's uid in `createdBy`. Details:
+[SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md) and
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 ### Phase 4 — shared multi-tenant
 
 New signups already use the shared production database. No migration path or

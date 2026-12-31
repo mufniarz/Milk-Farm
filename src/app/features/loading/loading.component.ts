@@ -48,6 +48,11 @@ import {
  * `inventorySkippedLines`: a line whose feed has no inventory item would be
  * silently skipped by the trigger, so the feeder is warned before confirming.
  * The recent list shows the skipped lines after the trigger runs.
+ *
+ * Owner, farm admin and consultant operate the page as before. A feeder
+ * account may select an existing feeder name, enter quantities, save drafts
+ * and confirm loads. Feeder-name maintenance and failure recovery remain with
+ * the operator roles; the server rules and callables enforce the same split.
  */
 @Component({
   selector: 'mf-loading',
@@ -120,19 +125,21 @@ import {
             </mat-select>
           </mat-form-field>
 
-          <div class="feeder-add">
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'LOADING.NEW_FEEDER' | translate }}</mat-label>
-              <input matInput [(ngModel)]="newFeederName" />
-            </mat-form-field>
-            <button
-              mat-stroked-button
-              (click)="addFeeder()"
-              [disabled]="!newFeederName.trim()"
-            >
-              {{ 'LOADING.ADD_FEEDER' | translate }}
-            </button>
-          </div>
+          @if (canManageFeeders) {
+            <div class="feeder-add">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'LOADING.NEW_FEEDER' | translate }}</mat-label>
+                <input matInput [(ngModel)]="newFeederName" />
+              </mat-form-field>
+              <button
+                mat-stroked-button
+                (click)="addFeeder()"
+                [disabled]="!newFeederName.trim()"
+              >
+                {{ 'LOADING.ADD_FEEDER' | translate }}
+              </button>
+            </div>
+          }
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'LOADING.REFUSED' | translate }}</mat-label>
@@ -140,6 +147,11 @@ import {
           </mat-form-field>
         </mat-card-content>
       </mat-card>
+      @if (!canManageFeeders) {
+        <p class="empty" id="loading-feeder-help">
+          {{ 'LOADING.FEEDER_NAMES_HELP' | translate }}
+        </p>
+      }
 
       @if (selectedGroupId) {
         @if (!recipeId) {
@@ -544,6 +556,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const role = this.farmContext.activeRole();
+      // Feeders use Loading but do not see or resolve posting failures.
       if (
         this.subscribedToHealth ||
         !role ||
@@ -590,6 +603,11 @@ export class LoadingComponent implements OnInit, OnDestroy {
     return role === 'owner' || role === 'farmAdmin';
   }
 
+  /** Only operators may add a feeder name; a feeder selects an existing one. */
+  get canManageFeeders(): boolean {
+    return this.farmContext.canOperate();
+  }
+
   get scanStale(): boolean {
     return isScanStale(this.heartbeat?.lastRunAt);
   }
@@ -618,6 +636,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
       | 'acknowledged-no-action'
       | 'write-off',
   ): Promise<void> {
+    if (!this.canRetry) return;
     this.saving = true;
     try {
       await this.failureService.markHandled(
@@ -642,6 +661,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
   }
 
   async retryFailures(): Promise<void> {
+    if (!this.canRetry) return;
     this.saving = true;
     try {
       const result = await this.failureService.retryAll();
@@ -789,7 +809,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
   }
 
   async addFeeder(): Promise<void> {
-    if (!this.newFeederName.trim()) return;
+    if (!this.canManageFeeders || !this.newFeederName.trim()) return;
     const id = await this.feederService.createFeeder(this.newFeederName);
     this.selectedFeederId = id;
     this.newFeederName = '';

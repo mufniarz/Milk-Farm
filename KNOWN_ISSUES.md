@@ -4,6 +4,51 @@ This is the current record of security-relevant issues and why the rules are
 strict. The historical guide-test issue archive is at
 [docs/test-results/guide-test/KNOWN_ISSUES.md](docs/test-results/guide-test/KNOWN_ISSUES.md).
 
+## [RESOLVED] ROLE-001 — Feeder login could not record feed loads (31 Dec 2026)
+
+**Severity:** Product/authorization / High
+
+**Status:** Resolved 31 Dec 2026; rules and hosting deployed to staging and
+production.
+
+The original 20 December role draft limited a feeder to Dashboard and Loading.
+Later the same day, commits `82d8753` and `589315b` changed the feeder to
+Dashboard-only, and `cd38564` restricted feeder reads. The invite UI continued
+to offer "Feeder", so a real feeder account could sign in but could not record
+what it fed.
+
+On 31 December 2026 the original documented scope was restored:
+
+- `/loading` uses `loadingGuard` for owner, farm admin, consultant and feeder;
+  the sidebar shows Loading and the feeder Dashboard has a Loading shortcut.
+  Feeds, Recipes, Scenarios, Groups, Inventory, Accuracy, IOFC, Targets,
+  Settings and Team redirect a feeder to Dashboard.
+- A feeder can read only the Loading inputs it needs (farm groups, recipes and
+  recipe lines, inventory items, feeder names and feedings). It can create a
+  feeding draft, update a draft and confirm it while the farm is writeable; it
+  cannot delete a feeding, edit a confirmed feeding or write any other
+  operational collection.
+- Feeder-name maintenance and failure-recovery controls are hidden for a feeder
+  on Loading. Retry, write-off, mark-handled and acknowledge callables remain
+  owner/farm-admin only. The feeder's failure queue is not subscribed.
+- **Feeds page access was not restored.** The original feeder matrix listed
+  Feeds as no access; the pre-20 December ability to open it was the
+  SECURITY-001 implementation gap. The feeder reading recipe/group/stock data
+  for Loading does not grant a Feeds, Recipes, Groups or Inventory page.
+- [ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) now records the original
+  Dashboard + Loading scope, the historical Dashboard-only revision and this
+  restoration. User guides are Edition 1.3 / Edizione 1.3; the in-app Dashboard
+  and Loading guides and Team role descriptions use the same model.
+
+**Verification:** rules **53/53**, Karma **158/158**, backend unchanged at
+**188 passed**, `npm run verify` passed. Rules and hosting were deployed to
+staging and production. A staging test account was invited and accepted as
+Feeder, saw only Dashboard/Loading/Plans & pricing, was redirected from Feeds
+and Settings, recorded and confirmed a load on the disposable test farm, and
+the saved feeding recorded that account's uid in `createdBy` while the chosen
+feeder name remained separate data. The stock trigger ran and marked the
+untracked lines as not posted because the test farm has no inventory items.
+
 ## [RESOLVED] SECURITY-002 — Farm update rule was too permissive (30 Dec 2026)
 
 **Severity:** Security / High  
@@ -127,13 +172,6 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   team-state, role and farm-deletion writes remain server-only; future team
   features must use callables/Admin SDK and must not add client writes to roles
   or status.
-- The feeder **login role is Dashboard-only** and cannot record feed loads. The
-  feeder name selected on Loading is separate farm data entered by an owner,
-  farm admin or consultant. A Loading-only feeder role is proposed in
-  [docs/ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) but is not implemented or
-  approved. Until it is built, a person who must record loads needs the
-  Consultant role; do not invite them expecting feeder access to work. One
-  staging account has the feeder role and no production account does.
 - Ownership transfer is billing-aware but not fully self-healing: if the farm
   has a Stripe customer, the billing contact email is updated after the
   Firestore transfer commits. A Stripe failure leaves the transfer complete and

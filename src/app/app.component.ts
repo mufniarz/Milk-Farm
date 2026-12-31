@@ -131,6 +131,8 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <span matListItemTitle>{{ 'NAV.ACCURACY' | translate }}</span>
             </a>
             }
+            }
+            @if (canLoad()) {
             <a
               mat-list-item
               routerLink="/loading"
@@ -139,6 +141,8 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <mat-icon matListItemIcon>scale</mat-icon>
               <span matListItemTitle>{{ 'NAV.LOADING' | translate }}</span>
             </a>
+            }
+            @if (canOperate()) {
             <a
               mat-list-item
               routerLink="/groups"
@@ -441,6 +445,7 @@ export class AppComponent {
   private language = inject(LanguageService);
   private router = inject(Router);
   readonly canOperate = computed(() => this.farmContext.canOperate());
+  readonly canLoad = computed(() => this.farmContext.canLoad());
   readonly activeFarmName = this.farmContext.activeFarmName;
   readonly memberships = this.farmContext.memberships;
   readonly activeFarmId = this.farmContext.activeFarmId;

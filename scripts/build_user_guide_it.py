@@ -121,7 +121,7 @@ p2 = doc.add_paragraph(); r2 = p2.add_run("Guida utente"); r2.font.size = Pt(30)
 p3 = doc.add_paragraph(); r3 = p3.add_run("Formulazione della razione, gestione del carico e controllo del margine")
 r3.font.size = Pt(13); r3.font.color.rgb = GREY
 p4 = doc.add_paragraph(); p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edizione 1.2  ·  31 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
+r4 = p4.add_run("Edizione 1.3  ·  31 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
 p5 = doc.add_paragraph(); p5.paragraph_format.space_before = Pt(36)
 r5 = p5.add_run("Applicazione: https://nicola-milk-farm.web.app")
 r5.font.size = Pt(10); r5.bold = True; r5.font.color.rgb = GREEN
@@ -173,7 +173,7 @@ for role, use, access in [
     ("Titolare", "Controllo completo dell'azienda.", "Tutte le funzioni, comprese Impostazioni, Team, fatturazione, trasferimento della proprietà ed eliminazione dell'azienda."),
     ("Amministratore", "Gestione quotidiana e amministrazione del team.", "Tutte le funzioni operative ed economiche, deroghe agli obiettivi e Impostazioni; gestione in Team di consulenti e addetti. Nessuna modifica alla fatturazione, trasferimento della proprietà o eliminazione dell'azienda."),
     ("Consulente", "Formulazione delle razioni, consulenza e operatività quotidiana.", "Alimenti, Ricette, Scenari, IOFC, Precisione, Carico, Gruppi e Scorte; Obiettivi in sola lettura. Impostazioni in sola lettura. Nessuna azione su Team, ruoli o fatturazione."),
-    ("Addetto alimentazione", "Accesso limitato alla Dashboard; non può registrare i carichi.", "Solo Dashboard limitata e Piani e prezzi in sola lettura. Nessun accesso alle pagine operative, Impostazioni, Team o azioni di fatturazione."),
+    ("Addetto alimentazione", "Registra e conferma i carichi.", "Solo Carico: inserisce quantità chiamate/caricate, salva bozze e conferma i carichi. Nessun'altra pagina operativa, Impostazioni, Team o azione di fatturazione."),
 ]:
     cells = table.add_row().cells
     for i, text in enumerate((role, use, access)):
@@ -185,10 +185,12 @@ doc.add_paragraph()
 doc.add_heading("Accesso di Addetto alimentazione e Consulente in dettaglio", level=2)
 doc.add_heading("Accesso per Addetto alimentazione", level=3)
 bullets([
-    "Consentito: riepilogo limitato della Dashboard, pagina Piani e prezzi in sola lettura, cambio azienda quando l'account ha più di un'appartenenza attiva, lingua e logout.",
-    "Nessun accesso ad Alimenti, Ricette, Scenari, IOFC, Precisione, Carico, Gruppi, Scorte, Obiettivi, Impostazioni o Team. Gli URL diretti alle pagine operative reindirizzano alla Dashboard.",
+    "Consentito: Carico, la Dashboard con la sua scorciatoia a Carico, Piani e prezzi in sola lettura, cambio azienda quando l'account ha più di un'appartenenza attiva, lingua e logout.",
+    "Nel Carico può scegliere un gruppo e un addetto esistente, inserire quantità chiamate/caricate/rifiuti, salvare bozze e confermare i carichi. La pagina legge la ricetta attiva e le giacenze per comporre e validare il carico; queste letture non danno accesso alle pagine Alimenti, Ricette, Gruppi, Scorte o Obiettivi né consentono scritture diverse da bozza/conferma di un carico.",
+    "Non può aggiungere o modificare addetti, riprovare o risolvere guasti di scarico, stornare un carico, segnare gestiti i fallimenti o prenderli in carico, né eliminare un carico confermato.",
+    "Nessun accesso alle pagine Alimenti, Ricette, Scenari, IOFC, Precisione, Gruppi, Scorte, Obiettivi, Impostazioni o Team. Gli URL diretti a queste pagine reindirizzano alla Dashboard.",
     "Non può avviare il checkout, aprire il portale di fatturazione, invitare o rimuovere membri, cambiare ruoli, trasferire la proprietà o eliminare l'azienda.",
-    "Un account con ruolo Addetto alimentazione non può registrare i carichi. Nella pagina Carico titolare, amministratore o consulente scelgono il nome dell'addetto dall'elenco aziendale; quel nome viene registrato sul carico e non è un accesso.",
+    "Il nome dell'addetto selezionato sul carico è un dato aziendale gestito da titolare, amministratore o consulente; è separato dall'account con ruolo Addetto alimentazione. L'account che crea la bozza viene registrato in createdBy.",
 ])
 doc.add_heading("Accesso per Consulente", level=3)
 bullets([
@@ -226,7 +228,7 @@ for menu, purpose, path in [
         cells[i].text = ""
         r = cells[i].paragraphs[0].add_run(text); r.font.size = Pt(9)
 set_col_widths(table, (Cm(3.8), Cm(9.5), Cm(3.3)))
-para("Visibilità: gli account Addetto alimentazione vedono solo la Dashboard limitata e Piani e prezzi in sola lettura; le pagine operative, Impostazioni e Team sono nascoste e gli URL diretti reindirizzano alla Dashboard. I consulenti possono aprire Impostazioni in sola lettura da link diretto, ma non hanno accesso a Team. Modifica delle Impostazioni e Team sono riservati a titolare e amministratore. Checkout e portale di fatturazione restano riservati al titolare.", size=9, italic=True, color=GREY)
+para("Visibilità: gli account Addetto alimentazione vedono Dashboard, Carico e Piani e prezzi in sola lettura; le altre pagine operative, Impostazioni e Team sono nascosti e gli URL diretti reindirizzano alla Dashboard. I consulenti possono aprire Impostazioni in sola lettura da link diretto, ma non hanno accesso a Team. Modifica delle Impostazioni e Team sono riservati a titolare e amministratore. Checkout e portale di fatturazione restano riservati al titolare.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Lingua e sessione", level=2)
@@ -368,13 +370,13 @@ feature("10", "Scorte", "Menu → Scorte",
 
 feature("11", "Carico", "Menu → Carico",
         "Il foglio giornaliero del carico: quantità chiamate e caricate per gruppo, rifiuti, conferma e scarico scorte.",
-        "Carico è gestito da titolare, amministratore e consulente. Il nome dell'addetto è registrato come dato sul carico; un accesso addetto non può usare Carico.",
-        ["Scegli gruppo, addetto e data.",
+        "Carico è gestito da titolare, amministratore e consulente come prima. Un account Addetto alimentazione può usare Carico con un addetto esistente, inserire quantità, salvare bozze e confermare i carichi; l'aggiunta degli addetti e il recupero dei fallimenti restano ai ruoli operativi. Il nome dell'addetto sul carico è un dato, separato dall'account autenticato.",
+        ["Scegli gruppo, addetto e data. Un account Addetto alimentazione deve scegliere un addetto esistente; titolare, amministratore o consulente possono aggiungere un nome mancante.",
          "Inserisci Chiamato e Caricato in kg tal quale per ogni alimento; inserisci i rifiuti dove serve.",
          "Controlla scostamento e totale chiamato/caricato.",
          "Salva bozza per riprendere più tardi. Selezionando di nuovo gruppo/data si ripristinano bozza, addetto, rifiuti e quantità; confermandola si crea un solo record. Conferma carico scarica gli alimenti tracciati.",
          "Se il carico supera la giacenza, spunta la conferma prima di procedere.",
-         "Se compare un banner di errore, usa Riprova tutti, oppure apri il singolo guasto per Riprova, Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."],
+         "Su un account titolare o amministratore, se compare un banner di errore, usa Riprova tutti, oppure apri il singolo guasto per Riprova, Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."],
         ["Un gruppo può avere un solo carico confermato al giorno; una seconda conferma è bloccata per evitare un doppio scarico.",
          "Gli alimenti non scaricati sono marcati come non registrati; non modificano silenziosamente le scorte.",
          "Il banner di scansione obsoleta significa che i tentativi automatici non sono in esecuzione: un carico in sospeso può richiedere un riprova manuale.",
@@ -500,10 +502,10 @@ callout("Nota su questa edizione",
         "Questa guida riflette l'ambiente di staging al 27 novembre 2026, con sezioni su ruoli e accessi aggiornate al 31 dicembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")
 
 add_header(sec, "Milk Farm — Guida utente")
-add_footer(sec, "Guida utente Milk Farm · Edizione 1.2 · 31 dicembre 2026")
+add_footer(sec, "Guida utente Milk Farm · Edizione 1.3 · 31 dicembre 2026")
 doc.core_properties.title = "Milk Farm — Guida utente"
 doc.core_properties.subject = "Guida alle funzioni: posizione, scopo e uso"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edizione 1.2, 31 dicembre 2026"
+doc.core_properties.comments = "Edizione 1.3, 31 dicembre 2026"
 doc.save(OUT)
 print(OUT)

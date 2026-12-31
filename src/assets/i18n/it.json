@@ -53,7 +53,9 @@
     "TOTAL_FEEDS": "Alimenti Totali",
     "TOTAL_RECIPES": "Ricette Totali",
     "AVAILABLE_FEEDS": "Alimenti Disponibili",
-    "RESTRICTED": "Il riepilogo della Dashboard non è disponibile per gli account addetto."
+    "FEEDER_TITLE": "Registra i carichi",
+    "RECORD_LOAD": "Apri Carico",
+    "RESTRICTED": "Il riepilogo della Dashboard non è disponibile per questo account."
   },
   "FEEDS": {
     "TITLE": "Gestione Alimenti",
@@ -284,6 +286,7 @@
     "FEEDER": "Addetto",
     "NEW_FEEDER": "Nuovo addetto",
     "ADD_FEEDER": "Aggiungi",
+    "FEEDER_NAMES_HELP": "I nomi degli addetti sono gestiti da titolare, amministratore o consulente. Chiedi di aggiungerlo se manca.",
     "REFUSED": "Rifiuti (kg t.q.)",
     "NO_RECIPE": "Il gruppo non ha una razione attiva. Assegnala dalla pagina Gruppi.",
     "UNTRACKED_BANNER": "alimenti senza articolo di magazzino: il carico non sarà scaricato per questi",
@@ -408,12 +411,12 @@
     "TIPS_TITLE": "Buono a sapersi",
     "DASHBOARD": {
       "TITLE": "Come usare la Dashboard",
-      "INTRO": "La Dashboard offre una panoramica rapida degli alimenti e delle ricette disponibili per l'azienda attiva.",
+      "INTRO": "La Dashboard offre agli operatori una panoramica rapida degli alimenti e delle ricette disponibili per l'azienda attiva. Un account Addetto alimentazione vede invece una scorciatoia diretta a Carico.",
       "STEPS": [
         "Controlla Alimenti Totali, Alimenti Disponibili e Ricette Totali per vedere la consistenza della libreria attuale.",
         "Usa l'azione rapida Nuova Ricetta per aprire il formulatore e iniziare una nuova razione.",
         "Usa Gestisci Alimenti per aggiungere, modificare o importare alimenti, oppure Vedi Ricette per aprire la libreria delle razioni salvate.",
-        "Usa la barra laterale per passare alle altre sezioni consentite dal tuo ruolo. Un addetto vede solo la Dashboard."
+        "Usa la barra laterale per passare alle altre sezioni consentite dal tuo ruolo. Un account Addetto alimentazione può aprire Carico per registrare e confermare i carichi."
       ],
       "TIPS": [
         "Questi conteggi si riferiscono all'azienda attiva; cambiando azienda cambiano anche i numeri.",
@@ -423,17 +426,18 @@
         "Alimenti totali — tutti gli alimenti della libreria dell'azienda attiva.",
         "Alimenti disponibili — alimenti utilizzabili nella formulazione.",
         "Ricette totali — ricette salvate nell'azienda attiva.",
-        "Azioni rapide — scorciatoie per creare una ricetta, gestire gli alimenti o vedere le ricette."
+        "Azioni rapide — scorciatoie per creare una ricetta, gestire gli alimenti o vedere le ricette.",
+        "Registra carichi — scorciatoia dell'account Addetto alimentazione a Carico."
       ],
       "ROLES": [
         "Titolare, amministratore e consulente — vedono conteggi e azioni rapide.",
-        "Addetto — solo riepilogo limitato; conteggi operativi e azioni rapide non sono mostrati."
+        "Addetto alimentazione — solo scorciatoia a Carico; nessun conteggio alimenti/ricette o altra azione rapida."
       ],
       "DATA": [
         "I conteggi derivano dalle librerie alimenti e ricette dell'azienda attiva; cambiando azienda cambiano.",
         "Esempio: un'azienda con 8 alimenti disponibili e 3 ricette salvate mostra 8 e 3.",
         "Una nuova azienda parte con 0 alimenti e 0 ricette; i conteggi si aggiornano quando aggiungi record.",
-        "Un account addetto vede una scheda con messaggio limitato invece dei conteggi alimenti/ricette; per quel ruolo non vengono effettuate le richieste dei conteggi."
+        "Un account Addetto alimentazione vede una scheda Registra carichi invece dei conteggi alimenti/ricette; per quel ruolo non vengono effettuate le richieste dei conteggi."
       ]
     },
     "FEEDS": {
@@ -657,12 +661,12 @@
       "TITLE": "Come usare il Carico in stalla",
       "INTRO": "Registra le quantità chiamate e caricate per un gruppo, conferma il carico e verifica se la registrazione delle scorte è riuscita.",
       "STEPS": [
-        "Scegli il gruppo e l'addetto. Se l'addetto non è in elenco, inserisci un nome in Nuovo addetto e seleziona Aggiungi.",
+        "Scegli il gruppo e l'addetto. Se l'addetto non è in elenco, titolare, amministratore o consulente possono aggiungere un nome in Nuovo addetto e selezionare Aggiungi.",
         "Inserisci i rifiuti del carico, se presenti.",
         "Per ogni alimento controlla Chiamato, inserisci Caricato in kg tal quale e verifica lo scostamento. Controlla Totale chiamato e Totale caricato.",
         "Risolvi gli avvisi mostrati: un gruppo senza razione attiva non può essere caricato, gli alimenti senza articolo di magazzino non ridurranno le scorte e un carico in eccedenza richiede di spuntare la casella di conferma prima di procedere.",
         "Seleziona Salva bozza per conservare addetto, rifiuti e quantità. Selezionando di nuovo il gruppo più tardi la bozza viene ripristinata, così puoi completarla o confermarla; confermare una bozza ripristinata crea un solo record confermato. Una seconda conferma per un gruppo già confermato oggi è bloccata.",
-        "Controlla lo stato di ogni carico in Carichi recenti. Seleziona Riprova tutti quando disponibile, oppure usa le azioni su un carico non registrato: Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."
+        "Controlla lo stato di ogni carico in Carichi recenti. Titolare e amministratore possono selezionare Riprova tutti quando disponibile, oppure usare le azioni su un carico non registrato: Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."
       ],
       "TIPS": [
         "Solo i carichi confermati registrano i consumi a magazzino; le bozze no.",
@@ -678,12 +682,12 @@
         "Scostamento — differenza tra chiamato e caricato.",
         "Salva bozza — conserva un record non confermato; selezionando di nuovo gruppo/data vengono ripristinati addetto, rifiuti e quantità.",
         "Conferma carico — scarica gli alimenti tracciati dalle scorte.",
-        "Coda guasti — riprova, scarica in perdita, segna gestito o aknowledge."
+        "Coda guasti — riprova, scarica in perdita, segna gestito o presa in carico (titolare e amministratore)."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — registrano e confermano il carico.",
+        "Titolare, amministratore, consulente e addetto alimentazione — registrano e confermano il carico.",
         "Titolare e amministratore — riprovano e risolvono i guasti di scarico.",
-        "Addetto — nessun accesso. I nomi degli addetti sono registrati sui carichi da un operatore, non da un login."
+        "Addetto alimentazione — accesso solo a Carico: sceglie un addetto esistente, inserisce le quantità, salva bozze e conferma i carichi. Non può aggiungere addetti né usare le azioni di recupero dei fallimenti."
       ],
       "DATA": [
         "Le quantità chiamate derivano dalla ricetta attiva; quelle confermate riducono le scorte e alimentano Precisione e IOFC.",
@@ -971,7 +975,7 @@
     "ROLE_ACCESS_OWNER": "Accesso completo: tutte le pagine e impostazioni, Team, fatturazione, trasferimento della proprietà ed eliminazione dell'azienda.",
     "ROLE_ACCESS_FARM_ADMIN": "Tutte le pagine operative, deroghe agli obiettivi e Impostazioni, più la gestione in Team di consulenti e addetti. Nessuna modifica alla fatturazione, trasferimento della proprietà o eliminazione dell'azienda.",
     "ROLE_ACCESS_CONSULTANT": "Tutte le pagine operative tranne deroghe agli obiettivi e modifica del prezzo latte predefinito; retry, storno e recupero delle scorte non contabilizzate restano riservati a titolare e amministratore. Impostazioni in sola lettura. Nessuna azione su Team o fatturazione.",
-    "ROLE_ACCESS_FEEDER": "Solo riepilogo Dashboard e Piani e prezzi in sola lettura. Nessuna pagina operativa, Impostazioni, Team o azione di fatturazione; non può registrare i carichi."
+    "ROLE_ACCESS_FEEDER": "Accesso solo a Carico: seleziona gruppo e addetto esistente, inserisci quantità chiamate/caricate, salva bozze e conferma i carichi. Nessun'altra pagina operativa, Impostazioni, Team o azione di fatturazione; l'aggiunta degli addetti è di titolare/amministratore/consulente e il recupero dei fallimenti è di titolare/amministratore."
   },
   "ACCEPT_INVITE": {
     "LOADING": "Caricamento invito...",
