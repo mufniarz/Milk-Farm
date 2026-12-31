@@ -152,6 +152,8 @@ read-only reporting role.
 - **`confirmedBy`** is set once, when the draft becomes confirmed, to the
   confirming account. It is null (or absent on legacy records) before then.
 - **`confirmedAt`** is the confirmation timestamp.
+- **`updatedAt`** is the timestamp of the most recent save or confirmation.
+  This is the last-modified timestamp that accompanies `lastModifiedBy`.
 
 A feeder can create, update and confirm only a draft it created, under its
 linked feeder name. Owner, farm admin and consultant can resume, save and
@@ -188,6 +190,10 @@ implementation does and what is not yet implemented.
    reactivates the membership and reuses that record, including its frozen
    name. A different uid gets its own new linked record. Operator-created names
    remain available to operators throughout.
+   The account-linked record also stays in the operator's feeder selector after
+   revocation and cannot be retired with the Retire feeder control. That is an
+   accepted residual: hiding it after revocation would need a separate
+   retirement workflow for account-linked names.
 4. **Operators can take over a feeder's draft.** Owner, farm admin and
    consultant can resume, save and confirm any draft for the group/date,
    including one created by a feeder, and can change the selected feeder. A
@@ -213,6 +219,14 @@ implementation does and what is not yet implemented.
    available for historical loads, recent rows and reports. Account-linked
    names cannot be retired there. There is no merge/link control and no
    hard-delete control for feeder names in the current UI.
+8. **Next load after confirmation.** A feeder account keeps its linked feeder
+   selected after a successful confirmation, so it can start another load
+   without reloading the page. For owner, farm admin and consultant the feeder
+   field clears after confirmation and is chosen fresh for the next load.
+9. **Concurrent sessions.** If another session confirms or deletes the draft a
+   user is editing, the rejected save reads the fresh feeding state and shows a
+   specific "confirmed/removed by someone else" message, then resets the form.
+   The recent-load list remains the source for the final record.
 
 ## Post-launch addendum (30 Dec 2026)
 
@@ -424,8 +438,10 @@ pre-revision feeder expectations.
   unlinked operator-created names, active-only feeder selection and
   trim-before-fallback for the account-linked name. The inventory trigger uses
   `confirmedBy` for posting attribution, falling back to `createdBy` on legacy
-  feedings. Rules tests **53/53**, Karma **163/163**, backend **189 passed**
-  and `npm run verify` passed. User guides are now Edition 1.5 / Edizione 1.5.
+  feedings. Concurrent confirm/delete races now produce a specific user message
+  and reset the form; `updatedAt` is the last-modified timestamp. Rules tests
+  **54/54**, Karma **165/165**, backend **189 passed** and `npm run verify`
+  passed. User guides are now Edition 1.5 / Edizione 1.5.
 
 The original draft also showed Dashboard counts and quick actions for every
 role. Those are not restored for a feeder: the same original table denies the

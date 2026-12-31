@@ -292,6 +292,8 @@
     "DELETE_DRAFT_CONFIRM": "Delete this saved draft? This cannot be undone.",
     "DRAFT_DELETED": "Draft deleted.",
     "DELETE_DRAFT_FAILED": "Could not delete the draft.",
+    "CONFIRMED_ELSEWHERE": "This load was confirmed by someone else. The form has been reset.",
+    "DRAFT_REMOVED_ELSEWHERE": "This draft was removed by someone else. The form has been reset.",
     "RETIRE_FEEDER": "Retire feeder",
     "RETIRE_FEEDER_CONFIRM": "Retire {{name}}? It will no longer be offered for new loads. Existing loads keep the name.",
     "FEEDER_RETIRED": "{{name}} was retired.",

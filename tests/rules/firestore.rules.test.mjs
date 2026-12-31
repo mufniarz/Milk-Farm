@@ -433,6 +433,12 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
   await assertFails(
     deleteDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3')),
   );
+  await assertFails(
+    updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
+      confirmedBy: 'feeder',
+      lastModifiedBy: 'feeder',
+    }),
+  );
   await assertSucceeds(
     updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
       status: 'confirmed',
@@ -482,6 +488,39 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
       },
     ),
   );
+});
+
+test('draft updates cannot preset confirmedBy and confirmation records the caller', async () => {
+  const member = dbFor('member');
+  const ref = doc(member, 'farms', 'f1', 'feedings', 'feeding-other');
+  // Draft updates must keep confirmedBy null, whatever the value or role.
+  await assertFails(
+    updateDoc(ref, { confirmedBy: 'owner', lastModifiedBy: 'member' }),
+  );
+  await assertFails(
+    updateDoc(ref, { confirmedBy: 'member', lastModifiedBy: 'member' }),
+  );
+  // The writer marker must be the account making the update.
+  await assertFails(updateDoc(ref, { lastModifiedBy: 'owner' }));
+  // The confirm update must name the caller, not a different account.
+  await assertFails(
+    updateDoc(ref, {
+      status: 'confirmed',
+      confirmedBy: 'owner',
+      lastModifiedBy: 'member',
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(ref, {
+      status: 'confirmed',
+      confirmedBy: 'member',
+      lastModifiedBy: 'member',
+    }),
+  );
+  const saved = await getDoc(ref);
+  assert.equal(saved.data().createdBy, 'member');
+  assert.equal(saved.data().confirmedBy, 'member');
+  assert.equal(saved.data().lastModifiedBy, 'member');
 });
 
 test('an outsider cannot create a feeding', async () => {

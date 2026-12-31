@@ -1077,10 +1077,28 @@ export class LoadingComponent implements OnInit, OnDestroy {
       }
     } catch (error) {
       console.error('Failed to save feeding', error);
+      let messageKey = 'LOADING.SAVE_FAILED';
+      let duration = 5000;
+      if (this.feedingId) {
+        try {
+          const state = await this.feedingService.getDraftState(this.feedingId);
+          if (state === 'confirmed') {
+            messageKey = 'LOADING.CONFIRMED_ELSEWHERE';
+            duration = 6500;
+            this.resetAfterAction();
+          } else if (state === 'missing') {
+            messageKey = 'LOADING.DRAFT_REMOVED_ELSEWHERE';
+            duration = 6500;
+            this.resetAfterAction();
+          }
+        } catch {
+          // Keep the generic message when the fresh state cannot be read.
+        }
+      }
       this.snackBar.open(
-        this.translate.instant('LOADING.SAVE_FAILED'),
+        this.translate.instant(messageKey),
         undefined,
-        { duration: 5000 },
+        { duration },
       );
     } finally {
       this.saving = false;

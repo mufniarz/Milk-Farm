@@ -139,6 +139,24 @@ export class FeedingService {
     );
   }
 
+  /**
+   * Fresh state for race handling when a save or confirm is rejected. The
+   * realtime feedings list can lag behind the server write that won the race.
+   */
+  async getDraftState(
+    feedingId: string,
+  ): Promise<'draft' | 'confirmed' | 'missing'> {
+    const farmId = this.farmContext.activeFarmId();
+    if (!farmId) throw new Error('No active farm');
+    const snapshot = await getDoc(
+      doc(this.firestore, 'farms', farmId, 'feedings', feedingId),
+    );
+    if (!snapshot.exists()) return 'missing';
+    return (snapshot.data() as Feeding).status === 'confirmed'
+      ? 'confirmed'
+      : 'draft';
+  }
+
   async deleteDraft(feedingId: string): Promise<void> {
     const farmId = this.farmContext.activeFarmId();
     if (!farmId) throw new Error('No active farm');

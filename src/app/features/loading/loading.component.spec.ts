@@ -1,6 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { of } from 'rxjs';
 import { LoadingComponent } from './loading.component';
 import { FarmRole } from '../../core/models/user.model';
@@ -51,10 +52,14 @@ function configure(
   };
   const feedingService = {
     getFeedings: () => of(options.feedings ?? []),
+    getDraftState: jasmine
+      .createSpy('getDraftState')
+      .and.resolveTo('draft' as const),
     saveDraft: jasmine.createSpy('saveDraft').and.resolveTo(undefined),
     confirm: jasmine.createSpy('confirm').and.resolveTo(undefined),
     deleteDraft: jasmine.createSpy('deleteDraft').and.resolveTo(undefined),
   };
+  const snackBar = { open: jasmine.createSpy('open') };
   const failureService = {
     getOpenFailures: jasmine.createSpy('getOpenFailures').and.returnValue(
       of([
@@ -86,6 +91,7 @@ function configure(
     imports: [LoadingComponent],
     providers: [
       provideTranslateService(),
+      { provide: MatSnackBar, useValue: snackBar },
       { provide: GroupService, useValue: { getGroups: () => of([]) } },
       { provide: RecipeService, useValue: { getRecipeWithFeeds: async () => null } },
       { provide: FeedingService, useValue: feedingService },
@@ -114,7 +120,7 @@ function configure(
       },
     ],
   });
-  return { failureService, healthService, feederService, feedingService };
+  return { failureService, healthService, feederService, feedingService, snackBar };
 }
 
 describe('LoadingComponent role access', () => {
@@ -393,5 +399,112 @@ describe('LoadingComponent role access', () => {
     await component.retireFeeder();
     expect(feederService.setActive).toHaveBeenCalledWith('active-other', false);
     expect(component.selectedFeederId).toBe('');
+  });
+
+  it('shows a friendly message and resets the form when someone else confirms the draft', async () => {
+    const role = signal<FarmRole | null>('owner');
+    const { feedingService } = configure(role, {
+      userId: 'owner-uid',
+      feeders: [
+        {
+          id: 'other-feeder',
+          farmId: 'f1',
+          name: 'Other Feeder',
+          active: true,
+        },
+      ],
+    });
+    feedingService.saveDraft.and.rejectWith(new Error('permission-denied'));
+    feedingService.getDraftState.and.resolveTo('confirmed');
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.groups = [
+      {
+        id: 'g1',
+        farmId: 'f1',
+        name: 'Test group',
+        animalGroupId: 'lactating',
+        headCount: 10,
+        activeRecipeId: 'r1',
+        externalId: null,
+      },
+    ];
+    component.selectedGroupId = 'g1';
+    component.recipeId = 'r1';
+    component.selectedFeederId = 'other-feeder';
+    component.feedingId = 'draft-1';
+    component.lines = [
+      {
+        lineId: 'l1',
+        feedId: 'feed1',
+        feedName: 'Silage',
+        calledKgAsFed: 10,
+        loadedKgAsFed: 10,
+        costPerKgAsFed: 0.1,
+      },
+    ];
+    const instantSpy = spyOn(
+      (component as any).translate,
+      'instant',
+    ).and.callThrough();
+    spyOn(console, 'error');
+
+    await component.save(false);
+
+    expect(feedingService.getDraftState).toHaveBeenCalledWith('draft-1');
+    expect(instantSpy).toHaveBeenCalledWith('LOADING.CONFIRMED_ELSEWHERE');
+    expect(component.feedingId).toBe('');
+    expect(component.selectedGroupId).toBe('');
+  });
+
+  it('shows a friendly message and resets the form when someone else removes the draft', async () => {
+    const role = signal<FarmRole | null>('owner');
+    const { feedingService } = configure(role, {
+      userId: 'owner-uid',
+      feeders: [],
+    });
+    feedingService.saveDraft.and.rejectWith(new Error('permission-denied'));
+    feedingService.getDraftState.and.resolveTo('missing');
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.groups = [
+      {
+        id: 'g1',
+        farmId: 'f1',
+        name: 'Test group',
+        animalGroupId: 'lactating',
+        headCount: 10,
+        activeRecipeId: 'r1',
+        externalId: null,
+      },
+    ];
+    component.selectedGroupId = 'g1';
+    component.recipeId = 'r1';
+    component.selectedFeederId = 'some-feeder';
+    component.feedingId = 'draft-1';
+    component.lines = [
+      {
+        lineId: 'l1',
+        feedId: 'feed1',
+        feedName: 'Silage',
+        calledKgAsFed: 10,
+        loadedKgAsFed: 10,
+        costPerKgAsFed: 0.1,
+      },
+    ];
+    const instantSpy = spyOn(
+      (component as any).translate,
+      'instant',
+    ).and.callThrough();
+    spyOn(console, 'error');
+
+    await component.save(false);
+
+    expect(feedingService.getDraftState).toHaveBeenCalledWith('draft-1');
+    expect(instantSpy).toHaveBeenCalledWith('LOADING.DRAFT_REMOVED_ELSEWHERE');
+    expect(component.feedingId).toBe('');
+    expect(component.selectedGroupId).toBe('');
   });
 });

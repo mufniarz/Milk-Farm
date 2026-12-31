@@ -58,7 +58,7 @@ On 31 December 2026 the original documented scope was restored:
   restoration. User guides are now Edition 1.5 / Edizione 1.5; the in-app
   Loading guide and Team role descriptions use the same model.
 
-**Verification:** rules **53/53**, Karma **163/163**, backend **189 passed**
+**Verification:** rules **54/54**, Karma **165/165**, backend **189 passed**
 and `npm run verify` passed. Rules, hosting and the affected confirmation/retry
 functions were deployed to staging and production. A staging test account was invited and accepted as
 Feeder, saw only Dashboard/Loading/Plans & pricing and was redirected from
@@ -76,14 +76,21 @@ and recorded the owner in `confirmedBy` and `lastModifiedBy`. The
 deleted a separate feeder draft through the new Delete draft control and
 retired an unlinked operator-created feeder name; it disappeared from the
 new-load selector while "Morning Feeder" and the account-linked "Option A
-Test" remained.
+Test" remained. The rules suite includes explicit negative tests that a draft
+update cannot preset `confirmedBy` (even to the caller's own uid), that
+`lastModifiedBy` must be the caller, and that a confirm with a different
+confirmer is rejected. Loading now shows a specific reset message when another
+session confirms or removes the open draft.
 
 **Residual:** if an operator had already created a feeder name for the same
 person, that unlinked name is not automatically merged with the account-linked
 record. Operators see both; the feeder sees only its own linked name. Operators
 can retire the unlinked name from Loading, which hides it from new loads while
 keeping history; automatic link/merge and hard deletion of feeder names are not
-implemented.
+implemented. An account-linked feeder record also stays in the operator
+selector after that membership is revoked and cannot be retired through the
+current Retire feeder control; this accepted residual needs a separate
+account-linked retirement path if it becomes a problem.
 
 ## [RESOLVED] SECURITY-002 — Farm update rule was too permissive (30 Dec 2026)
 

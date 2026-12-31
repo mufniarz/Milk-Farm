@@ -292,6 +292,8 @@
     "DELETE_DRAFT_CONFIRM": "Eliminare questa bozza salvata? L'operazione non può essere annullata.",
     "DRAFT_DELETED": "Bozza eliminata.",
     "DELETE_DRAFT_FAILED": "Impossibile eliminare la bozza.",
+    "CONFIRMED_ELSEWHERE": "Questo carico è stato confermato da un altro utente. Il modulo è stato azzerato.",
+    "DRAFT_REMOVED_ELSEWHERE": "Questa bozza è stata rimossa da un altro utente. Il modulo è stato azzerato.",
     "RETIRE_FEEDER": "Disattiva addetto",
     "RETIRE_FEEDER_CONFIRM": "Disattivare {{name}}? Non sarà più proposto per i nuovi carichi. I carichi esistenti mantengono il nome.",
     "FEEDER_RETIRED": "{{name}} è stato disattivato.",

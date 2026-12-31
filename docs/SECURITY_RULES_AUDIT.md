@@ -656,7 +656,8 @@ The only added reads are the read-only inputs needed to render Loading.
 - **Feeding writes and audit fields:** every client create must set
   `createdBy` and `lastModifiedBy` to the caller and `confirmedBy` to null.
   Every update must keep `createdBy` unchanged and set `lastModifiedBy` to the
-  caller. A draft update cannot set `confirmedBy`; changing status to confirmed
+  caller; `updatedAt` is the timestamp of the latest save/confirm. A draft
+  update cannot set `confirmedBy`; changing status to confirmed
   requires `confirmedBy` to be the caller's uid and previously unset. After
   confirmation, no client edit is possible. Owner/admin/consultant may resume
   and confirm any draft; a feeder may only use its linked `feederId` and
@@ -673,7 +674,7 @@ The only added reads are the read-only inputs needed to render Loading.
 
 ### Verification and deployment
 
-- Rules tests are **53/53**. The updated tests prove a feeder can self-create
+- Rules tests are **54/54**. The updated tests prove a feeder can self-create
   only its own linked feeder name, can create and confirm a feeding only with
   its linked `feederId` and own `createdBy`, cannot spoof either field, cannot
   complete an operator-prepared draft, cannot delete a draft or edit a
@@ -681,14 +682,18 @@ The only added reads are the read-only inputs needed to render Loading.
   A feeder can read the failure queue but cannot write it. The `createdBy`
   field is immutable in every writer's updates; an operator takeover of a
   feeder draft succeeds, keeps the feeder as creator and records the operator
-  as `confirmedBy` and `lastModifiedBy`. The tests also keep the grace/dormant,
+  as `confirmedBy` and `lastModifiedBy`. Dedicated negative tests attempt to
+  preset `confirmedBy` on a draft (including to the caller's own uid), set
+  `lastModifiedBy` to a different account, and confirm with a different
+  confirmer; all are rejected. The tests also keep the grace/dormant,
   scenarios, milk records, targets, audit, team and membership boundaries
   covered.
-- Karma is **163/163** including the Loading role tests for auto-provisioning,
+- Karma is **165/165** including the Loading role tests for auto-provisioning,
   the own-name filter, read-only failure visibility with no recovery buttons,
   operator-only feeder-name maintenance/recovery, Delete draft and Retire
   feeder visibility, feeder selection persisting after confirmation and the
-  whitespace display-name fallback. `npm run verify` passed. The backend suite
+  whitespace display-name fallback and the confirmed/removed-elsewhere reset
+  messages. `npm run verify` passed. The backend suite
   is **189 passed**, including a test that a confirmation's inventory ledger
   and audit attribution follow `confirmedBy` rather than the feeder creator.
 - **Deployed:** Firestore rules, hosting and the affected functions
@@ -717,9 +722,17 @@ The only added reads are the read-only inputs needed to render Loading.
   retired a disposable operator-created feeder name with Retire feeder (the
   record remains with `active: false` and disappeared from new-load choices).
   The operator dropdown still shows the linked "Option A Test" and the
-  pre-existing unlinked "Morning Feeder".
+  pre-existing unlinked "Morning Feeder". The concurrent-session path was also
+  exercised live: while the feeder held an open draft, the owner confirmed it
+  through the API; the feeder's stale Save draft was rejected, the specific
+  "This load was confirmed by someone else" message appeared, the form reset,
+  and the linked feeder identity stayed selected.
 - **Residual:** an operator-created feeder name that already existed for the
   same person is not automatically merged with the account-linked record.
   Operators can retire the unlinked name from Loading, hiding it from new
   loads while keeping it for history/reports. Linking a name to an account or
-  hard-deleting a feeder name from the UI is not implemented.
+  hard-deleting a feeder name from the UI is not implemented. An
+  account-linked feeder record also stays in the operator selector after its
+  membership is revoked and cannot be retired through the current Retire
+  feeder control; a separate account-linked retirement path remains a small
+  open edge.

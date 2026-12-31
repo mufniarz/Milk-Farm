@@ -152,7 +152,8 @@ inventory, target overrides and milk records require `farmMembers`.
   on behalf of people without logins. A feeder-role login is linked to its own
   feeder record (`accountUid` is its uid; provisioned on first Loading use),
   and `createdBy` is the immutable original creator. `confirmedBy` is set once
-  at confirmation and `lastModifiedBy` tracks the latest writer, so an operator
+  at confirmation, `lastModifiedBy` tracks the latest writer and `updatedAt`
+  records the latest save/confirm timestamp, so an operator
   can take over a feeder's draft without erasing that the feeder created it.
   Feeders can read the Loading inputs and failure queue, create drafts and
   confirm loads under their own linked `feederId`; they cannot record under

@@ -60,6 +60,7 @@ export interface Feeding {
   /** Original creator account; set on the first save and never overwritten. */
   createdBy?: string;
   createdAt?: Date;
+  /** Timestamp of the most recent draft save or confirmation. */
   updatedAt?: Date;
   /** Account that clicked Confirm; set once at confirmation. */
   confirmedBy?: string | null;

@@ -310,12 +310,15 @@ Dashboard Loading shortcut and sidebar Loading entry are both intentional.
 Unlinked operator-created names are not auto-merged with account-linked records
 but can be retired from Loading.
 
-User guides are Edition 1.5 / Edizione 1.5. Rules **53/53**, Karma **163/163**,
+User guides are Edition 1.5 / Edizione 1.5. Rules **54/54**, Karma **165/165**,
 backend **189 passed**, and `npm run verify` passed. Rules, hosting and the
 affected confirmation/retry functions are deployed to both projects. Staging
 end-to-end confirmed the linked feeder name, an owner takeover that preserved
 the feeder as `createdBy` and recorded the owner as confirmer, draft deletion
-through the UI and retirement of an unlinked feeder name. Details:
+through the UI and retirement of an unlinked feeder name. The rules tests now
+explicitly reject preset `confirmedBy`, wrong writers and wrong confirmers;
+concurrent-session save/confirm failures show a specific reset message.
+Details:
 [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md) and
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
