@@ -205,6 +205,10 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   for a confirmed quantity for any role. A wrong confirmation currently needs
   an operator inventory adjustment or support/Admin SDK intervention; a proper
   correction workflow remains an open product gap (not a feeder regression).
+  Separately, the rules permit an owner or farm admin to delete a draft feeding,
+  but the Loading screen has no Delete draft control for any role. An operator
+  can complete a stuck draft by confirming it; discarding one currently needs
+  an API/Admin action.
 - The dormant-data deletion job is not implemented; the retention policy is
   recorded in [docs/legal/README.md](docs/legal/README.md).
 - Owner-initiated farm deletion is not account deletion. User accounts, Stripe

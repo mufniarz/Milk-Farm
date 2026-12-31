@@ -60,8 +60,10 @@ feeder Loading access was implemented on 31 December 2026; it is not a proposal.
   Adding or editing other feeder names remains owner/farm admin/consultant
   only; the feeder's own linked record is provisioned automatically.
 - **Loading recovery:** retrying or resolving posting failures, writing off,
-  marking failures handled or acknowledging them, or deleting a feeding
-  (owner/farm admin). A confirmed feeding cannot be edited by a client.
+  marking failures handled or acknowledging them, or deleting a draft feeding
+  (owner/farm admin; rule/service permission only — the Loading screen exposes
+  no Delete draft control yet). A confirmed feeding cannot be deleted or edited
+  by a client.
 - **Team and billing:** inviting, resending/canceling invitations, changing
   roles, removing members, transferring ownership, deleting the farm, starting
   checkout or opening the billing portal.
@@ -141,6 +143,56 @@ read-only reporting role.
   it grants. Existing feeder memberships take effect immediately. Their own
   linked feeder name is provisioned on the next Loading visit; no invitation or
   role migration is required.
+
+### Account-linked feeder — behavior addendum (31 December 2026)
+
+These are the current behaviors at the edges of the account-linked feeder
+identity. They do not change the access matrix above; they record what the
+implementation does and what is not yet implemented.
+
+1. **The linked feeder name is frozen at creation.** The feeder record is
+   created on the first Loading visit with the account's effective profile
+   display name. Later changes to the profile or Firebase Auth display name do
+   not rewrite it. There is no automatic rename/sync and no rename control for a
+   feeder's linked record. The `accountUid`/uid link is the stable identity;
+   `name` is a label captured when the record was created. The residual is
+   that older names can appear in the Loading dropdown, recent loads and
+   reports until a rename/sync tool is added.
+2. **Name fallback.** With no effective display name, the linked record uses the
+   email local part; if no email is available it uses `Feeder`. Names are
+   trimmed and capped at 100 characters. This makes a feeder visible to
+   operators even when the account has no profile name.
+3. **Revocation leaves the feeder record in place.** Removing a member revokes
+   only the membership and active-farm pointer; `farms/{farmId}/feeders/{uid}`
+   is not deleted or marked inactive. Re-inviting the same uid as Feeder
+   reactivates the membership and reuses that record, including its frozen
+   name. A different uid gets its own new linked record. Operator-created names
+   remain available to operators throughout.
+4. **Operators can take over a feeder's draft.** Owner, farm admin and
+   consultant can resume, save and confirm any draft for the group/date,
+   including one created by a feeder, and can change the selected feeder. In
+   the current Loading screen an operator save sets `createdBy` to the
+   operator's uid; `feederId` is the feeder selected in the form (initially the
+   draft's feeder). A feeder can only resume or confirm a draft it created and
+   cannot take over an operator's or another feeder's draft. There is no
+   separate `confirmedBy` field: after an operator takeover, `createdBy` is the
+   operator and the selected feeder name is recorded separately.
+5. **Delete draft feeding is rule-permitted but has no Loading UI.** Firestore
+   allows an owner or farm admin to delete a draft feeding while the farm is
+   writeable; consultant and feeder cannot. Confirmed feedings cannot be
+   deleted by clients. The Loading screen currently exposes no Delete draft
+   control for any role, so discarding a draft requires an API/Admin action
+   until a control is added.
+6. **Any group in the farm may be selected.** A feeder chooses any herd group
+   in the active farm; there is no feeder-to-group assignment model. Groups
+   without an active ration cannot produce loading lines and cannot be
+   confirmed.
+7. **An existing operator-created name is not linked automatically.** If an
+   operator had already created a feeder name for the same person, it remains
+   unlinked alongside the new uid-keyed account record. Operators see both
+   names; the feeder sees only the linked one. There is no merge/link control.
+   There is also no delete or deactivate control for a feeder name in the
+   current UI; a future link/merge tool is needed to clean up the duplicate.
 
 ## Post-launch addendum (30 Dec 2026)
 
@@ -260,6 +312,7 @@ farm-deletion writes server-only.
 | Inventory | Register unposted loads | Edit | Edit | No | No access |
 | Loading | View and enter called/loaded/refusal | Edit | Edit | Edit | Edit |
 | Loading | Save draft and confirm load | Edit | Edit | Edit | Edit |
+| Loading | Delete a draft feeding | Edit | Edit | No | No access |
 | Loading | Retry single failure | Edit | Edit | No | No access |
 | Loading | Retry all | Edit | Edit | No | No access |
 | Loading | Write off, mark handled, acknowledge | Edit | Edit | No | No access |
@@ -277,6 +330,12 @@ recipes, recipe ingredient lines, inventory items, feeder names, feedings and
 the failure queue) are read-only inputs to the loading sheet, not page access
 to those collections. The failure queue is **View** only; recovery actions
 remain unavailable to feeders.
+
+The "Delete a draft feeding" row records the Firestore/service permission for
+owner and farm admin only. The Loading screen currently has **no Delete draft
+control for any role**, so this permission is not reachable through the UI;
+discarding a draft requires an API/Admin action until a control is added.
+Confirmed feedings cannot be deleted by clients.
 
 ## Historical rules vs intended (audit 20 December 2026 — superseded for feeder access)
 
