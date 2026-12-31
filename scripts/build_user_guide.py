@@ -167,7 +167,7 @@ r3.font.size = Pt(13)
 r3.font.color.rgb = GREY
 p4 = doc.add_paragraph()
 p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edition 1.4  ·  31 December 2026")
+r4 = p4.add_run("Edition 1.5  ·  31 December 2026")
 r4.font.size = Pt(10)
 r4.font.color.rgb = GREY
 p5 = doc.add_paragraph()
@@ -481,7 +481,7 @@ feature("10", "Inventory", "Menu → Inventory [Scorte]",
 
 feature("11", "Loading", "Menu → Loading [Carico]",
         "The daily load sheet: called vs loaded quantities per group, refusals, confirmation and stock posting.",
-        "Owner, farm admin and consultant operate Loading as before. A feeder account is linked to its own feeder name and can select a group, enter quantities, save drafts and confirm its own loads. Feeder accounts can see posting failures read-only; adding feeder names and resolving failures remain with operator roles. Operators can still choose any feeder name for non-account feeders.",
+        "Owner, farm admin and consultant operate Loading as before. A feeder account is linked to its own feeder name and can select a group, enter quantities, save drafts and confirm its own loads. Feeder accounts can see posting failures read-only; adding feeder names and resolving failures remain with operator roles. Operators can still choose any feeder name for non-account feeders. Owner and farm admin can delete a saved draft; owner, farm admin and consultant can retire an unlinked feeder name. Operators can take over and confirm a feeder's draft; the feeding keeps the original creator and records the confirmer separately.",
         [
             "Choose the group, the feeder and the date. A feeder-role account is fixed to its own linked feeder name; an owner, farm admin or consultant can select any feeder name or add a missing one.",
             "Enter Called [Chiamato] and Loaded [Caricato] kg as fed for each feed; enter refusals [Rifiuti] where relevant.",
@@ -489,6 +489,8 @@ feature("11", "Loading", "Menu → Loading [Carico]",
             "Save Draft [Salva bozza] to return later. Selecting the same group/date again restores the draft, feeder, refusal and quantities; confirming it creates one record. Confirm load [Conferma carico] posts tracked feeds to inventory.",
             "If the load exceeds stock, tick the acknowledgement before confirming.",
             "If a failure banner appears, a feeder account sees the failed status but has no recovery actions. On an owner or farm admin account, use Retry all [Riprova tutti], or open the specific failure to Retry, Write off [Scarica in perdita], Mark handled [Segna gestito] or Acknowledge no action [Nessuna scrittura necessaria].",
+            "Owner, farm admin and consultant: select an unlinked feeder name and choose Retire feeder [Disattiva addetto] to hide it from new-load choices. It remains on historical loads and reports.",
+            "Owner or farm admin: with a saved draft open, choose Delete draft [Elimina bozza] and confirm to discard it. Confirmed loads cannot be deleted or edited.",
         ],
         [
             "A group can have only one confirmed load per day; a second confirmation is blocked to avoid double-posting inventory.",
@@ -496,6 +498,7 @@ feature("11", "Loading", "Menu → Loading [Carico]",
             "The stale-scan banner means automatic retries are not running; a pending load may need manual retry.",
             "A write-off records a loss; it does not invent stock. The loss appears in the inventory ledger and the failure record.",
             "Retention: manual adjustments and write-offs are kept permanently; other resolved/dead failure records expire after 90 days. Do not use Mark handled or Acknowledge as your long-term audit trail.",
+            "If an owner, farm admin or consultant resumes and confirms a feeder's draft, the load keeps the feeder as its original creator and records the operator as the confirmer.",
         ])
 
 feature("12", "Accuracy", "Menu → Accuracy [Precisione]",
@@ -643,11 +646,11 @@ callout("A note on this edition",
         "If a label differs from your farm's language or role, use the closest visible action and ask your farm administrator.")
 
 add_header(sec, "Milk Farm — User Guide")
-add_footer(sec, "Milk Farm User Guide · Edition 1.4 · 31 December 2026")
+add_footer(sec, "Milk Farm User Guide · Edition 1.5 · 31 December 2026")
 
 doc.core_properties.title = "Milk Farm — User Guide"
 doc.core_properties.subject = "Feature guide: location, purpose and usage"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edition 1.4, 31 December 2026"
+doc.core_properties.comments = "Edition 1.5, 31 December 2026"
 doc.save(OUT)
 print(OUT)

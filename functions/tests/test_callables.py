@@ -417,7 +417,13 @@ def _feeding_lines(feed_id="feed1", line_ids=("line-1",), loaded=(100,)):
     ]
 
 
-def _create_feeding(feeding_id="feeding1", status="confirmed", lines=None):
+def _create_feeding(
+    feeding_id="feeding1",
+    status="confirmed",
+    lines=None,
+    created_by="owner",
+    confirmed_by=None,
+):
     ref = (
         DB.collection("farms")
         .document("f1")
@@ -436,7 +442,8 @@ def _create_feeding(feeding_id="feeding1", status="confirmed", lines=None):
             "lines": lines or _feeding_lines(),
             "refusedKgAsFed": 0,
             "idempotencyKey": f"feeding-{feeding_id}",
-            "createdBy": "owner",
+            "createdBy": created_by,
+            "confirmedBy": confirmed_by,
             "createdAt": firestore.SERVER_TIMESTAMP,
         }
     )
@@ -551,6 +558,32 @@ def test_feeding_trigger_posts_each_line_once():
     _trigger(_TriggerEvent(after, {"farmId": "f1", "feedingId": "feeding1"}))
     assert _on_hand()["onHandKgAsFed"] == 850
     assert len(_consumption_ledger()) == 2
+
+
+def test_feeding_confirmation_attributes_posting_to_confirmer():
+    _prepare_inventory(1000)
+    after = _create_feeding(
+        lines=_feeding_lines(line_ids=("c-1", "c-2"), loaded=(10, 20)),
+        created_by="feeder_user",
+        confirmed_by="owner",
+    )
+
+    _trigger(_TriggerEvent(after, {"farmId": "f1", "feedingId": "feeding1"}))
+
+    ledger = _consumption_ledger()
+    assert len(ledger) == 2
+    assert all(entry["createdBy"] == "owner" for entry in ledger)
+    audits = [
+        entry.to_dict()
+        for entry in DB.collection("farms")
+        .document("f1")
+        .collection("auditLog")
+        .stream()
+    ]
+    confirm_audit = next(
+        entry for entry in audits if entry["action"] == "feeding.confirm"
+    )
+    assert confirm_audit["actorUid"] == "owner"
 
 
 def test_feeding_trigger_ignores_drafts():

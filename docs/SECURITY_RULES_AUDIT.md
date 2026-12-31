@@ -617,15 +617,23 @@ The only added reads are the read-only inputs needed to render Loading.
   fixed to its account-linked feeder name; a hint says the name is linked to
   the account and cannot be changed there. It auto-provisions its own
   uid-keyed feeder record (`accountUid` = uid) from its profile display name
-  on first use if no linked record exists. Operator-created feeder names
-  remain available to owner/farm admin/consultant.
+  on first use if no linked record exists; the effective display name is
+  trimmed before the email-local-part and "Feeder" fallbacks. Operator-created
+  feeder names remain available to owner/farm admin/consultant.
 - A feeder can select a group, enter quantities under its linked name, save
   drafts and confirm loads it created. It sees posting failures read-only: the
   failure banner, failed-load marker and retry-scan warning are visible, but
   recovery buttons are owner/farm-admin only. The failure queue and heartbeat
   are subscribed for every active role; `canRetry` gates the actions.
-- `addFeeder`, `retryFailures` and `markHandled` also guard the action in the
-  component, in addition to being hidden in the template.
+- The Feeder selector lists only active names. Operators can add a feeder name
+  and retire (deactivate) a selected, unlinked operator-created name. Retired
+  names remain available for historical rows/reports but disappear from
+  new-load choices; account-linked names cannot be retired from this control.
+- Owner and farm admin see **Delete draft** when the form is on a saved draft;
+  it asks for confirmation and deletes only that draft. Consultant and feeder
+  never see it.
+- `addFeeder`, `retireFeeder`, `deleteDraft`, `retryFailures` and `markHandled`
+  also guard the action in the component, in addition to visibility.
 
 ### Firestore rules boundary
 
@@ -642,14 +650,22 @@ The only added reads are the read-only inputs needed to render Loading.
 - **Feeder-name self-create:** a feeder-role client may create only
   `farms/{farmId}/feeders/{uid}` with its own `accountUid`, active true, a
   bounded name and only the allowed feeder fields. Operators alone maintain
-  other feeder names. Feeders cannot update or delete feeder names.
-- **Feeding writes:** a feeder can create a feeding document with
-  `status: 'draft'` only if `createdBy` is its own uid and its `feederId` maps
-  back to its own `accountUid`. On update it may not change `feederId` or
-  `createdBy`, may only continue a draft it created, and may only use its
-  linked feeder identity. The existing rule blocks any client edit after
-  confirmation. Delete remains owner/farm-admin and draft only. A feeder cannot
-  write groups, recipes, recipe lines, inventory or targets.
+  other feeder names. Feeders cannot update or delete feeder names. The rules
+  permit owner/admin deletion of a feeder record, but the current UI exposes
+  only adding and retiring unlinked names.
+- **Feeding writes and audit fields:** every client create must set
+  `createdBy` and `lastModifiedBy` to the caller and `confirmedBy` to null.
+  Every update must keep `createdBy` unchanged and set `lastModifiedBy` to the
+  caller. A draft update cannot set `confirmedBy`; changing status to confirmed
+  requires `confirmedBy` to be the caller's uid and previously unset. After
+  confirmation, no client edit is possible. Owner/admin/consultant may resume
+  and confirm any draft; a feeder may only use its linked `feederId` and
+  continue a draft it created. Delete remains owner/farm-admin and draft only.
+  A feeder cannot write groups, recipes, recipe lines, inventory or targets.
+- **Posting attribution:** `_post_feeding_inventory` (trigger and retry helper)
+  attributes consumption ledger rows and the `feeding.confirm` audit to the
+  feeding's `confirmedBy`, falling back to `createdBy` for older confirmed
+  records. The original creator remains on the feeding.
 - **Recovery:** `retry_feeding_failures` and
   `mark_feeding_failure_handled` still require owner/farm admin in the backend
   callables. Feeders can read the failure queue for status but have no recovery
@@ -662,15 +678,23 @@ The only added reads are the read-only inputs needed to render Loading.
   its linked `feederId` and own `createdBy`, cannot spoof either field, cannot
   complete an operator-prepared draft, cannot delete a draft or edit a
   confirmed feeding, and cannot write the underlying groups/recipes/inventory.
-  A feeder can read the failure queue but cannot write it. The tests also keep
-  the grace/dormant, scenarios, milk records, targets, audit, team and
-  membership boundaries covered.
-- Karma is **159/159** including the Loading role tests for auto-provisioning,
+  A feeder can read the failure queue but cannot write it. The `createdBy`
+  field is immutable in every writer's updates; an operator takeover of a
+  feeder draft succeeds, keeps the feeder as creator and records the operator
+  as `confirmedBy` and `lastModifiedBy`. The tests also keep the grace/dormant,
+  scenarios, milk records, targets, audit, team and membership boundaries
+  covered.
+- Karma is **163/163** including the Loading role tests for auto-provisioning,
   the own-name filter, read-only failure visibility with no recovery buttons,
-  and operator-only feeder-name maintenance/recovery. `npm run verify` passed.
-  The backend suite is unchanged at **188 passed**.
-- **Deployed:** Firestore rules and hosting to `nicola-milk-farm` and
-  `rationprofit-prod`. No Cloud Function code or backend environment changed.
+  operator-only feeder-name maintenance/recovery, Delete draft and Retire
+  feeder visibility, feeder selection persisting after confirmation and the
+  whitespace display-name fallback. `npm run verify` passed. The backend suite
+  is **189 passed**, including a test that a confirmation's inventory ledger
+  and audit attribution follow `confirmedBy` rather than the feeder creator.
+- **Deployed:** Firestore rules, hosting and the affected functions
+  (`on_feeding_confirmed`, `scheduled_feeding_retry`,
+  `retry_feeding_failures`) to `nicola-milk-farm` and `rationprofit-prod`. No
+  billing function or environment file changed.
 - **Staging end-to-end after the identity lock:** the same disposable test
   account (`N140qjCGMrUoMVPob9a4QfmCnvS2`) logged in as Feeder on Option A Test
   Farm. With only the operator-created "Morning Feeder" present, its first
@@ -684,8 +708,18 @@ The only added reads are the read-only inputs needed to render Loading.
   posted. The account's earlier pre-lock load still carries the historical
   operator-created `feederId` (xMhKQyAItQKsJjV2SQFB) and its uid in
   `createdBy`; existing records were not rewritten.
+- **Staging end-to-end audit and controls:** after the audit fix, the feeder
+  saved a draft on a new group and the owner resumed and confirmed it. The
+  saved feeding has `createdBy` still the feeder's uid, `confirmedBy` and
+  `lastModifiedBy` the owner's uid, and the `feeding.confirm` audit entry has
+  `actorUid` = the owner. The owner then deleted a separate feeder-created
+  draft with the new Delete draft control (the draft document was gone) and
+  retired a disposable operator-created feeder name with Retire feeder (the
+  record remains with `active: false` and disappeared from new-load choices).
+  The operator dropdown still shows the linked "Option A Test" and the
+  pre-existing unlinked "Morning Feeder".
 - **Residual:** an operator-created feeder name that already existed for the
-  same person is not automatically merged with the account-linked record. On
-  the test farm both "Morning Feeder" (unlinked) and "Option A Test" (linked)
-  remain visible to operators. Linking an existing name to an account is a
-  possible follow-up; the feeder-role login itself is now unambiguous.
+  same person is not automatically merged with the account-linked record.
+  Operators can retire the unlinked name from Loading, hiding it from new
+  loads while keeping it for history/reports. Linking a name to an account or
+  hard-deleting a feeder name from the UI is not implemented.

@@ -135,7 +135,10 @@ beforeEach(async () => {
       status: 'draft',
       lines: [],
       idempotencyKey: 'feeding-key-1',
+      feederId: 'feeder1',
       createdBy: 'feeder',
+      lastModifiedBy: 'feeder',
+      confirmedBy: null,
     });
     await setDoc(doc(db, 'farms', 'f1', 'feedings', 'feeding-other'), {
       farmId: 'f1',
@@ -143,7 +146,10 @@ beforeEach(async () => {
       status: 'draft',
       lines: [],
       idempotencyKey: 'feeding-key-other',
+      feederId: 'feeder1',
       createdBy: 'member',
+      lastModifiedBy: 'member',
+      confirmedBy: null,
     });
     await setDoc(
       doc(db, 'farms', 'f1', 'feedingTriggerFailures', 'feeding1'),
@@ -338,13 +344,33 @@ test('a farm admin can create and confirm a draft feeding once', async () => {
       status: 'draft',
       lines: [],
       idempotencyKey: 'feeding-key-2',
+      createdBy: 'member',
+      lastModifiedBy: 'member',
+      confirmedBy: null,
     }),
   );
+  // createdBy is the original creator and cannot be replaced on update.
+  await assertFails(
+    updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), {
+      createdBy: 'member',
+      lastModifiedBy: 'member',
+    }),
+  );
+  // An operator can take over and confirm a feeder-created draft. The original
+  // creator survives; the confirmer and last editor are recorded separately.
   await assertSucceeds(
     updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), {
       status: 'confirmed',
+      confirmedBy: 'member',
+      lastModifiedBy: 'member',
     }),
   );
+  const confirmed = await getDoc(
+    doc(member, 'farms', 'f1', 'feedings', 'feeding1'),
+  );
+  assert.equal(confirmed.data().createdBy, 'feeder');
+  assert.equal(confirmed.data().confirmedBy, 'member');
+  assert.equal(confirmed.data().lastModifiedBy, 'member');
   // Once confirmed, the client can no longer edit the feeding.
   await assertFails(
     updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), {
@@ -375,6 +401,8 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
       lines: [],
       feederId: 'feeder1',
       createdBy: 'feeder',
+      lastModifiedBy: 'feeder',
+      confirmedBy: null,
     }),
   );
   await assertFails(
@@ -385,6 +413,8 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
       lines: [],
       feederId: 'feeder',
       createdBy: 'member',
+      lastModifiedBy: 'feeder',
+      confirmedBy: null,
     }),
   );
   await assertSucceeds(
@@ -396,6 +426,8 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
       idempotencyKey: 'feeding-key-3',
       feederId: 'feeder',
       createdBy: 'feeder',
+      lastModifiedBy: 'feeder',
+      confirmedBy: null,
     }),
   );
   await assertFails(
@@ -404,8 +436,16 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
   await assertSucceeds(
     updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
       status: 'confirmed',
+      confirmedBy: 'feeder',
+      lastModifiedBy: 'feeder',
     }),
   );
+  const confirmed = await getDoc(
+    doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'),
+  );
+  assert.equal(confirmed.data().createdBy, 'feeder');
+  assert.equal(confirmed.data().confirmedBy, 'feeder');
+  assert.equal(confirmed.data().lastModifiedBy, 'feeder');
   await assertFails(
     updateDoc(doc(feeder, 'farms', 'f1', 'feedings', 'feeding3'), {
       status: 'draft',
@@ -427,13 +467,19 @@ test('a feeder records only under its linked feeder name and cannot delete or ed
         lines: [],
         feederId: 'feeder',
         createdBy: 'member',
+        lastModifiedBy: 'member',
+        confirmedBy: null,
       },
     );
   });
   await assertFails(
     updateDoc(
       doc(feeder, 'farms', 'f1', 'feedings', 'operator-prepared-draft'),
-      { status: 'confirmed' },
+      {
+        status: 'confirmed',
+        confirmedBy: 'feeder',
+        lastModifiedBy: 'feeder',
+      },
     ),
   );
 });
@@ -1102,7 +1148,13 @@ test('grace and dormant block writes to recipes, groups, feeders, feedings and m
   const cases = [
     ['groups', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'groups', id), { name: id })],
     ['feeders', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'feeders', id), { farmId, name: id })],
-    ['feedings', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'feedings', id), { farmId, status: 'draft' })],
+    ['feedings', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'feedings', id), {
+      farmId,
+      status: 'draft',
+      createdBy: 'owner',
+      lastModifiedBy: 'owner',
+      confirmedBy: null,
+    })],
     ['milkRecords', (farmId, id) => setDoc(doc(db, 'farms', farmId, 'milkRecords', id), { farmId })],
     ['recipes', (farmId, id) => setDoc(doc(db, 'recipes', id), { farmId, name: id })],
   ];
@@ -1150,6 +1202,8 @@ test('a feeder cannot create or confirm a feeding when the farm is read-only', a
         status: 'draft',
         feederId: 'feeder',
         createdBy: 'feeder',
+        lastModifiedBy: 'feeder',
+        confirmedBy: null,
       });
       await setDoc(doc(adminDb, 'farms', farmId, 'feeders', 'feeder'), {
         farmId,
@@ -1170,11 +1224,15 @@ test('a feeder cannot create or confirm a feeding when the farm is read-only', a
         lines: [],
         feederId: 'feeder',
         createdBy: 'feeder',
+        lastModifiedBy: 'feeder',
+        confirmedBy: null,
       }),
     );
     await assertFails(
       updateDoc(doc(feeder, 'farms', farmId, 'feedings', 'readonly-draft'), {
         status: 'confirmed',
+        confirmedBy: 'feeder',
+        lastModifiedBy: 'feeder',
       }),
     );
   }
@@ -1200,7 +1258,12 @@ test('a recipe cannot be moved to another farm', async () => {
 
 test('a feeding cannot be moved to another farm', async () => {
   const member = dbFor('member');
-  await assertFails(updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), { farmId: 'f2' }));
+  await assertFails(
+    updateDoc(doc(member, 'farms', 'f1', 'feedings', 'feeding1'), {
+      farmId: 'f2',
+      lastModifiedBy: 'member',
+    }),
+  );
 });
 
 test('grace and dormant deny updates and deletes for every lifecycle-gated collection', async () => {
@@ -1217,10 +1280,16 @@ test('grace and dormant deny updates and deletes for every lifecycle-gated colle
       await setDoc(doc(adminDb, 'farms', farmId, 'feedings', 'existing-feeding-update'), {
         farmId,
         status: 'draft',
+        createdBy: 'owner',
+        lastModifiedBy: 'owner',
+        confirmedBy: null,
       });
       await setDoc(doc(adminDb, 'farms', farmId, 'feedings', 'existing-feeding-delete'), {
         farmId,
         status: 'draft',
+        createdBy: 'owner',
+        lastModifiedBy: 'owner',
+        confirmedBy: null,
       });
       await setDoc(doc(adminDb, 'farms', farmId, 'milkRecords', 'existing-milk'), {
         farmId,
@@ -1291,7 +1360,7 @@ test('grace and dormant deny updates and deletes for every lifecycle-gated colle
     {
       name: 'feeding (update path)',
       ref: (farmId) => doc(db, 'farms', farmId, 'feedings', 'existing-feeding-update'),
-      update: { status: 'confirmed' },
+      update: { status: 'confirmed', confirmedBy: 'owner', lastModifiedBy: 'owner' },
       deleteAfterUpdate: false,
     },
     {

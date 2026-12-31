@@ -121,7 +121,7 @@ p2 = doc.add_paragraph(); r2 = p2.add_run("Guida utente"); r2.font.size = Pt(30)
 p3 = doc.add_paragraph(); r3 = p3.add_run("Formulazione della razione, gestione del carico e controllo del margine")
 r3.font.size = Pt(13); r3.font.color.rgb = GREY
 p4 = doc.add_paragraph(); p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edizione 1.4  ·  31 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
+r4 = p4.add_run("Edizione 1.5  ·  31 dicembre 2026"); r4.font.size = Pt(10); r4.font.color.rgb = GREY
 p5 = doc.add_paragraph(); p5.paragraph_format.space_before = Pt(36)
 r5 = p5.add_run("Applicazione: https://nicola-milk-farm.web.app")
 r5.font.size = Pt(10); r5.bold = True; r5.font.color.rgb = GREEN
@@ -370,18 +370,21 @@ feature("10", "Scorte", "Menu → Scorte",
 
 feature("11", "Carico", "Menu → Carico",
         "Il foglio giornaliero del carico: quantità chiamate e caricate per gruppo, rifiuti, conferma e scarico scorte.",
-        "Carico è gestito da titolare, amministratore e consulente come prima. Un account Addetto alimentazione è collegato al proprio nome addetto e può scegliere il gruppo, inserire quantità, salvare bozze e confermare i propri carichi. Gli account Addetto alimentazione vedono i fallimenti di scarico in sola lettura; l'aggiunta dei nomi e la risoluzione dei guasti restano ai ruoli operativi. Titolare, amministratore e consulente possono ancora scegliere qualsiasi addetto per chi non ha un login.",
+        "Carico è gestito da titolare, amministratore e consulente come prima. Un account Addetto alimentazione è collegato al proprio nome addetto e può scegliere il gruppo, inserire quantità, salvare bozze e confermare i propri carichi. Gli account Addetto alimentazione vedono i fallimenti di scarico in sola lettura; l'aggiunta dei nomi e la risoluzione dei guasti restano ai ruoli operativi. Titolare, amministratore e consulente possono ancora scegliere qualsiasi addetto per chi non ha un login. Titolare e amministratore possono eliminare una bozza salvata; titolare, amministratore e consulente possono disattivare un addetto non collegato. Un operatore può riprendere e confermare la bozza di un addetto: il carico mantiene il creatore originale e registra separatamente il confermatore.",
         ["Scegli gruppo, addetto e data. Un account Addetto alimentazione è bloccato sul proprio nome collegato; titolare, amministratore o consulente possono scegliere qualsiasi addetto o aggiungerne uno mancante.",
          "Inserisci Chiamato e Caricato in kg tal quale per ogni alimento; inserisci i rifiuti dove serve.",
          "Controlla scostamento e totale chiamato/caricato.",
          "Salva bozza per riprendere più tardi. Selezionando di nuovo gruppo/data si ripristinano bozza, addetto, rifiuti e quantità; confermandola si crea un solo record. Conferma carico scarica gli alimenti tracciati.",
          "Se il carico supera la giacenza, spunta la conferma prima di procedere.",
-         "Se compare un banner di errore, un account Addetto alimentazione vede lo stato del guasto ma non ha azioni di recupero. Su un account titolare o amministratore, usa Riprova tutti, oppure apri il singolo guasto per Riprova, Scarica in perdita, Segna gestito o Nessuna scrittura necessaria."],
+         "Se compare un banner di errore, un account Addetto alimentazione vede lo stato del guasto ma non ha azioni di recupero. Su un account titolare o amministratore, usa Riprova tutti, oppure apri il singolo guasto per Riprova, Scarica in perdita, Segna gestito o Nessuna scrittura necessaria.",
+         "Titolare, amministratore e consulente: seleziona un addetto non collegato e scegli Disattiva addetto per nasconderlo dalle scelte dei nuovi carichi. Resta nei carichi storici e nei report.",
+         "Titolare o amministratore: con una bozza salvata aperta, scegli Elimina bozza e conferma per scartarla. I carichi confermati non possono essere eliminati o modificati."],
         ["Un gruppo può avere un solo carico confermato al giorno; una seconda conferma è bloccata per evitare un doppio scarico.",
          "Gli alimenti non scaricati sono marcati come non registrati; non modificano silenziosamente le scorte.",
          "Il banner di scansione obsoleta significa che i tentativi automatici non sono in esecuzione: un carico in sospeso può richiedere un riprova manuale.",
          "Una scrittura in perdita registra una perdita; non inventa scorte. La perdita compare nel ledger scorte e nel record del guasto.",
-         "Conservazione: rettifiche manuali e scritture in perdita restano permanenti; gli altri record risolti/morti scadono dopo 90 giorni. Non usare Segna gestito o Nessuna scrittura necessaria come archivio di lungo periodo."])
+         "Conservazione: rettifiche manuali e scritture in perdita restano permanenti; gli altri record risolti/morti scadono dopo 90 giorni. Non usare Segna gestito o Nessuna scrittura necessaria come archivio di lungo periodo.",
+         "Se titolare, amministratore o consulente riprende e conferma la bozza di un addetto, il carico mantiene l'addetto come creatore originale e registra l'operatore come confermatore."])
 
 feature("12", "Precisione", "Menu → Precisione",
         "Prestazione chiamato-caricato per addetto e gruppo, con scostamento, anomalie e alimenti peggiori.",
@@ -502,10 +505,10 @@ callout("Nota su questa edizione",
         "Questa guida riflette l'ambiente di staging al 27 novembre 2026, con sezioni su ruoli e accessi aggiornate al 31 dicembre 2026. L'esportazione di confronto e alcune analisi degli scenari sono strumenti back-office e non sono esposti come pulsanti in ogni schermata. Se un'etichetta differisce dalla lingua o dal ruolo della tua azienda, usa l'azione visibile più vicina e chiedi all'amministratore.")
 
 add_header(sec, "Milk Farm — Guida utente")
-add_footer(sec, "Guida utente Milk Farm · Edizione 1.4 · 31 dicembre 2026")
+add_footer(sec, "Guida utente Milk Farm · Edizione 1.5 · 31 dicembre 2026")
 doc.core_properties.title = "Milk Farm — Guida utente"
 doc.core_properties.subject = "Guida alle funzioni: posizione, scopo e uso"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edizione 1.4, 31 dicembre 2026"
+doc.core_properties.comments = "Edizione 1.5, 31 dicembre 2026"
 doc.save(OUT)
 print(OUT)

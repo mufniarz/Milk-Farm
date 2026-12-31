@@ -144,6 +144,16 @@ import {
               >
                 {{ 'LOADING.ADD_FEEDER' | translate }}
               </button>
+              <button
+                mat-button
+                color="warn"
+                type="button"
+                id="loading-retire-feeder"
+                (click)="retireFeeder()"
+                [disabled]="saving || !canRetireSelectedFeeder"
+              >
+                {{ 'LOADING.RETIRE_FEEDER' | translate }}
+              </button>
             </div>
           }
 
@@ -226,6 +236,18 @@ import {
                 </div>
               }
               <div class="actions">
+                @if (canDeleteDraft && hasSavedDraft) {
+                  <button
+                    mat-button
+                    color="warn"
+                    type="button"
+                    id="loading-delete-draft"
+                    (click)="deleteDraft()"
+                    [disabled]="saving"
+                  >
+                    {{ 'LOADING.DELETE_DRAFT' | translate }}
+                  </button>
+                }
                 <button
                   mat-stroked-button
                   (click)="save(false)"
@@ -356,6 +378,7 @@ import {
     }
     .feeder-add {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
@@ -618,6 +641,12 @@ export class LoadingComponent implements OnInit, OnDestroy {
     return this.farmContext.canOperate();
   }
 
+  /** Only the owner and farm admin may discard a saved draft. */
+  get canDeleteDraft(): boolean {
+    const role = this.farmContext.activeRole();
+    return role === 'owner' || role === 'farmAdmin';
+  }
+
   get feederAccountUid(): string {
     return this.auth.currentUser()?.uid ?? '';
   }
@@ -627,9 +656,28 @@ export class LoadingComponent implements OnInit, OnDestroy {
    * feeder record whose accountUid is its own uid.
    */
   get visibleFeeders(): Feeder[] {
-    if (this.canManageFeeders) return this.feeders;
+    const active = this.feeders.filter((feeder) => feeder.active !== false);
+    if (this.canManageFeeders) return active;
     const uid = this.feederAccountUid;
-    return uid ? this.feeders.filter((feeder) => feeder.accountUid === uid) : [];
+    return uid ? active.filter((feeder) => feeder.accountUid === uid) : [];
+  }
+
+  /** Whether the operator may retire the selected, unlinked feeder name. */
+  get canRetireSelectedFeeder(): boolean {
+    if (!this.canManageFeeders) return false;
+    const selected = this.feeders.find(
+      (feeder) => feeder.id === this.selectedFeederId,
+    );
+    return (
+      !!selected && selected.active !== false && !selected.accountUid
+    );
+  }
+
+  /** True when the form's current id is a saved, undeleted draft. */
+  get hasSavedDraft(): boolean {
+    return this.feedings.some(
+      (feeding) => feeding.id === this.feedingId && feeding.status === 'draft',
+    );
   }
 
   /**
@@ -655,10 +703,11 @@ export class LoadingComponent implements OnInit, OnDestroy {
     }
     this.ensuringFeeder = true;
     try {
-      const fallback = this.auth.currentUser()?.email?.split('@')[0] ?? 'Feeder';
+      const fallback =
+        this.auth.currentUser()?.email?.split('@')[0]?.trim() || 'Feeder';
       const id = await this.feederService.ensureAccountFeeder(
         uid,
-        this.auth.displayName() || fallback,
+        this.auth.displayName().trim() || fallback,
       );
       this.selectedFeederId = id;
     } catch (error) {
@@ -883,6 +932,94 @@ export class LoadingComponent implements OnInit, OnDestroy {
     this.newFeederName = '';
   }
 
+  /**
+   * Retire an operator-created feeder name. The record stays for historical
+   * loads and reports; only the Loading selector hides inactive names.
+   */
+  async retireFeeder(): Promise<void> {
+    if (this.saving || !this.canRetireSelectedFeeder) return;
+    const feeder = this.feeders.find(
+      (item) => item.id === this.selectedFeederId,
+    );
+    if (!feeder?.id) return;
+    if (
+      !window.confirm(
+        this.translate.instant('LOADING.RETIRE_FEEDER_CONFIRM', {
+          name: feeder.name,
+        }),
+      )
+    ) {
+      return;
+    }
+    this.saving = true;
+    try {
+      await this.feederService.setActive(feeder.id, false);
+      this.selectedFeederId = '';
+      this.snackBar.open(
+        this.translate.instant('LOADING.FEEDER_RETIRED', {
+          name: feeder.name,
+        }),
+        undefined,
+        { duration: 4000 },
+      );
+    } catch (error) {
+      console.error('Failed to retire the feeder name', error);
+      this.snackBar.open(
+        this.translate.instant('LOADING.RETIRE_FEEDER_FAILED'),
+        undefined,
+        { duration: 5000 },
+      );
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  private resetAfterAction(): void {
+    this.feedingId = '';
+    this.lines = [];
+    this.selectedGroupId = '';
+    this.refusedKgAsFed = 0;
+    this.overdraftAcknowledged = false;
+    // A feeder's field is disabled, so keep their linked identity ready for
+    // the next load. Operators choose the feeder again on the next load.
+    this.selectedFeederId = this.canManageFeeders
+      ? ''
+      : (this.visibleFeeders[0]?.id ?? this.feederAccountUid);
+  }
+
+  async deleteDraft(): Promise<void> {
+    if (!this.canDeleteDraft || this.saving) return;
+    const draft = this.feedings.find(
+      (feeding) =>
+        feeding.id === this.feedingId && feeding.status === 'draft',
+    );
+    if (!draft?.id) return;
+    if (
+      !window.confirm(this.translate.instant('LOADING.DELETE_DRAFT_CONFIRM'))
+    ) {
+      return;
+    }
+    this.saving = true;
+    try {
+      await this.feedingService.deleteDraft(draft.id);
+      this.resetAfterAction();
+      this.snackBar.open(
+        this.translate.instant('LOADING.DRAFT_DELETED'),
+        undefined,
+        { duration: 4000 },
+      );
+    } catch (error) {
+      console.error('Failed to delete the feeding draft', error);
+      this.snackBar.open(
+        this.translate.instant('LOADING.DELETE_DRAFT_FAILED'),
+        undefined,
+        { duration: 5000 },
+      );
+    } finally {
+      this.saving = false;
+    }
+  }
+
   async save(confirm: boolean): Promise<void> {
     const group = this.groups.find((g) => g.id === this.selectedGroupId);
     if (!group || !group.id || !this.selectedFeederId || this.lines.length === 0) {
@@ -927,12 +1064,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
           undefined,
           { duration: 4000 },
         );
-        this.feedingId = '';
-        this.lines = [];
-        this.selectedGroupId = '';
-        this.selectedFeederId = '';
-        this.refusedKgAsFed = 0;
-        this.overdraftAcknowledged = false;
+        this.resetAfterAction();
         this.startPostingTimer();
       } else {
         // Keep the load on screen (and the same id) so a later edit or

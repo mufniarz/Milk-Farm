@@ -8,8 +8,8 @@ strict. The historical guide-test issue archive is at
 
 **Severity:** Product/authorization / High
 
-**Status:** Resolved 31 Dec 2026; rules and hosting deployed to staging and
-production.
+**Status:** Resolved 31 Dec 2026; rules, hosting and the affected functions
+deployed to staging and production.
 
 The original 20 December role draft limited a feeder to Dashboard and Loading.
 Later the same day, commits `82d8753` and `589315b` changed the feeder to
@@ -38,19 +38,29 @@ On 31 December 2026 the original documented scope was restored:
   off, marking handled and acknowledging remain unavailable to a feeder. The
   failure queue (previously hidden) is now visible read-only to feeders; it is
   not writable.
+- Feeding audit fields are now consistent for every writer: `createdBy` is the
+  immutable original creator, `lastModifiedBy` is the latest saver/confirmer
+  and `confirmedBy` is set once at confirmation. An operator can take over and
+  confirm a feeder's draft while the feeder remains `createdBy`; the operator
+  becomes `lastModifiedBy` and `confirmedBy`. The inventory trigger attributes
+  posting rows and the `feeding.confirm` audit to `confirmedBy` (falling back
+  to `createdBy` on legacy confirmed feedings).
+- Loading now provides **Delete draft** to owner and farm admin (rules already
+  allowed draft deletion for those roles) and **Retire feeder** to owner, farm
+  admin and consultant for unlinked operator-created names. Retired names leave
+  the new-load selector but remain available to historical loads and reports.
 - **Feeds page access was not restored.** The original feeder matrix listed
   Feeds as no access; the pre-20 December ability to open it was the
   SECURITY-001 implementation gap. The feeder reading recipe/group/stock data
   for Loading does not grant a Feeds, Recipes, Groups or Inventory page.
 - [ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) now records the original
   Dashboard + Loading scope, the historical Dashboard-only revision and this
-  restoration. User guides are now Edition 1.4 / Edizione 1.4 (1.3 was the
-  first restoration before the identity lock); the in-app Dashboard and
-  Loading guides and Team role descriptions use the same model.
+  restoration. User guides are now Edition 1.5 / Edizione 1.5; the in-app
+  Loading guide and Team role descriptions use the same model.
 
-**Verification:** rules **53/53**, Karma **159/159**, backend unchanged at
-**188 passed**, `npm run verify` passed. Rules and hosting were deployed to
-staging and production. A staging test account was invited and accepted as
+**Verification:** rules **53/53**, Karma **163/163**, backend **189 passed**
+and `npm run verify` passed. Rules, hosting and the affected confirmation/retry
+functions were deployed to staging and production. A staging test account was invited and accepted as
 Feeder, saw only Dashboard/Loading/Plans & pricing and was redirected from
 Feeds and Settings. After the identity lock it visited Loading with only an
 operator-created "Morning Feeder" present; the app provisioned "Option A Test"
@@ -59,12 +69,21 @@ name, and the account confirmed a load whose saved record has `feederId` and
 `createdBy` equal to its uid. The trigger ran and marked the untracked test
 lines as not posted because the farm has no inventory items. A pre-lock load
 still carries the historical operator-created feeder name; existing records
-were not rewritten.
+were not rewritten. After the audit fix, the feeder saved a draft and the owner
+resumed and confirmed it; the saved feeding kept `createdBy` as the feeder uid
+and recorded the owner in `confirmedBy` and `lastModifiedBy`. The
+`feeding.confirm` audit entry was attributed to the owner. The owner then
+deleted a separate feeder draft through the new Delete draft control and
+retired an unlinked operator-created feeder name; it disappeared from the
+new-load selector while "Morning Feeder" and the account-linked "Option A
+Test" remained.
 
 **Residual:** if an operator had already created a feeder name for the same
 person, that unlinked name is not automatically merged with the account-linked
-record. Operators see both; the feeder sees only its own linked name. Linking
-an existing operator-created name to an account is not implemented.
+record. Operators see both; the feeder sees only its own linked name. Operators
+can retire the unlinked name from Loading, which hides it from new loads while
+keeping history; automatic link/merge and hard deletion of feeder names are not
+implemented.
 
 ## [RESOLVED] SECURITY-002 — Farm update rule was too permissive (30 Dec 2026)
 
@@ -205,10 +224,8 @@ grace/dormant-denial cases for each collection and recipe feed lines.
   for a confirmed quantity for any role. A wrong confirmation currently needs
   an operator inventory adjustment or support/Admin SDK intervention; a proper
   correction workflow remains an open product gap (not a feeder regression).
-  Separately, the rules permit an owner or farm admin to delete a draft feeding,
-  but the Loading screen has no Delete draft control for any role. An operator
-  can complete a stuck draft by confirming it; discarding one currently needs
-  an API/Admin action.
+  Draft deletion is separate and is now available to owner/farm admin on
+  Loading; confirmed feedings cannot be deleted or edited.
 - The dormant-data deletion job is not implemented; the retention policy is
   recorded in [docs/legal/README.md](docs/legal/README.md).
 - Owner-initiated farm deletion is not account deletion. User accounts, Stripe

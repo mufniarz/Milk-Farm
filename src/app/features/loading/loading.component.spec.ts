@@ -29,6 +29,11 @@ interface LoadingTestOptions {
     accountUid?: string;
   }[];
   ensureFeederId?: string;
+  feedings?: {
+    id: string;
+    status: string;
+    [key: string]: unknown;
+  }[];
 }
 
 function configure(
@@ -39,9 +44,16 @@ function configure(
   const feeders = options.feeders ?? [];
   const feederService = {
     getFeeders: () => of(feeders),
+    setActive: jasmine.createSpy('setActive').and.resolveTo(undefined),
     ensureAccountFeeder: jasmine
       .createSpy('ensureAccountFeeder')
       .and.callFake(async (uid: string) => options.ensureFeederId ?? uid),
+  };
+  const feedingService = {
+    getFeedings: () => of(options.feedings ?? []),
+    saveDraft: jasmine.createSpy('saveDraft').and.resolveTo(undefined),
+    confirm: jasmine.createSpy('confirm').and.resolveTo(undefined),
+    deleteDraft: jasmine.createSpy('deleteDraft').and.resolveTo(undefined),
   };
   const failureService = {
     getOpenFailures: jasmine.createSpy('getOpenFailures').and.returnValue(
@@ -76,7 +88,7 @@ function configure(
       provideTranslateService(),
       { provide: GroupService, useValue: { getGroups: () => of([]) } },
       { provide: RecipeService, useValue: { getRecipeWithFeeds: async () => null } },
-      { provide: FeedingService, useValue: { getFeedings: () => of([]) } },
+      { provide: FeedingService, useValue: feedingService },
       { provide: InventoryService, useValue: { getItems: () => of([]) } },
       { provide: FeederService, useValue: feederService },
       { provide: FeedingFailureService, useValue: failureService },
@@ -102,7 +114,7 @@ function configure(
       },
     ],
   });
-  return { failureService, healthService, feederService };
+  return { failureService, healthService, feederService, feedingService };
 }
 
 describe('LoadingComponent role access', () => {
@@ -150,6 +162,7 @@ describe('LoadingComponent role access', () => {
 
     expect(component.canManageFeeders).toBeFalse();
     expect(component.canRetry).toBeFalse();
+    expect(component.canDeleteDraft).toBeFalse();
     expect(component.visibleFeeders.map((f) => f.id)).toEqual(['feeder-uid']);
     expect(component.selectedFeederId).toBe('feeder-uid');
     expect(fixture.nativeElement.querySelectorAll('.feeder-add').length).toBe(0);
@@ -168,6 +181,7 @@ describe('LoadingComponent role access', () => {
     fixture.detectChanges();
     expect(component.canManageFeeders).toBeTrue();
     expect(component.canRetry).toBeFalse();
+    expect(component.canDeleteDraft).toBeFalse();
     expect(component.visibleFeeders.length).toBe(2);
     expect(fixture.nativeElement.querySelector('.feeder-add')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#loading-feeder-help')).toBeNull();
@@ -175,6 +189,7 @@ describe('LoadingComponent role access', () => {
     role.set('owner');
     fixture.detectChanges();
     expect(component.canRetry).toBeTrue();
+    expect(component.canDeleteDraft).toBeTrue();
     expect(component.failures.length).toBe(1);
   });
 
@@ -203,5 +218,180 @@ describe('LoadingComponent role access', () => {
     );
     expect(fixture.componentInstance.selectedFeederId).toBe('feeder-uid');
     expect(fixture.componentInstance.visibleFeeders).toEqual([]);
+  });
+
+  it('falls back to the email local part when the display name is only whitespace', async () => {
+    const role = signal<FarmRole | null>('feeder');
+    const { feederService } = configure(role, {
+      userId: 'feeder-uid',
+      userName: '   ',
+      feeders: [],
+    });
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(feederService.ensureAccountFeeder).toHaveBeenCalledWith(
+      'feeder-uid',
+      'feeder-uid',
+    );
+  });
+
+  it('keeps the linked feeder selected after a feeder confirms a load', async () => {
+    const role = signal<FarmRole | null>('feeder');
+    const { feedingService } = configure(role, {
+      userId: 'feeder-uid',
+      userName: 'Feeder One',
+      feeders: [
+        {
+          id: 'feeder-uid',
+          farmId: 'f1',
+          name: 'Feeder One',
+          active: true,
+          accountUid: 'feeder-uid',
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.groups = [
+      {
+        id: 'g1',
+        farmId: 'f1',
+        name: 'Test group',
+        animalGroupId: 'lactating',
+        headCount: 10,
+        activeRecipeId: 'r1',
+        externalId: null,
+      },
+    ];
+    component.selectedGroupId = 'g1';
+    component.recipeId = 'r1';
+    component.lines = [
+      {
+        lineId: 'l1',
+        feedId: 'feed1',
+        feedName: 'Silage',
+        calledKgAsFed: 10,
+        loadedKgAsFed: 10,
+        costPerKgAsFed: 0.1,
+      },
+    ];
+    await component.save(true);
+    fixture.detectChanges();
+
+    expect(feedingService.saveDraft).toHaveBeenCalled();
+    expect(feedingService.confirm).toHaveBeenCalled();
+    expect(component.selectedFeederId).toBe('feeder-uid');
+    expect(component.selectedGroupId).toBe('');
+    component.ngOnDestroy();
+  });
+
+  it('lets an owner delete a saved draft and offers no Delete control to a consultant', async () => {
+    const role = signal<FarmRole | null>('owner');
+    const draft = {
+      id: 'draft-1',
+      farmId: 'f1',
+      date: '2026-12-31',
+      herdGroupId: 'g1',
+      feederId: 'other-feeder',
+      status: 'draft',
+      lines: [],
+    };
+    const { feedingService } = configure(role, {
+      userId: 'owner-uid',
+      feeders: [
+        {
+          id: 'other-feeder',
+          farmId: 'f1',
+          name: 'Other Feeder',
+          active: true,
+        },
+      ],
+      feedings: [draft],
+    });
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.feedingId = 'draft-1';
+    component.selectedFeederId = 'other-feeder';
+    component.selectedGroupId = 'g1';
+    component.recipeId = 'r1';
+    component.lines = [
+      {
+        lineId: 'l1',
+        feedId: 'feed1',
+        feedName: 'Silage',
+        calledKgAsFed: 10,
+        loadedKgAsFed: 10,
+        costPerKgAsFed: 0.1,
+      },
+    ];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#loading-delete-draft')).not.toBeNull();
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    await component.deleteDraft();
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(feedingService.deleteDraft).toHaveBeenCalledWith('draft-1');
+    expect(component.feedingId).toBe('');
+    expect(component.selectedGroupId).toBe('');
+
+    role.set('consultant');
+    component.feedingId = 'draft-1';
+    component.selectedGroupId = 'g1';
+    component.recipeId = 'r1';
+    fixture.detectChanges();
+    expect(component.canDeleteDraft).toBeFalse();
+    expect(fixture.nativeElement.querySelector('#loading-delete-draft')).toBeNull();
+  });
+
+  it('lets an operator retire an unlinked feeder and hides inactive names', async () => {
+    const role = signal<FarmRole | null>('owner');
+    const { feederService } = configure(role, {
+      userId: 'owner-uid',
+      feeders: [
+        {
+          id: 'active-other',
+          farmId: 'f1',
+          name: 'Old Feeder',
+          active: true,
+        },
+        {
+          id: 'retired-one',
+          farmId: 'f1',
+          name: 'Retired Feeder',
+          active: false,
+        },
+        {
+          id: 'linked-feeder',
+          farmId: 'f1',
+          name: 'Linked Feeder',
+          active: true,
+          accountUid: 'linked-uid',
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoadingComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    expect(component.visibleFeeders.map((f) => f.id)).toEqual([
+      'active-other',
+      'linked-feeder',
+    ]);
+    component.selectedFeederId = 'active-other';
+    fixture.detectChanges();
+    expect(component.canRetireSelectedFeeder).toBeTrue();
+    component.selectedFeederId = 'linked-feeder';
+    fixture.detectChanges();
+    expect(component.canRetireSelectedFeeder).toBeFalse();
+    component.selectedFeederId = 'active-other';
+    spyOn(window, 'confirm').and.returnValue(true);
+
+    await component.retireFeeder();
+    expect(feederService.setActive).toHaveBeenCalledWith('active-other', false);
+    expect(component.selectedFeederId).toBe('');
   });
 });

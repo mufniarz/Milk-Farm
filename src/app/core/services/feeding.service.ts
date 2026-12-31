@@ -6,6 +6,7 @@ import {
   collectionData,
   deleteDoc,
   doc,
+  getDoc,
   orderBy,
   query,
   setDoc,
@@ -67,7 +68,10 @@ export class FeedingService {
    * Create or update a draft with a client-generated id. The deterministic
    * id is what makes "save draft, then confirm" retry-safe: a failed
    * confirmation writes the same document again instead of creating a
-   * duplicate draft.
+   * duplicate draft. The first save sets the immutable creator (`createdBy`)
+   * and `createdAt`; later saves only update the draft content and
+   * `lastModifiedBy`, so an operator taking over a feeder's draft does not
+   * erase who created it.
    */
   async saveDraft(
     feedingId: string,
@@ -76,19 +80,38 @@ export class FeedingService {
     const farmId = this.farmContext.activeFarmId();
     if (!farmId) throw new Error('No active farm');
     const uid = this.auth.currentUser()?.uid ?? '';
+    const ref = doc(this.firestore, 'farms', farmId, 'feedings', feedingId);
+    const existing = await getDoc(ref);
+    const now = new Date();
+    if (existing.exists()) {
+      await setDoc(
+        ref,
+        {
+          ...input,
+          farmId,
+          status: 'draft',
+          idempotencyKey: input.idempotencyKey ?? feedingId,
+          updatedAt: now,
+          lastModifiedBy: uid,
+        },
+        { merge: true },
+      );
+      return;
+    }
     await setDoc(
-      doc(this.firestore, 'farms', farmId, 'feedings', feedingId),
+      ref,
       {
         ...input,
         farmId,
         status: 'draft',
         idempotencyKey: input.idempotencyKey ?? feedingId,
         createdBy: uid,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: now,
+        updatedAt: now,
+        lastModifiedBy: uid,
+        confirmedBy: null,
         inventoryPostedAt: null,
       },
-      { merge: true },
     );
   }
 
@@ -102,9 +125,17 @@ export class FeedingService {
   async confirm(feedingId: string): Promise<void> {
     const farmId = this.farmContext.activeFarmId();
     if (!farmId) throw new Error('No active farm');
+    const uid = this.auth.currentUser()?.uid ?? '';
+    const now = new Date();
     await updateDoc(
       doc(this.firestore, 'farms', farmId, 'feedings', feedingId),
-      { status: 'confirmed', confirmedAt: new Date() },
+      {
+        status: 'confirmed',
+        confirmedAt: now,
+        updatedAt: now,
+        confirmedBy: uid,
+        lastModifiedBy: uid,
+      },
     );
   }
 

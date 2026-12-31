@@ -57,7 +57,13 @@ export interface Feeding {
     consumptionKgAsFed: number;
     resultingKgAsFed: number;
   }[];
+  /** Original creator account; set on the first save and never overwritten. */
   createdBy?: string;
   createdAt?: Date;
+  updatedAt?: Date;
+  /** Account that clicked Confirm; set once at confirmation. */
+  confirmedBy?: string | null;
+  /** Most recent account to save or confirm the feeding. */
+  lastModifiedBy?: string;
   confirmedAt?: Date | null;
 }

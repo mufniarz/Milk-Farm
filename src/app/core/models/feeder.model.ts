@@ -5,8 +5,8 @@
  * Loading dropdown by owners, farm admins and consultants. A feeder-role login
  * is linked to its own record by `accountUid`; the record id is the account
  * uid and is provisioned on first use. The accuracy report still attributes
- * loads by feeder name, while `Feeding.createdBy` records the signed-in
- * account that entered the load.
+ * loads by feeder name, while `Feeding.createdBy` records the original creator
+ * and `Feeding.confirmedBy` records the account that confirmed the draft.
  */
 export interface Feeder {
   id?: string;

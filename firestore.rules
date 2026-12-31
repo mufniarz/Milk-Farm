@@ -213,9 +213,10 @@ service cloud.firestore {
         // and by the Loading-only feeder role. A feeder account may read
         // feedings, create/update a draft and confirm it, but only under its
         // own account-linked feeder name. It cannot delete or edit a confirmed
-        // feeding. createdBy must be the feeder's own account on create and
-        // stays immutable on update, so the feeder name and audit identity
-        // cannot be made to disagree.
+        // feeding. Audit fields: createdBy is the immutable original creator;
+        // lastModifiedBy is the account making this write; confirmedBy is set
+        // once at confirmation to the confirming account. A feeder may only
+        // write under its own account, linked feeder name and own draft.
         allow read: if hasRole(
           farmId,
           ['owner', 'farmAdmin', 'consultant', 'feeder']
@@ -227,11 +228,13 @@ service cloud.firestore {
           && request.resource.data.farmId == farmId
           && request.resource.data.status == 'draft'
           && isWriteableState(farmId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.lastModifiedBy == request.auth.uid
+          && request.resource.data.get('confirmedBy', null) == null
           && (
             hasRole(farmId, ['owner', 'farmAdmin', 'consultant'])
             || (
               hasRole(farmId, ['feeder'])
-              && request.resource.data.createdBy == request.auth.uid
               && isLinkedFeeder(farmId, request.resource.data.feederId)
             )
           );
@@ -243,12 +246,25 @@ service cloud.firestore {
           && request.resource.data.farmId == resource.data.farmId
           && request.resource.data.status in ['draft', 'confirmed']
           && isWriteableState(farmId)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.lastModifiedBy == request.auth.uid
+          && (
+            (
+              request.resource.data.status == 'draft'
+              && request.resource.data.get('confirmedBy', null) == null
+            )
+            ||
+            (
+              request.resource.data.status == 'confirmed'
+              && resource.data.get('confirmedBy', null) == null
+              && request.resource.data.confirmedBy == request.auth.uid
+            )
+          )
           && (
             hasRole(farmId, ['owner', 'farmAdmin', 'consultant'])
             || (
               hasRole(farmId, ['feeder'])
               && request.resource.data.feederId == resource.data.feederId
-              && request.resource.data.createdBy == resource.data.createdBy
               && resource.data.createdBy == request.auth.uid
               && isLinkedFeeder(farmId, resource.data.feederId)
             )

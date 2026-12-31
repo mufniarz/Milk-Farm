@@ -288,6 +288,14 @@
     "ADD_FEEDER": "Aggiungi",
     "FEEDER_NAMES_HELP": "Il tuo nome addetto è collegato a questo account e non può essere modificato qui.",
     "FEEDER_IDENTITY_FAILED": "Impossibile collegare il nome addetto a questo account. Contatta titolare o amministratore.",
+    "DELETE_DRAFT": "Elimina bozza",
+    "DELETE_DRAFT_CONFIRM": "Eliminare questa bozza salvata? L'operazione non può essere annullata.",
+    "DRAFT_DELETED": "Bozza eliminata.",
+    "DELETE_DRAFT_FAILED": "Impossibile eliminare la bozza.",
+    "RETIRE_FEEDER": "Disattiva addetto",
+    "RETIRE_FEEDER_CONFIRM": "Disattivare {{name}}? Non sarà più proposto per i nuovi carichi. I carichi esistenti mantengono il nome.",
+    "FEEDER_RETIRED": "{{name}} è stato disattivato.",
+    "RETIRE_FEEDER_FAILED": "Impossibile disattivare l'addetto.",
     "REFUSED": "Rifiuti (kg t.q.)",
     "NO_RECIPE": "Il gruppo non ha una razione attiva. Assegnala dalla pagina Gruppi.",
     "UNTRACKED_BANNER": "alimenti senza articolo di magazzino: il carico non sarà scaricato per questi",
@@ -675,7 +683,10 @@
         "Gli alimenti senza un articolo di magazzino sono segnati come non scaricati; non modificano le scorte in silenzio.",
         "Scarica in perdita registra una perdita. Segna gestito e Nessuna scrittura necessaria chiudono l'errore senza creare un movimento di scorte.",
         "Se compare l'avviso sul controllo automatico dei carichi, i tentativi automatici non sono in esecuzione; riprova il carico manualmente quando possibile.",
-        "Un account Addetto alimentazione vede che un carico non è stato scaricato, ma solo titolare o amministratore possono riprovare o risolvere il guasto."
+        "Un account Addetto alimentazione vede che un carico non è stato scaricato, ma solo titolare o amministratore possono riprovare o risolvere il guasto.",
+        "Titolare o amministratore possono eliminare una bozza salvata con Elimina bozza; un carico confermato resta immutabile.",
+        "Titolare, amministratore e consulente possono disattivare un nome addetto non collegato dal modulo Carico. Resta nello storico ma non viene più proposto per i nuovi carichi.",
+        "Se un operatore riprende e conferma la bozza di un addetto, l'addetto resta il creatore originale del carico e l'operatore viene registrato come confermatore."
       ],
       "FIELDS": [
         "Gruppo, addetto e data — identificano il carico.",
@@ -684,10 +695,12 @@
         "Scostamento — differenza tra chiamato e caricato.",
         "Salva bozza — conserva un record non confermato; selezionando di nuovo gruppo/data vengono ripristinati addetto, rifiuti e quantità.",
         "Conferma carico — scarica gli alimenti tracciati dalle scorte.",
-        "Coda guasti — visibile in sola lettura all'account Addetto alimentazione; riprova, scarica in perdita, segna gestito o presa in carico sono riservati a titolare e amministratore."
+        "Coda guasti — visibile in sola lettura all'account Addetto alimentazione; riprova, scarica in perdita, segna gestito o presa in carico sono riservati a titolare e amministratore.",
+        "Elimina bozza — scarta la bozza salvata aperta dopo conferma (titolare e amministratore).",
+        "Disattiva addetto — nasconde il nome addetto non collegato selezionato dalle scelte dei nuovi carichi (titolare, amministratore e consulente)."
       ],
       "ROLES": [
-        "Titolare, amministratore e consulente — scelgono qualsiasi addetto, registrano e confermano il carico.",
+        "Titolare, amministratore e consulente — scelgono qualsiasi addetto e registrano o confermano il carico. Titolare e amministratore possono anche eliminare una bozza salvata; tutti e tre possono disattivare un addetto non collegato.",
         "Titolare e amministratore — riprovano e risolvono i guasti di scarico.",
         "Addetto alimentazione — Carico è l'unica pagina operativa. L'account registra e conferma i carichi con il proprio nome addetto collegato e vede i fallimenti di scarico in sola lettura. Non può aggiungere addetti né usare le azioni di recupero."
       ],

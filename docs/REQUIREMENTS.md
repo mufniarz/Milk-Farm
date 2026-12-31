@@ -210,14 +210,18 @@ The report is the first consumer of the ingestion/loading trail. Decisions:
 - **Access control.** Loading is the only operational page for a feeder login.
   Owner, farm admin and consultant may select any feeder name; a feeder account
   is linked to its own feeder name and can record or confirm only its own
-  drafts under that linked `feederId` and its own `createdBy`. Feeders may read
+  drafts under that linked `feederId`. `createdBy` is the immutable original
+  creator and `confirmedBy` records who confirmed; an operator can take over
+  and confirm a feeder draft without rewriting the creator. Feeders may read
   the Loading inputs (groups, active recipe and ingredient lines, inventory
   items, feeder names, feedings) and the failure queue, but have no Feeds,
   Recipes, Groups, Inventory, Accuracy or Targets page and no recovery actions.
-  A feeder cannot record under another name, continue another account's draft,
-  delete a feeding or resolve posting failures; those actions remain
-  owner/farm-admin only. A server-side report callable is still the right
-  consultant-scale path.
+  A feeder cannot record
+  under another name, continue another account's draft, delete a feeding or
+  resolve posting failures. Owner/farm admin can delete a saved draft through
+  Loading; owner, farm admin and consultant can retire an unlinked
+  operator-created feeder name. A server-side report callable is still the
+  right consultant-scale path.
 - **Intake divide-by-zero.** `loaded = 0` yields `intakeEfficiencyPct: null`
   (rendered `—`), consistent with `computeDeviationPct`.
 - **Identical feeder names.** The accuracy report groups by `feederId`, so two

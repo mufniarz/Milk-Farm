@@ -151,10 +151,14 @@ inventory, target overrides and milk records require `farmMembers`.
   owner/admin/consultant have no `accountUid` and are used for loads recorded
   on behalf of people without logins. A feeder-role login is linked to its own
   feeder record (`accountUid` is its uid; provisioned on first Loading use),
-  and `createdBy` is the signed-in account. Feeders can read the Loading inputs
-  and failure queue, create drafts and confirm loads under their own linked
-  `feederId`; they cannot record under another name, continue someone else's
-  draft, delete a feeding or resolve failures.
+  and `createdBy` is the immutable original creator. `confirmedBy` is set once
+  at confirmation and `lastModifiedBy` tracks the latest writer, so an operator
+  can take over a feeder's draft without erasing that the feeder created it.
+  Feeders can read the Loading inputs and failure queue, create drafts and
+  confirm loads under their own linked `feederId`; they cannot record under
+  another name, continue someone else's draft, delete a feeding or resolve
+  failures. The inventory trigger attributes posting to the confirmer, falling
+  back to `createdBy` on legacy records.
 - The recent list shows "posting…" until the trigger sets
   `inventoryPostedAt`, then "posting delayed — check back" after 30 seconds;
   a dead-letter view is the next operational addition.

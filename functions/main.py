@@ -950,6 +950,10 @@ def _post_feeding_inventory(db, farm_id, feeding_id):
             return "already-posted"
         if current_data.get("status") != "confirmed":
             return "not-confirmed"
+        # The stock posting is caused by the confirmation. Attribute its
+        # ledger rows and confirmation audit to the confirmer when present;
+        # older feeding documents fall back to their creator.
+        actor_uid = current_data.get("confirmedBy") or current_data.get("createdBy")
 
         # Read phase: every read must happen before any write in a
         # Firestore transaction.
@@ -1032,7 +1036,7 @@ def _post_feeding_inventory(db, farm_id, feeding_id):
                     "sourceId": line_id,
                     "idempotencyKey": f"{farm_id}_{feeding_id}_{line_id}",
                     "date": current_data.get("date"),
-                    "createdBy": current_data.get("createdBy"),
+                    "createdBy": actor_uid,
                     "createdAt": firestore.SERVER_TIMESTAMP,
                     "note": f"feeding {feeding_id}",
                 },
@@ -1097,7 +1101,7 @@ def _post_feeding_inventory(db, farm_id, feeding_id):
                 "skipped": skipped,
                 "skippedFeedIds": skipped_feed_ids,
                 "overdrawn": overdrawn,
-                "actorUid": current_data.get("createdBy"),
+                "actorUid": actor_uid,
                 "actorEmail": None,
                 "at": firestore.SERVER_TIMESTAMP,
             },

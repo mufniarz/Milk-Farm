@@ -5,8 +5,9 @@
 **REVISION 31 December 2026 (implemented): Loading is the feeder login's only
 operational page. Its feeder name is linked to its account and provisioned on
 first use; posting failures are visible read-only but cannot be resolved by the
-feeder. This supersedes the Dashboard-only feeder scope recorded in the
-historical section below.**
+feeder. Feeding audit fields preserve the original creator and record the
+confirmer separately. This supersedes the Dashboard-only feeder scope recorded
+in the historical section below.**
 
 This document is the intended access model and the reference for page tests and
 Guide copy. The post-launch addenda and Team management section record the
@@ -61,9 +62,8 @@ feeder Loading access was implemented on 31 December 2026; it is not a proposal.
   only; the feeder's own linked record is provisioned automatically.
 - **Loading recovery:** retrying or resolving posting failures, writing off,
   marking failures handled or acknowledging them, or deleting a draft feeding
-  (owner/farm admin; rule/service permission only — the Loading screen exposes
-  no Delete draft control yet). A confirmed feeding cannot be deleted or edited
-  by a client.
+  (owner/farm admin; the Loading screen provides a Delete draft control for
+  those roles). A confirmed feeding cannot be deleted or edited by a client.
 - **Team and billing:** inviting, resending/canceling invitations, changing
   roles, removing members, transferring ownership, deleting the farm, starting
   checkout or opening the billing portal.
@@ -144,6 +144,25 @@ read-only reporting role.
   linked feeder name is provisioned on the next Loading visit; no invitation or
   role migration is required.
 
+### Feeding audit fields (all roles, 31 December 2026)
+
+- **`createdBy`** is the original creator. It is set on the first draft save
+  and is immutable on every later update, for every role.
+- **`lastModifiedBy`** is the account making the current save or confirmation.
+- **`confirmedBy`** is set once, when the draft becomes confirmed, to the
+  confirming account. It is null (or absent on legacy records) before then.
+- **`confirmedAt`** is the confirmation timestamp.
+
+A feeder can create, update and confirm only a draft it created, under its
+linked feeder name. Owner, farm admin and consultant can resume, save and
+confirm any draft. On an operator takeover, `createdBy` stays with the original
+creator, `lastModifiedBy` becomes the operator and a confirmation sets
+`confirmedBy` to the operator. After confirmation no client edit is permitted.
+The inventory-posting trigger attributes its ledger rows and the
+`feeding.confirm` audit entry to `confirmedBy`, falling back to `createdBy` for
+legacy confirmed feedings. Records confirmed before this change were not
+rewritten and may lack `confirmedBy` and `lastModifiedBy`.
+
 ### Account-linked feeder — behavior addendum (31 December 2026)
 
 These are the current behaviors at the edges of the account-linked feeder
@@ -158,10 +177,11 @@ implementation does and what is not yet implemented.
    `name` is a label captured when the record was created. The residual is
    that older names can appear in the Loading dropdown, recent loads and
    reports until a rename/sync tool is added.
-2. **Name fallback.** With no effective display name, the linked record uses the
-   email local part; if no email is available it uses `Feeder`. Names are
-   trimmed and capped at 100 characters. This makes a feeder visible to
-   operators even when the account has no profile name.
+2. **Name fallback.** The effective display name is trimmed first. If it is
+   empty (including a whitespace-only value), the linked record uses the email
+   local part; if no email or local part is available it uses `Feeder`. Names
+   are capped at 100 characters. This makes a feeder visible to operators even
+   when the account has no profile name.
 3. **Revocation leaves the feeder record in place.** Removing a member revokes
    only the membership and active-farm pointer; `farms/{farmId}/feeders/{uid}`
    is not deleted or marked inactive. Re-inviting the same uid as Feeder
@@ -170,29 +190,29 @@ implementation does and what is not yet implemented.
    remain available to operators throughout.
 4. **Operators can take over a feeder's draft.** Owner, farm admin and
    consultant can resume, save and confirm any draft for the group/date,
-   including one created by a feeder, and can change the selected feeder. In
-   the current Loading screen an operator save sets `createdBy` to the
-   operator's uid; `feederId` is the feeder selected in the form (initially the
-   draft's feeder). A feeder can only resume or confirm a draft it created and
-   cannot take over an operator's or another feeder's draft. There is no
-   separate `confirmedBy` field: after an operator takeover, `createdBy` is the
-   operator and the selected feeder name is recorded separately.
-5. **Delete draft feeding is rule-permitted but has no Loading UI.** Firestore
-   allows an owner or farm admin to delete a draft feeding while the farm is
-   writeable; consultant and feeder cannot. Confirmed feedings cannot be
-   deleted by clients. The Loading screen currently exposes no Delete draft
-   control for any role, so discarding a draft requires an API/Admin action
-   until a control is added.
-6. **Any group in the farm may be selected.** A feeder chooses any herd group
-   in the active farm; there is no feeder-to-group assignment model. Groups
-   without an active ration cannot produce loading lines and cannot be
-   confirmed.
-7. **An existing operator-created name is not linked automatically.** If an
+   including one created by a feeder, and can change the selected feeder. A
+   feeder can only resume or confirm a draft it created and cannot take over an
+   operator's or another feeder's draft. The takeover no longer rewrites the
+   creator: see **Feeding audit fields** above.
+5. **Delete draft feeding.** Firestore and the Loading screen allow an owner or
+   farm admin to delete a saved draft while the farm is writeable, through the
+   **Delete draft** button and a confirmation prompt. Consultant and feeder
+   cannot. Confirmed feedings cannot be deleted by clients. The delete is
+   permanent; retired feeder names and historical loads are not affected.
+6. **Design decision: any group in the farm may be selected.** A feeder chooses
+   any herd group in the active farm; there is no feeder-to-group assignment
+   model. Groups without an active ration cannot produce loading lines and
+   cannot be confirmed. Per-group attribution would be a new feature rather
+   than a current constraint.
+7. **Operator-created duplicate names can be retired, not merged.** If an
    operator had already created a feeder name for the same person, it remains
    unlinked alongside the new uid-keyed account record. Operators see both
-   names; the feeder sees only the linked one. There is no merge/link control.
-   There is also no delete or deactivate control for a feeder name in the
-   current UI; a future link/merge tool is needed to clean up the duplicate.
+   names; the feeder sees only the linked one. An owner, farm admin or
+   consultant can select an unlinked active feeder name and use **Retire
+   feeder** on Loading; it is then hidden from the new-load selector but remains
+   available for historical loads, recent rows and reports. Account-linked
+   names cannot be retired there. There is no merge/link control and no
+   hard-delete control for feeder names in the current UI.
 
 ## Post-launch addendum (30 Dec 2026)
 
@@ -331,10 +351,8 @@ the failure queue) are read-only inputs to the loading sheet, not page access
 to those collections. The failure queue is **View** only; recovery actions
 remain unavailable to feeders.
 
-The "Delete a draft feeding" row records the Firestore/service permission for
-owner and farm admin only. The Loading screen currently has **no Delete draft
-control for any role**, so this permission is not reachable through the UI;
-discarding a draft requires an API/Admin action until a control is added.
+The "Delete a draft feeding" row is the **Delete draft** control on Loading,
+available to owner and farm admin only and only while the farm is writeable.
 Confirmed feedings cannot be deleted by clients.
 
 ## Historical rules vs intended (audit 20 December 2026 — superseded for feeder access)
@@ -396,8 +414,18 @@ pre-revision feeder expectations.
   owner, farm admin or consultant for non-account feeders. The failure queue,
   previously hidden from feeders, is now **visible read-only** to them. Retry,
   write-off and acknowledge remain owner/farm-admin only. The Dashboard Loading
-  shortcut and the sidebar Loading entry are both intentional. User guides and
-  Team role descriptions are now Edition 1.4 / Edizione 1.4.
+  shortcut and the sidebar Loading entry are both intentional. At that point
+  the user guides and Team role descriptions were Edition 1.4 / Edizione 1.4.
+- **31 December 2026 — feeding audit and operator draft cleanup.** `createdBy`
+  is now the immutable original creator for every role; `lastModifiedBy`
+  records each writer and `confirmedBy` is set once at confirmation. Operator
+  takeover therefore preserves the creator and records the confirmer. Added
+  the **Delete draft** control for owner/farm admin, **Retire feeder** for
+  unlinked operator-created names, active-only feeder selection and
+  trim-before-fallback for the account-linked name. The inventory trigger uses
+  `confirmedBy` for posting attribution, falling back to `createdBy` on legacy
+  feedings. Rules tests **53/53**, Karma **163/163**, backend **189 passed**
+  and `npm run verify` passed. User guides are now Edition 1.5 / Edizione 1.5.
 
 The original draft also showed Dashboard counts and quick actions for every
 role. Those are not restored for a feeder: the same original table denies the

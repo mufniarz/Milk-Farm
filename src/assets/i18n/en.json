@@ -288,6 +288,14 @@
     "ADD_FEEDER": "Add",
     "FEEDER_NAMES_HELP": "Your feeder name is linked to your account and cannot be changed here.",
     "FEEDER_IDENTITY_FAILED": "Could not link your feeder name to this account. Contact an owner or farm admin.",
+    "DELETE_DRAFT": "Delete draft",
+    "DELETE_DRAFT_CONFIRM": "Delete this saved draft? This cannot be undone.",
+    "DRAFT_DELETED": "Draft deleted.",
+    "DELETE_DRAFT_FAILED": "Could not delete the draft.",
+    "RETIRE_FEEDER": "Retire feeder",
+    "RETIRE_FEEDER_CONFIRM": "Retire {{name}}? It will no longer be offered for new loads. Existing loads keep the name.",
+    "FEEDER_RETIRED": "{{name}} was retired.",
+    "RETIRE_FEEDER_FAILED": "Could not retire the feeder name.",
     "REFUSED": "Refused (kg as fed)",
     "NO_RECIPE": "This group has no active ration. Assign one on the Groups page.",
     "UNTRACKED_BANNER": "feeds with no inventory item: their consumption will not be posted",
@@ -675,7 +683,10 @@
         "Feeds without an inventory item are marked not posted; they do not silently change stock.",
         "A write-off records a loss. Mark handled and No ledger entry needed close the failure without creating a stock movement.",
         "If the retry-scan warning is shown, automatic retries are not running; retry the load manually when possible.",
-        "A feeder account can see that a load failed to post, but only an owner or farm admin can retry or resolve it."
+        "A feeder account can see that a load failed to post, but only an owner or farm admin can retry or resolve it.",
+        "Owner or farm admin can discard a saved draft with Delete draft; a confirmed load remains immutable.",
+        "Owner, farm admin and consultant can retire an unlinked feeder name from the Loading form. It remains in history but is no longer offered for new loads.",
+        "If an operator resumes and confirms a feeder's draft, the feeder remains the load's original creator and the operator is recorded as the confirmer."
       ],
       "FIELDS": [
         "Group, feeder and date — identify the load.",
@@ -684,10 +695,12 @@
         "Deviation — difference between called and loaded.",
         "Save draft — stores an unposted record; selecting the group/date again restores feeder, refusal and quantities.",
         "Confirm load — posts tracked feeds to inventory.",
-        "Failure queue — visible read-only to a feeder account; retry, write off, mark handled or acknowledge are owner and farm admin only."
+        "Failure queue — visible read-only to a feeder account; retry, write off, mark handled or acknowledge are owner and farm admin only.",
+        "Delete draft — discards the open saved draft after confirmation (owner and farm admin).",
+        "Retire feeder — hides the selected unlinked feeder name from new-load choices (owner, farm admin and consultant)."
       ],
       "ROLES": [
-        "Owner, farm admin and consultant — select any feeder name, record and confirm the load.",
+        "Owner, farm admin and consultant — select any feeder name and record or confirm the load. Owner and farm admin can also delete a saved draft; all three can retire an unlinked feeder name.",
         "Owner and farm admin — retry and resolve posting failures.",
         "Feeder — Loading is the only operational page. The account records and confirms loads under its own linked feeder name and can see posting failures read-only. It cannot add feeder names or use recovery actions."
       ],

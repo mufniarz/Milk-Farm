@@ -293,22 +293,29 @@ A feeder still has no Feeds, Recipes, Scenarios, Groups, Inventory, Accuracy,
 IOFC, Targets, Settings, Team or billing actions; the pre-20 December Feeds
 access was the undocumented SECURITY-001 gap and was not restored.
 
-The same-day identity follow-up locked each feeder login to its own uid-keyed
-feeder record (`accountUid` = uid), auto-provisioned from the profile display
-name on first Loading use. Feeder-role feeding writes require that linked
-`feederId`, its own immutable `createdBy` and a draft it created itself.
-Owner, farm admin and consultant retain the full feeder-name list for loads
-recorded for people without logins. The failure queue is now visible read-only
-to feeders; retry, write-off, mark-handled and acknowledge remain owner/farm
-admin only. The Dashboard Loading shortcut and the sidebar Loading entry are
-both intentional. Pre-existing operator-created feeder names are not merged
-with an account-linked record.
+The identity follow-up locked each feeder login to its own uid-keyed feeder
+record (`accountUid` = uid), auto-provisioned from the profile display name on
+first Loading use. Feeder-role writes require that linked `feederId` and a draft
+it created itself. Owner, farm admin and consultant retain the full feeder-name
+list for loads recorded for people without logins.
 
-User guides are Edition 1.4 / Edizione 1.4. Rules **53/53**, Karma **159/159**,
-backend unchanged at **188 passed**, and `npm run verify` passed. Rules and
-hosting are deployed to both projects. Staging end-to-end confirmed the feeder
-account's own linked name, the disabled Feeder field and a confirmed load with
-`feederId` and `createdBy` equal to the feeder's uid. Details:
+The audit follow-up made `createdBy` the immutable original creator for every
+role, added `lastModifiedBy` and a `confirmedBy` set once at confirmation, and
+stopped operator takeovers from rewriting the creator. The inventory trigger
+and retry path attribute posting to `confirmedBy`, falling back to `createdBy`
+on legacy records. Loading now has **Delete draft** for owner/farm admin and
+**Retire feeder** for unlinked operator-created names; the failure queue remains
+visible read-only to feeders while recovery stays owner/farm admin only. The
+Dashboard Loading shortcut and sidebar Loading entry are both intentional.
+Unlinked operator-created names are not auto-merged with account-linked records
+but can be retired from Loading.
+
+User guides are Edition 1.5 / Edizione 1.5. Rules **53/53**, Karma **163/163**,
+backend **189 passed**, and `npm run verify` passed. Rules, hosting and the
+affected confirmation/retry functions are deployed to both projects. Staging
+end-to-end confirmed the linked feeder name, an owner takeover that preserved
+the feeder as `createdBy` and recorded the owner as confirmer, draft deletion
+through the UI and retirement of an unlinked feeder name. Details:
 [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md) and
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
