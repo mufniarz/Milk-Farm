@@ -42,7 +42,7 @@ def _millis(value):
 
 @https_fn.on_call(region="europe-west1", timeout_sec=30, memory=options.MemoryOption.MB_256)
 def get_billing_status(req: https_fn.CallableRequest):
-    """Return the current plan/seat state for a farm, for any active member."""
+    """Return the current plan/seat state for an operator role on a farm."""
     if req.auth is None:
         raise _error(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Sign in required.")
     uid = req.auth.uid
@@ -53,8 +53,14 @@ def get_billing_status(req: https_fn.CallableRequest):
 
     db = firestore.client()
     member = db.collection("farmMembers").document(f"{farm_id}_{uid}").get()
-    if not member.exists or (member.to_dict() or {}).get("status") != "active":
+    member_data = member.to_dict() or {}
+    if not member.exists or member_data.get("status") != "active":
         raise _error(https_fn.FunctionsErrorCode.PERMISSION_DENIED, "No active membership on this farm.")
+    if member_data.get("role") not in ("owner", "farmAdmin", "consultant"):
+        raise _error(
+            https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            "Billing information is not available for your role.",
+        )
 
     farm = db.collection("farms").document(farm_id).get()
     if not farm.exists:

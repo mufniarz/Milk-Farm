@@ -1,4 +1,4 @@
-import { Component, inject, effect, signal } from '@angular/core';
+import { Component, computed, inject, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -36,9 +36,11 @@ type BannerState = {
             {{ 'TRIAL_BANNER.DORMANT' | translate }}
           }
         </span>
-        <a mat-button color="accent" routerLink="/pricing">
-          {{ 'TRIAL_BANNER.UPGRADE' | translate }}
-        </a>
+        @if (canUpgrade()) {
+          <a mat-button color="accent" routerLink="/pricing">
+            {{ 'TRIAL_BANNER.UPGRADE' | translate }}
+          </a>
+        }
       </div>
     }
   `,
@@ -62,6 +64,7 @@ export class TrialBannerComponent {
   private farmContext = inject(FarmContextService);
   private sub?: Subscription;
   readonly state = signal<BannerState>({ kind: 'none', daysLeft: 0 });
+  readonly canUpgrade = computed(() => this.farmContext.canViewPricing());
 
   constructor() {
     effect(() => {

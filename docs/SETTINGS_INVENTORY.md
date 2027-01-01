@@ -1,13 +1,15 @@
 # Settings — current scope and candidates
 
-**Updated:** 31 December 2026. The sidebar **Settings** page (`/settings`)
+**Updated:** 1 January 2027. The sidebar **Settings** page (`/settings`)
 contains farm-scoped settings editable by the owner and farm admin; consultants
 can open it directly read-only, while feeders are redirected by
 `operatorGuard`. It also contains a personal **Email preferences** card for the
 signed-in user and, for owners/farm admins, a **Team** card for invitations,
-members and seat usage. All signed-in users have a **Plans & pricing** sidebar
-link, which opens the billing panel on `/pricing`. The duplicate Plan panel was
-removed from the dashboard.
+members and seat usage. Owner, farm admin and consultant have a **Plans &
+pricing** sidebar link, which opens the billing panel on `/pricing`. Feeder
+accounts do not see the link or page, have no trial-banner Upgrade action, and
+are denied by `get_billing_status`. The duplicate Plan panel was removed from
+the dashboard.
 
 ## What Settings contains now
 
@@ -151,8 +153,10 @@ preference; its current scope and remaining work are in section 3.
 
 - **Currency** — USD/EUR is fixed at farm creation and must not be an editable
   setting after billing starts. Show it read-only if needed.
-- **Plan and billing** — use the sidebar **Plans & pricing** link (or the trial
-  banner); plan changes belong in the pricing/billing panel, not Settings.
+- **Plan and billing** — owner, farm admin and consultant use the sidebar
+  **Plans & pricing** link (or the trial banner); plan changes belong in the
+  pricing/billing panel, not Settings. Feeder accounts have no pricing link,
+  billing information or Upgrade action.
 - **Feed table columns** — currently persisted per browser in `localStorage`.
   A “reset column preferences” action could live here later, but it is not a
   high-value setting.

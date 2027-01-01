@@ -94,6 +94,29 @@ export const loadingGuard: CanActivateFn = async () => {
     : router.createUrlTree(['/dashboard']);
 };
 
+/**
+ * The pricing page is public marketing copy for signed-out visitors. A
+ * signed-in feeder has no billing access and is redirected to Dashboard;
+ * owner, farm admin and consultant may view plan information.
+ */
+export const pricingGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  const farmContext = inject(FarmContextService);
+
+  const firebaseUser = await firstValueFrom(user(auth).pipe(take(1)));
+  if (!firebaseUser) return true;
+
+  const started = Date.now();
+  while (farmContext.loading() && Date.now() - started < 5000) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+
+  return farmContext.canViewPricing()
+    ? true
+    : router.createUrlTree(['/dashboard']);
+};
+
 
 /**
  * Public trial signup is gated by system/featureFlags.phase1Trial.

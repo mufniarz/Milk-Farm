@@ -168,10 +168,12 @@ import { TrialBannerComponent } from './core/components/trial-banner.component';
               <span matListItemTitle>{{ 'NAV.TARGETS' | translate }}</span>
             </a>
             }
-            <a mat-list-item routerLink="/pricing" routerLinkActive="active-link">
-              <mat-icon matListItemIcon>payments</mat-icon>
-              <span matListItemTitle>{{ 'NAV.PRICING' | translate }}</span>
-            </a>
+            @if (canViewPricing()) {
+              <a mat-list-item routerLink="/pricing" routerLinkActive="active-link">
+                <mat-icon matListItemIcon>payments</mat-icon>
+                <span matListItemTitle>{{ 'NAV.PRICING' | translate }}</span>
+              </a>
+            }
             @if (canManageFarm()) {
               <a mat-list-item routerLink="/settings" routerLinkActive="active-link">
                 <mat-icon matListItemIcon>settings</mat-icon>
@@ -446,6 +448,7 @@ export class AppComponent {
   private router = inject(Router);
   readonly canOperate = computed(() => this.farmContext.canOperate());
   readonly canLoad = computed(() => this.farmContext.canLoad());
+  readonly canViewPricing = computed(() => this.farmContext.canViewPricing());
   readonly activeFarmName = this.farmContext.activeFarmName;
   readonly memberships = this.farmContext.memberships;
   readonly activeFarmId = this.farmContext.activeFarmId;

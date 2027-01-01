@@ -55,13 +55,14 @@ On 31 December 2026 the original documented scope was restored:
   for Loading does not grant a Feeds, Recipes, Groups or Inventory page.
 - [ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) now records the original
   Dashboard + Loading scope, the historical Dashboard-only revision and this
-  restoration. User guides are now Edition 1.5 / Edizione 1.5; the in-app
+  restoration. User guides are now Edition 1.6 / Edizione 1.6; the in-app
   Loading guide and Team role descriptions use the same model.
 
-**Verification:** rules **54/54**, Karma **165/165**, backend **189 passed**
+**Verification:** rules **54/54**, Karma **165/165**, backend **190 passed**
 and `npm run verify` passed. Rules, hosting and the affected confirmation/retry
 functions were deployed to staging and production. A staging test account was invited and accepted as
-Feeder, saw only Dashboard/Loading/Plans & pricing and was redirected from
+Feeder, saw Dashboard, Loading and Plans & pricing (pricing was visible to
+feeders then; it was removed on 1 January 2027) and was redirected from
 Feeds and Settings. After the identity lock it visited Loading with only an
 operator-created "Morning Feeder" present; the app provisioned "Option A Test"
 as its own uid-keyed feeder record, showed a disabled Feeder field with that
@@ -80,7 +81,17 @@ Test" remained. The rules suite includes explicit negative tests that a draft
 update cannot preset `confirmedBy` (even to the caller's own uid), that
 `lastModifiedBy` must be the caller, and that a confirm with a different
 confirmer is rejected. Loading now shows a specific reset message when another
-session confirms or removes the open draft.
+session confirms or removes the open draft. On 1 January 2027, Plans & pricing
+was removed from the feeder scope: the sidebar shows only Dashboard, Loading
+and Logout, a direct `/pricing` visit redirects to Dashboard, the trial banner
+hides its Upgrade link, and `get_billing_status` denies feeders. The backend
+suite covers the feeder denial and consultant access. Hosting and that
+callable were deployed to staging and production on 1 January 2027. Live
+staging verification confirmed the feeder had only Dashboard, Loading and
+Logout in its sidebar, had no Upgrade action, was redirected from `/pricing`
+to Dashboard, and received permission denied from the callable; the owner
+retained the pricing page and billing panel, and signed-out `/pricing` still
+opened the public page.
 
 **Residual:** if an operator had already created a feeder name for the same
 person, that unlinked name is not automatically merged with the account-linked

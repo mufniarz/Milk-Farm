@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, featureGuard, guestGuard, loadingGuard, operatorGuard, setupGuard, trialSignupGuard } from './core/guards/auth.guard';
+import { authGuard, featureGuard, guestGuard, loadingGuard, operatorGuard, pricingGuard, setupGuard, trialSignupGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -44,6 +44,7 @@ export const routes: Routes = [
   },
   {
     path: 'pricing',
+    canActivate: [pricingGuard],
     loadComponent: () =>
       import('./features/pricing/pricing.component').then(
         (m) => m.PricingComponent

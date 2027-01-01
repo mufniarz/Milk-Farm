@@ -992,7 +992,7 @@
     "ROLE_ACCESS_OWNER": "Full access: all pages and settings, Team, billing, ownership transfer and farm deletion.",
     "ROLE_ACCESS_FARM_ADMIN": "All operational pages, target overrides and Settings, plus Team management of consultants and feeders. No billing changes, ownership transfer or farm deletion.",
     "ROLE_ACCESS_CONSULTANT": "All operational pages except target overrides and default milk price changes; Loading retry/write-off and unposted-inventory recovery are owner/admin-only. Settings is read-only. No Team or billing actions.",
-    "ROLE_ACCESS_FEEDER": "Loading is the only operational page. The feeder name is linked to the account automatically; the account records/confirms loads and can see posting failures read-only. No feeder-name maintenance, failure recovery, other operational pages, Settings, Team or billing actions."
+    "ROLE_ACCESS_FEEDER": "Loading is the only operational page. The feeder name is linked to the account automatically; the account records/confirms loads and can see posting failures read-only. No Plans & pricing page, other operational pages, Settings, Team or billing actions; feeder-name maintenance and failure recovery stay with operators."
   },
   "ACCEPT_INVITE": {
     "LOADING": "Loading invitation...",

@@ -62,6 +62,28 @@ def test_billing_status_denies_nonmember():
     with pytest.raises(https_fn.HttpsError):
         GET(_req(uid, farm_id))
 
+
+def test_billing_status_denies_feeder_and_allows_consultant():
+    farm_id = f"f-{uuid.uuid4().hex}"
+    owner = f"owner-{uuid.uuid4().hex}"
+    feeder = f"feeder-{uuid.uuid4().hex}"
+    consultant = f"consultant-{uuid.uuid4().hex}"
+    DB.document(f"farms/{farm_id}").set({
+        "name": farm_id, "ownerUid": owner, "plan": "starter", "planStatus": "active",
+        "featureGrants": {"feeds": True},
+    })
+    for uid, role in ((owner, "owner"), (feeder, "feeder"), (consultant, "consultant")):
+        DB.document(f"farmMembers/{farm_id}_{uid}").set(
+            {"farmId": farm_id, "uid": uid, "role": role, "status": "active"}
+        )
+    with pytest.raises(https_fn.HttpsError) as denied:
+        GET(_req(feeder, farm_id))
+    assert denied.value.code == https_fn.FunctionsErrorCode.PERMISSION_DENIED
+    result = GET(_req(consultant, farm_id))
+    assert result["plan"] == "starter"
+    assert result["activeSeats"] == 3
+
+
 def test_recompute_seat_hold_sets_flag():
     from billing import recompute_seat_hold
     uid = f"u-{uuid.uuid4().hex}"

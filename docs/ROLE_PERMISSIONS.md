@@ -9,6 +9,13 @@ feeder. Feeding audit fields preserve the original creator and record the
 confirmer separately. This supersedes the Dashboard-only feeder scope recorded
 in the historical section below.**
 
+**REVISION 1 January 2027 (implemented): Feeder accounts no longer see Plans &
+pricing. The page remains public for signed-out visitors and available to
+owner, farm admin and consultant. The trial banner keeps its status message
+but hides the Upgrade action for feeders. The billing-status callable now
+accepts only owner, farm admin or consultant. User guides are Edition 1.6 /
+Edizione 1.6.**
+
 This document is the intended access model and the reference for page tests and
 Guide copy. The post-launch addenda and Team management section record the
 implemented team behavior that extends the original 11-page matrix.
@@ -47,15 +54,14 @@ feeder Loading access was implemented on 31 December 2026; it is not a proposal.
   Dashboard shortcut and the permanent **Loading** sidebar entry are both
   intentional: the shortcut orients a first-time feeder, while the sidebar is
   persistent navigation.
-- **Plans & pricing.** Current plan status only; no checkout or billing-portal
-  controls.
 - Switching active farm when the account has more than one active membership.
 
 **Not available**
 
-- **Page access:** Feeds, Recipes, the recipe builder, Scenarios, IOFC,
-  Accuracy, Groups, Inventory, Targets, Settings and Team. The sidebar hides
-  them and direct URLs to those pages redirect to Dashboard.
+- **Page access:** Plans & pricing, Feeds, Recipes, the recipe builder,
+  Scenarios, IOFC, Accuracy, Groups, Inventory, Targets, Settings and Team. The
+  sidebar hides them and direct URLs to those pages redirect to Dashboard. The
+  trial banner still shows trial or read-only status, but has no Upgrade action.
 - **Feeder identity:** choosing or using any other feeder name, recording under
   another account, editing `createdBy`, or continuing another account's draft.
   Adding or editing other feeder names remains owner/farm admin/consultant
@@ -64,9 +70,10 @@ feeder Loading access was implemented on 31 December 2026; it is not a proposal.
   marking failures handled or acknowledging them, or deleting a draft feeding
   (owner/farm admin; the Loading screen provides a Delete draft control for
   those roles). A confirmed feeding cannot be deleted or edited by a client.
-- **Team and billing:** inviting, resending/canceling invitations, changing
-  roles, removing members, transferring ownership, deleting the farm, starting
-  checkout or opening the billing portal.
+- **Billing:** no billing information or checkout/portal access.
+  `get_billing_status` rejects the feeder role.
+- **Team:** inviting, resending/canceling invitations, changing roles, removing
+  members, transferring ownership or deleting the farm.
 
 **Account-linked feeder name.** The feeder name is a farm record at
 `farms/{farmId}/feeders/{feederId}`. For a feeder-role login, its document id is
@@ -236,10 +243,15 @@ implementation does and what is not yet implemented.
   read-only; feeders have no sidebar link and are redirected to Dashboard by
   `operatorGuard`. Team management was added later; see **Team management
   (31 Dec 2026)** below.
-- **Billing:** the `/pricing` billing panel shows the current plan to active
-  members but hides checkout and portal actions for consultants and farm
-  admins; those callables are owner-only. The UI gating is covered by a
-  `BillingStatusComponent` Karma spec.
+- **Billing:** the `/pricing` billing panel shows the current plan to owner,
+  farm admin and consultant and hides checkout and portal actions for
+  consultants and farm admins; those callables are owner-only. Since 1 January
+  2027, feeder accounts have no Plans & pricing page: the sidebar hides the
+  link, `pricingGuard` redirects authenticated feeders from `/pricing`, and the
+  trial banner hides its Upgrade link. The public page still works signed out.
+  `get_billing_status` accepts only owner, farm admin and consultant, so the
+  restriction holds when the callable is invoked directly. The UI gating is
+  covered by a `BillingStatusComponent` Karma spec.
 - **Email preferences:** the Email preferences card is personal to the signed-in
   user and is not restricted by farm role. It is available to any role that can
   open Settings (owner, farm admin and consultant); feeders are still redirected
@@ -441,7 +453,21 @@ pre-revision feeder expectations.
   feedings. Concurrent confirm/delete races now produce a specific user message
   and reset the form; `updatedAt` is the last-modified timestamp. Rules tests
   **54/54**, Karma **165/165**, backend **189 passed** and `npm run verify`
-  passed. User guides are now Edition 1.5 / Edizione 1.5.
+  passed. At that point the user guides were Edition 1.5 / Edizione 1.5.
+- **1 January 2027 — feeder pricing access removed.** A feeder has no billing
+  role and no longer sees **Plans & pricing**. The sidebar shows only Dashboard,
+  Loading and Logout; `/pricing` redirects an authenticated feeder to
+  Dashboard while remaining public for signed-out visitors. Owner, farm admin
+  and consultant keep the link and page. The trial banner keeps its trial or
+  read-only message and hides Upgrade. The `get_billing_status` callable now
+  returns permission denied for a feeder, with a backend test covering the
+  denial and consultant access. Rules tests remain **54/54**, Karma remains
+  **165/165**, backend is **190 passed**, and `npm run verify` passed. User
+  guides are now Edition 1.6 / Edizione 1.6. Hosting and
+  `get_billing_status` are deployed to staging and production. A live staging
+  check confirmed the feeder's three sidebar entries, hidden Upgrade action,
+  redirect from `/pricing`, denied callable, and the owner's retained pricing
+  panel; signed-out `/pricing` still loaded.
 
 The original draft also showed Dashboard counts and quick actions for every
 role. Those are not restored for a feeder: the same original table denies the

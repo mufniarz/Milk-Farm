@@ -167,7 +167,7 @@ r3.font.size = Pt(13)
 r3.font.color.rgb = GREY
 p4 = doc.add_paragraph()
 p4.paragraph_format.space_before = Pt(26)
-r4 = p4.add_run("Edition 1.5  ·  31 December 2026")
+r4 = p4.add_run("Edition 1.6  ·  1 January 2027")
 r4.font.size = Pt(10)
 r4.font.color.rgb = GREY
 p5 = doc.add_paragraph()
@@ -228,7 +228,7 @@ role_rows = [
     ("Owner", "Full control of the farm.", "All features, including Settings, Team, billing, ownership transfer and farm deletion."),
     ("Farm admin", "Day-to-day management and team administration.", "All operational and economic features, target overrides and Settings; Team management of consultants and feeders. No billing changes, ownership transfer or farm deletion."),
     ("Consultant", "Ration formulation, advice and day-to-day operation.", "Feeds, Recipes, Scenarios, IOFC, Accuracy, Loading, Groups and Inventory; Targets are read-only. Settings is read-only. No Team, role-management or billing actions."),
-    ("Feeder", "Record and confirm feed loads.", "Loading is the only operational page: record under the feeder name linked to the account and see posting failures read-only. No other operational pages, Settings, Team or billing actions."),
+    ("Feeder", "Record and confirm feed loads.", "Loading is the only operational page: record under the feeder name linked to the account and see posting failures read-only. No Plans & pricing or other operational pages, Settings, Team or billing actions."),
 ]
 table = doc.add_table(rows=1, cols=3)
 table.style = "Table Grid"
@@ -252,11 +252,11 @@ doc.add_paragraph()
 doc.add_heading("Feeder and Consultant access in detail", level=2)
 doc.add_heading("Feeder access", level=3)
 bullets([
-    "Allowed: Loading, the Dashboard with its Loading shortcut, read-only Plans & pricing, farm switching when the account has more than one active membership, and the standard language and logout controls.",
+    "Allowed: Loading, the Dashboard with its Loading shortcut, farm switching when the account has more than one active membership, and the standard language and logout controls.",
     "On Loading the Feeder field is fixed to the name linked to the signed-in account. That linked feeder record is created from the account's profile name on first use. The feeder selects a group, enters called/loaded/refusal quantities, saves drafts and confirms loads. The sheet reads the active recipe and stock quantities to build and validate the load; those reads do not grant the Feeds, Recipes, Groups, Inventory or Targets pages or any write outside the account's own feeding draft or confirmation.",
     "Can see the posting-failure count, the failed-load marker and the retry-scan warning read-only. Cannot retry or resolve posting failures, write off a load, mark failures handled or acknowledge them, add or edit feeder names, or delete a confirmed load.",
     "Cannot record under another feeder name, change createdBy, or continue a draft created by another account. Owner, farm admin and consultant can still choose any feeder name for loads they record for people without logins.",
-    "No page access to Feeds, Recipes, Scenarios, IOFC, Accuracy, Groups, Inventory, Targets, Settings or Team. Direct URLs to those pages redirect to Dashboard.",
+    "No page access to Plans & pricing, Feeds, Recipes, Scenarios, IOFC, Accuracy, Groups, Inventory, Targets, Settings or Team. Direct URLs to those pages redirect to Dashboard. The trial banner still shows trial or read-only status but has no Upgrade action.",
     "Cannot start checkout, open the billing portal, invite or remove members, change roles, transfer ownership or delete the farm.",
 ])
 doc.add_heading("Consultant access", level=3)
@@ -282,7 +282,7 @@ nav_rows = [
     ("Inventory [Scorte]", "On-hand stock, deliveries, adjustments", "/inventory"),
     ("Targets [Obiettivi]", "Nutrient ranges and farm overrides", "/targets"),
     ("Settings", "Farm name, default milk price, Team and account settings", "/settings"),
-    ("Plans & pricing", "Current plan; owner-only checkout and billing portal", "/pricing"),
+    ("Plans & pricing", "Current plan; owner, farm admin and consultant; owner-only checkout and billing portal", "/pricing"),
 ]
 table = doc.add_table(rows=1, cols=3)
 table.style = "Table Grid"
@@ -301,7 +301,7 @@ for menu, purpose, path in nav_rows:
         r = cells[i].paragraphs[0].add_run(text)
         r.font.size = Pt(9)
 set_col_widths(table, (Cm(4.0), Cm(9.3), Cm(3.3)))
-para("Visibility: feeder accounts see Dashboard, Loading and read-only Plans & pricing; other operational pages, Settings and Team are hidden and direct URLs to them redirect to Dashboard. Consultants can open Settings read-only by direct link but have no Team access. Settings editing and Team are limited to owner and farm admin. Billing checkout and the billing portal remain owner-only.", size=9, italic=True, color=GREY)
+para("Visibility: feeder accounts see Dashboard and Loading only; Plans & pricing, other operational pages, Settings and Team are hidden and direct URLs to them redirect to Dashboard. The public Plans & pricing page remains available when signed out. Consultants can open Settings read-only by direct link but have no Team access. Settings editing and Team are limited to owner and farm admin. Billing checkout and the billing portal remain owner-only.", size=9, italic=True, color=GREY)
 doc.add_paragraph()
 
 doc.add_heading("Language and session", level=2)
@@ -642,15 +642,15 @@ for _page in ['DASHBOARD','FEEDS','TARGETS','RECIPES','GROUPS','INVENTORY','ACCU
 # ── Final note ─────────────────────────────────────────────────────────────
 doc.add_paragraph()
 callout("A note on this edition",
-        "This guide reflects the staging deployment as of 27 November 2026, with role and access sections updated 31 December 2026. The comparison export and some scenario-analysis features are back-office tools and are not exposed as buttons on every screen. "
+        "This guide reflects the staging deployment as of 27 November 2026, with role and access sections updated 1 January 2027. The comparison export and some scenario-analysis features are back-office tools and are not exposed as buttons on every screen. "
         "If a label differs from your farm's language or role, use the closest visible action and ask your farm administrator.")
 
 add_header(sec, "Milk Farm — User Guide")
-add_footer(sec, "Milk Farm User Guide · Edition 1.5 · 31 December 2026")
+add_footer(sec, "Milk Farm User Guide · Edition 1.6 · 1 January 2027")
 
 doc.core_properties.title = "Milk Farm — User Guide"
 doc.core_properties.subject = "Feature guide: location, purpose and usage"
 doc.core_properties.author = "Milk Farm"
-doc.core_properties.comments = "Edition 1.5, 31 December 2026"
+doc.core_properties.comments = "Edition 1.6, 1 January 2027"
 doc.save(OUT)
 print(OUT)

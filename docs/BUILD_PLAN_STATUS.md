@@ -67,9 +67,11 @@ gaps beyond the farm rule; see [Security write-rule audit](#security-write-rule-
   trial CTAs and an Enterprise contact-sales email. It is bilingual (English
   and Italian) and works signed-out. Signed-in visitors now get the billing
   panel in-place (current plan, plan picker, upgrade and Manage billing)
-  instead of a round-trip CTA back to the dashboard. All signed-in users have a
-  **Plans & pricing** sidebar link; the duplicate Plan card was removed from
-  the dashboard.
+  instead of a round-trip CTA back to the dashboard. Owner, farm admin and
+  consultant have a **Plans & pricing** sidebar link; since 1 January 2027 a
+  feeder does not (direct `/pricing` redirects to Dashboard and the trial
+  Upgrade link is hidden). The public page still works signed out. The
+  duplicate Plan card was removed from the dashboard.
 - Farm settings (`/settings`) for owner and farm admin: rename the active farm,
   or change the IOFC milk-price default (the existing audited
   `set_farm_milk_price` callable). Consultants can open the route read-only;
@@ -310,14 +312,20 @@ Dashboard Loading shortcut and sidebar Loading entry are both intentional.
 Unlinked operator-created names are not auto-merged with account-linked records
 but can be retired from Loading.
 
-User guides are Edition 1.5 / Edizione 1.5. Rules **54/54**, Karma **165/165**,
-backend **189 passed**, and `npm run verify` passed. Rules, hosting and the
+User guides are Edition 1.6 / Edizione 1.6. Rules **54/54**, Karma **165/165**,
+backend **190 passed**, and `npm run verify` passed. Rules, hosting and the
 affected confirmation/retry functions are deployed to both projects. Staging
 end-to-end confirmed the linked feeder name, an owner takeover that preserved
 the feeder as `createdBy` and recorded the owner as confirmer, draft deletion
 through the UI and retirement of an unlinked feeder name. The rules tests now
 explicitly reject preset `confirmedBy`, wrong writers and wrong confirmers;
 concurrent-session save/confirm failures show a specific reset message.
+On 1 January 2027, Plans & pricing was removed for feeder accounts: the
+sidebar shows only Dashboard, Loading and Logout, direct `/pricing` redirects
+to Dashboard, the trial Upgrade link is hidden, and `get_billing_status`
+denies feeders (backend **190 passed**). Hosting and that callable were
+deployed to both projects. Live staging confirmed the feeder and owner views,
+the signed-out public pricing page, and the callable boundary.
 Details:
 [SECURITY_RULES_AUDIT.md](SECURITY_RULES_AUDIT.md) and
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

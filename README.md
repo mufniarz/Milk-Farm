@@ -160,6 +160,10 @@ inventory, target overrides and milk records require `farmMembers`.
   another name, continue someone else's draft, delete a feeding or resolve
   failures. The inventory trigger attributes posting to the confirmer, falling
   back to `createdBy` on legacy records.
+- Feeder accounts do not see Plans & pricing or the trial banner's Upgrade
+  action. `/pricing` stays public for signed-out visitors and is available to
+  owner, farm admin and consultant; `get_billing_status` accepts only those
+  three roles.
 - The recent list shows "posting…" until the trigger sets
   `inventoryPostedAt`, then "posting delayed — check back" after 30 seconds;
   a dead-letter view is the next operational addition.

@@ -220,8 +220,10 @@ The report is the first consumer of the ingestion/loading trail. Decisions:
   under another name, continue another account's draft, delete a feeding or
   resolve posting failures. Owner/farm admin can delete a saved draft through
   Loading; owner, farm admin and consultant can retire an unlinked
-  operator-created feeder name. A server-side report callable is still the
-  right consultant-scale path.
+  operator-created feeder name. Feeder accounts also have no Plans & pricing
+  page or Upgrade action; the public pricing page remains available signed out,
+  and `get_billing_status` accepts only owner, farm admin or consultant. A
+  server-side report callable is still the right consultant-scale path.
 - **Intake divide-by-zero.** `loaded = 0` yields `intakeEfficiencyPct: null`
   (rendered `—`), consistent with `computeDeviationPct`.
 - **Identical feeder names.** The accuracy report groups by `feederId`, so two

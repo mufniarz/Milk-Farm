@@ -609,10 +609,17 @@ The only added reads are the read-only inputs needed to render Loading.
   and feeder. Every other operational route and `/settings` still use
   `operatorGuard`, which redirects a feeder to Dashboard.
 - The sidebar shows Loading through `canLoad()` for all four active roles. For a
-  feeder the sidebar contains only Dashboard, Loading, Plans & pricing and
-  Logout. The Dashboard shows a feeder-specific "Record feed loads" shortcut
+  feeder the sidebar contains only Dashboard, Loading and Logout. The Dashboard
+  shows a feeder-specific "Record feed loads" shortcut
   and does not load the operator counts or quick actions or the trial onboarding
   checklist.
+- `/pricing` uses `pricingGuard`: it allows signed-out visitors to read the
+  public pricing page and redirects an authenticated feeder to Dashboard.
+  Owner, farm admin and consultant keep access. The trial banner keeps its
+  trial or read-only status text for feeders but hides the Upgrade link.
+  `get_billing_status` also checks the active membership role and accepts only
+  owner, farm admin or consultant; a feeder calling it directly receives
+  permission denied.
 - On Loading, a feeder cannot see the New feeder control. Its Feeder field is
   fixed to its account-linked feeder name; a hint says the name is linked to
   the account and cannot be changed there. It auto-provisions its own
@@ -694,7 +701,7 @@ The only added reads are the read-only inputs needed to render Loading.
   feeder visibility, feeder selection persisting after confirmation and the
   whitespace display-name fallback and the confirmed/removed-elsewhere reset
   messages. `npm run verify` passed. The backend suite
-  is **189 passed**, including a test that a confirmation's inventory ledger
+  is **190 passed**, including a test that a confirmation's inventory ledger
   and audit attribution follow `confirmedBy` rather than the feeder creator.
 - **Deployed:** Firestore rules, hosting and the affected functions
   (`on_feeding_confirmed`, `scheduled_feeding_retry`,
@@ -736,3 +743,40 @@ The only added reads are the read-only inputs needed to render Loading.
   membership is revoked and cannot be retired through the current Retire
   feeder control; a separate account-linked retirement path remains a small
   open edge.
+
+### Feeder pricing access correction (1 January 2027)
+
+- **Route and UI:** `FarmContextService.canViewPricing` is false only for the
+  feeder role. The sidebar wraps its Plans & pricing link in that signal, so a
+  feeder's sidebar contains only Dashboard, Loading and Logout. The trial
+  banner keeps its trial/read-only status text for feeders but wraps its
+  Upgrade link in the same signal. The public pricing page and its start-trial
+  CTA are unchanged for signed-out visitors.
+- **Direct URL:** `/pricing` uses `pricingGuard`. Anonymous visitors are
+  allowed through. For a signed-in user, the guard waits for farm context and
+  redirects a feeder to `/dashboard`; owner, farm admin and consultant remain
+  allowed. No Firestore rule changed.
+- **Callable:** `get_billing_status` requires an active membership whose role
+  is owner, farmAdmin or consultant. A feeder receives **PERMISSION_DENIED**;
+  checkout and billing-portal callables remain owner-only. A backend test
+  denies a feeder and confirms a consultant can read the plan and seat count.
+  Backend **190 passed** (up from 189).
+- **Verification:** rules **54/54** (unchanged), Karma **165/165**, backend
+  **190 passed**, `npm run verify` passed, `check-i18n` passed (940 keys) and
+  the spec typecheck passed. Both user guides were regenerated and verified as
+  Edition 1.6 / Edizione 1.6.
+- **Live staging:** the feeder account logged in and its sidebar contained
+  exactly Dashboard, Loading and Logout, with no pricing link. Its visible
+  "Trial ends in 12 day(s)" banner had zero Upgrade links. Direct `/pricing`
+  ended at `/dashboard`, and a direct authenticated call to
+  `get_billing_status` returned HTTP 403 `PERMISSION_DENIED`. The owner's
+  sidebar still had Plans & pricing, its banner had the Upgrade link, direct
+  `/pricing` stayed there with the billing panel and Manage your plan button,
+  and the callable returned HTTP 200 with plan `trial`. A fresh signed-out
+  context loaded `/pricing` at that URL with the start-trial CTA and no Manage
+  plan button.
+- **Deployed:** hosting and `get_billing_status` to `nicola-milk-farm` and
+  `rationprofit-prod`. Production smoke loaded
+  `https://rationprofit-prod.web.app/pricing` (HTTP 200, start-trial CTA
+  present); an unauthenticated production call to `get_billing_status`
+  returned HTTP 401 `UNAUTHENTICATED`.

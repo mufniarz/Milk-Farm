@@ -90,6 +90,13 @@ export class FarmContextService {
     () => this.canOperate() || this.activeRole() === 'feeder',
   );
 
+  /**
+   * Pricing is public marketing copy for signed-out visitors. On a farm,
+   * feeder accounts have no billing role and must not see it; owner, farm
+   * admin and consultant may view plan information.
+   */
+  readonly canViewPricing = computed(() => this.activeRole() !== 'feeder');
+
   /** True when the active farm grants `feature` (or all:true). */
   hasFeature(feature: string): boolean {
     const g = this._featureGrants();

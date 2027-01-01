@@ -242,8 +242,11 @@ rule's affected-keys allowlist and to the rules tests.
 The same page exposes the IOFC milk-price default. Saving it calls
 `set_farm_milk_price`, which writes `farms/{farmId}.milkPricePerKg` and the
 `farm.milk_price_changed` audit entry; it is restricted to owner and farm admin.
-The sidebar **Plans & pricing** link opens `/pricing` for every signed-in user;
-plan changes happen through the billing panel there, not in Settings.
+The sidebar **Plans & pricing** link opens `/pricing` for owner, farm admin and
+consultant. Feeder accounts do not see it: a direct visit redirects to
+Dashboard, the trial banner hides its Upgrade link, and `get_billing_status`
+denies feeders. The public pricing page remains available when signed out.
+Plan changes happen through the billing panel there, not in Settings.
 
 Inviting and managing members is not implemented yet; `/settings` does not
 yet provide a team or invitation flow. Self-service invitations remain Phase 3.
